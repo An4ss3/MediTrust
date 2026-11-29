@@ -1,6 +1,6 @@
 # MediTrust — Protocole expérimental
 
-**Version :** 0.3 (v0.2 approuvée le 22/11/2026 ; clarification de D6 en E4)
+**Version :** 0.3.1 (v0.2 approuvée le 22/11/2026 ; clarification de D6 en E4 ; 29/11/2026 : tableau §9 aligné sur le budget mesuré approuvé, sans changement de méthode)
 **Date :** 21 novembre 2026
 **Référence :** `CAHIER_DES_CHARGES.md` (objectifs OS1–OS9, questions QR0–QR7, décisions D1–D15)
 
@@ -187,7 +187,7 @@ Contrôle d'équité : même initialisation, même optimiseur, même lr et même
 | Décision produite | M* selon D6. Contrôles d'alerte sur la validation : PGD ≤ FGSM à 4/255 et accuracy PGD décroissante sur {2, 4, 8}/255. Une alerte déclenche un PGD renforcé (50 itérations, 5 départs aléatoires, pire cas par image) sur les deux modèles, sans rejet automatique ; seule une alerte persistante après PGD renforcé rend M_FL-AT non fiable pour D6 (coût supplémentaire éventuel ≈ 25 U, pris sur la marge de 30 %). M* = M_FL-AT si aucune alerte non résolue, si la baisse de macro-F1 propre est ≤ 2 points et si le gain d'accuracy PGD-10 à 4/255 est ≥ 5 points. Sinon M* = M_FL. Gel dans le registre **avant** toute évaluation test d'E4 |
 | Artefacts | `results/E4/*.json`, courbes accuracy/ε (FGSM, PGD), exemples adversariaux visualisés, checkpoint Drive `E4-FLAT-DIR05-s0` |
 | Critères de réussite | 4 comparaisons rapportées sur toute la grille ; contrôles de cohérence documentés ; aucune formulation de robustesse au-delà des attaques testées |
-| Calcul | entraînement ≈ 2 × 10 U = 20 U ; évaluation PGD sur la validation (2 modèles) ≈ 2,5 U ; évaluation PGD sur le test < 2 U |
+| Calcul | ≈ 37,6 U au total (§9) : entraînement ≈ 2 × 10 U = 20 U ; suivi PGD ≈ 1,1 U ; évaluation sur la validation pour D6 (2 modèles) ≈ 6,9 U ; évaluation sur le test ≈ 8,8 U ; courbes FGSM des modèles E1 ≈ 0,8 U ; contingence PGD renforcé ≈ 55,6 U |
 
 ---
 
@@ -297,21 +297,21 @@ Ce tableau répond à QR0. Il est construit uniquement à partir des JSON de run
 - **Identifiants** : `E1-R18-s0`, `E1-DEIT-s1`, `E2-IID-s2`, `E2-DIR05-s0`, `E2-LOCAL-DIR05-c3`, `E2-ABL-DIR05-e2r5`, `E4-FLAT-DIR05-s0`, `E5-<modèle>-<méthode>-<plateforme>`, `E6-<modèle>`, `E7-<naive|ewc>-<λ>`.
 - **Notebooks** : un par phase. Chacun affiche les versions et le matériel en tête, appelle `src/` et ne contient aucune logique dupliquée.
 
-## 9. Budget de calcul (provisoire jusqu'au pilote)
+## 9. Budget de calcul (mesuré au pilote, niveau N0 approuvé le 22/11/2026)
 
-Les heures ci-dessous ne sont **pas des mesures**. Elles appliquent l'hypothèse de 2 à 4 min/U au niveau N0. Le type de GPU du Colab gratuit n'est pas garanti et ses limites d'usage ne sont pas publiées.
+Les heures ci-dessous sont des **projections** à partir des débits mesurés au pilote sur GPU T4 (R18 : 889,6 img/s, soit 1,69 min/U ; DEIT : 755,3 img/s, soit 1,99 min/U ; une passe de validation : 4,2–4,5 s). Elles sont calculées par `src.train.estimate_budget`. Les passes d'attaque FGSM/PGD sont comptées comme une passe avant-arrière chacune. Le type de GPU du Colab gratuit n'est pas garanti et ses limites d'usage ne sont pas publiées : les projections restent à surveiller.
 
-| Poste (niveau N0) | Unités U | Heures GPU (hypothèse 2–4 min/U) | Réutilisation |
+| Poste (niveau N0) | Unités U | Heures GPU sans marge (M = R18 / M = DEIT) | Réutilisation |
 |---|---|---|---|
-| Pilote (lr, chronométrage) | 12 | 0,4–0,8 | — |
-| E1 | 60 | 2–4 | — |
-| E2 | 80 | 2,7–5,3 | `E2-CENT` réutilise E1 |
-| E3 | < 1 | < 0,1 | tous les checkpoints |
-| E4 | ≈ 25 | 0,8–1,7 | M_FL d'E2 |
+| Pilote et recherche du lr (3 lr × 2 époques × 2 modèles) | 12 | 0,38 | runs à 0,01 du pilote réutilisés |
+| E1 | 60 | 1,91 | — |
+| E2 (IID et DIR05 à 3 seeds, LOCAL, ABL) | 80 | 2,34 / 2,74 | `E2-CENT` réutilise E1 |
+| E4 (entraînement FGSM-RS 20 ; suivi PGD 1,1 ; validation D6 6,9 ; test 8,8 ; courbes FGSM E1 0,8) | ≈ 37,6 | 1,07 / 1,25 | M_FL d'E2 |
+| E3 et E6 (inférence) | ≈ 2 | 0,07 / 0,08 | tous les checkpoints |
 | E5 | 0 (CPU) | — | M*, E1 |
-| E6 | < 2 | < 0,2 | E1, E2, E4 |
-| **Total obligatoire** | **≈ 180** | **≈ 6–12 (hypothèse)** | |
-| E7 (optionnel) | ≈ 5 | 0,2–0,4 | `E2-LOCAL` |
+| **Total obligatoire** | **≈ 191,6** | **5,77 / 6,37 ; avec la marge de 1,3 : 7,50 / 8,28** | |
+| Contingence : PGD renforcé de D6 en cas d'alerte | ≈ 55,6 | avec marge : 2,03 / 2,39 | — |
+| E7 (optionnel) | ≈ 5 | ≈ 0,15 | `E2-LOCAL` |
 
 ### 9.1 Procédure après le pilote
 
@@ -321,9 +321,9 @@ Les heures ci-dessous ne sont **pas des mesures**. Elles appliquent l'hypothèse
 
 | Niveau | Condition (proposée, D10) | Mesures | Unités ≈ |
 |---|---|---|---|
-| N0 | P ≤ 15 h | plan complet | 180 |
-| N1 | 15 h < P ≤ 25 h | suppression d'`E2-ABL` ; `E2-IID` réduit à 1 seed | 150 |
-| N2 | 25 h < P ≤ 40 h | N1, plus 6 époques ou rounds au lieu de 10 pour **tous** les entraînements (E1, E2, E4), ce qui préserve l'équité | 100 |
+| N0 | P ≤ 15 h | plan complet (**retenu** : P = 7,50 h / 8,28 h) | 191,6 |
+| N1 | 15 h < P ≤ 25 h | suppression d'`E2-ABL` ; `E2-IID` réduit à 1 seed | 161,6 |
+| N2 | 25 h < P ≤ 40 h | N1, plus 6 époques ou rounds au lieu de 10 pour **tous** les entraînements (E1, E2, E4), ce qui préserve l'équité | 109,1 |
 | N3 | P > 40 h | N2, plus entrée à 112×112 pour les deux modèles (interpolation des position embeddings de DeiT de 14×14 à 7×7). Modifie D1 : **approbation obligatoire** et nouveau chronométrage | à mesurer |
 
 4. Geler le niveau choisi avant les runs E1. Il s'applique à toutes les expériences.

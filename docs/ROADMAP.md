@@ -59,7 +59,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 2 — Baselines CNN et ViT (E1)
 
-**Statut : pilote GPU terminé et validé (22/11/2026), budget N0 approuvé ; recherche du lr prête, à exécuter par Anasse après approbation ; aucun entraînement E1 lancé.**
+**Statut : pilote GPU et recherche du lr terminés ; lr gelés (R18 0,03 ; DEIT 0,01) le 29/11/2026 ; `FULL_E1` préparé, non lancé (attente de l'autorisation d'Anasse et de D15).**
 **Objectif :** comparer `R18` et `DEIT` en centralisé et choisir le modèle de pipeline M.
 **Dépendances :** Phase 1 ; D15 confirmée (en attente : la préparation continue sans CLIP, la Phase 2 complète reste bloquée).
 **Livrables :** `src/models.py`, `src/train.py`, `src/evaluate.py` (`metrics_from_stats`, verrou du test, registre de gel), `notebooks/02_baselines.ipynb`, `results/E1/`.
@@ -73,8 +73,10 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Pilote GPU sur Colab (Anasse, T4, commit `63a25f6`) : R18 101,2 s/époque, 890 img/s, pic 3 285 Mo, checkpoint 85,4 Mo ; DEIT 119,2 s/époque, 755 img/s, pic 3 302 Mo, checkpoint 42,3 Mo ; validation 4,2–4,5 s ; reprise sur GPU fonctionnelle après correction
 - [x] Revue du pilote (Anasse et ChatGPT, 22/11/2026)
 - [x] Projection du budget mesuré : 7,50 h (M = R18) ou 8,28 h (M = DEIT), marge de 30 % incluse → **niveau N0 approuvé** (10 époques, 3 seeds, aucune réduction)
-- [ ] Recherche du lr (`LR_SEARCH`, Anasse, après approbation) : 4 runs restants (lr 0,003 et 0,03 × 2 modèles), runs à 0,01 réutilisés ; puis revue et gel des lr
-- [ ] 6 runs E1 (2 modèles × 3 seeds) — bloqués jusqu'à la résolution de D15 et au gel des lr
+- [x] Recherche du lr (`LR_SEARCH`, Anasse, Colab, terminée le 29/11/2026 après un blocage temporaire du quota GPU) : 6 runs (3 lr × 2 modèles, 2 époques, seed 0, validation uniquement), runs à 0,01 du pilote réutilisés ; résultats revus par Anasse et ChatGPT (`P2-lr-search.json`)
+- [x] Gel des lr selon la règle du protocole §4.1 : **R18 = 0,03** (macro-F1 0,991826 à 0,0002 de 0,01, donc départage par la NLL : 0,026286 contre 0,028167) ; **DEIT = 0,01** (macro-F1 0,986626, meilleure de plus de 0,001)
+- [x] `FULL_E1` préparé : `FROZEN_LR = {"R18": 0.03, "DEIT": 0.01}` ; `CONFIRM_FULL_E1 = False` par défaut ; vérification à blanc des 6 identifiants et configurations
+- [ ] 6 runs E1 (2 modèles × 3 seeds × 10 époques) — après autorisation d'Anasse ; D15 toujours en attente
 - [ ] Contrôle de plausibilité CR3 sur la validation ; application de la règle D3 ; gel (lr, N, checkpoints, M) **avant** l'évaluation test
 - [ ] Évaluation test et tableau E1 (comparaison au benchmark à titre descriptif)
 

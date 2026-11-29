@@ -1,12 +1,12 @@
 # MediTrust — Project Status
 
-**Dernière mise à jour :** 22/11/2026, session 6 (Kiro)
+**Dernière mise à jour :** 29/11/2026, session 7 (Kiro)
 
 ## Phase actuelle
-**PHASE 2 — BASELINES CNN ET VIT (E1) : RECHERCHE DU LEARNING RATE**
+**PHASE 2 — BASELINES CNN ET VIT (E1) : PRÉPARATION DE `FULL_E1`**
 
 ## Statut
-**PILOTE GPU TERMINÉ ET VALIDÉ ; BUDGET N0 APPROUVÉ ; `LR_SEARCH` PRÊT, EN ATTENTE D'APPROBATION POUR EXÉCUTION.** Aucun run E1, aucune évaluation sur le test.
+**RECHERCHE DU LR TERMINÉE ; LR GELÉS (R18 0,03 ; DEIT 0,01) ; `FULL_E1` PRÉPARÉ, NON LANCÉ, EN ATTENTE D'AUTORISATION.** Aucun run E1, aucune évaluation sur le test.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -47,34 +47,44 @@
 
   Contrôles d'architecture, exports ONNX et recalcul de l'attention réussis sur Colab. Ces mesures reproduisent exactement, avec `estimate_budget`, les projections de 7,50 h (M = R18) et 8,28 h (M = DEIT), marge de 30 % incluse.
 - Session 6 : cellule `LR_SEARCH` du notebook 02 complétée (indique pour chaque run s'il est réutilisé ou entraîné, vérifie 2 époques terminées, enregistre `P2-lr-search.json` sur Drive). Vérifiée par une exécution à blanc avec `fit()` simulé (aucun entraînement local) : runs à 0,01 réutilisés, règle macro-F1 puis NLL correcte.
+- Entre le 22 et le 29/11/2026 : exécution de `LR_SEARCH` bloquée temporairement par le quota GPU du Colab gratuit.
+- **29/11/2026 : `LR_SEARCH` terminé sur Colab par Anasse ; `P2-lr-search.json` revu par Anasse et ChatGPT.** Valeurs rapportées (fichier sur Drive, non inspecté par Kiro). Validation uniquement, époque 2, seed 0 :
+
+  | Modèle | lr 0,003 (macro-F1 / NLL) | lr 0,01 | lr 0,03 | lr gelé |
+  |---|---|---|---|---|
+  | R18 | 0,985868 / 0,050297 | 0,992053 / 0,028167 | 0,991826 / 0,026286 | **0,03** |
+  | DEIT | 0,976244 / 0,077068 | 0,986626 / 0,042767 | 0,982707 / 0,049610 | **0,01** |
+
+  Règle du protocole §4.1 : R18 : 0,01 et 0,03 sont à 0,000227 de macro-F1 (≤ 0,001), le départage par la NLL de validation la plus basse donne 0,03. DEIT : 0,01 dépasse 0,03 de 0,0039 (> 0,001) et est retenu sans départage.
+- Session 7 : `FROZEN_LR = {"R18": 0.03, "DEIT": 0.01}` inscrit dans le notebook 02 (`CONFIRM_FULL_E1` reste `False`). Tableau §9 du protocole aligné sur le budget mesuré approuvé (≈ 191,6 U, dont E4 ≈ 37,6 U). Vérification à blanc de `FULL_E1` avec `fit()` simulé : refus sans confirmation ; avec confirmation, 6 runs `E1-{R18,DEIT}-s{0,1,2}` à 10 époques et aux lr gelés.
 
 ## Tâche en cours
-Approbation de l'exécution de `LR_SEARCH` (notebook 02).
+Attente de l'autorisation d'Anasse pour lancer `FULL_E1` sur Colab.
 
 ## Prochaine tâche
-1. Anasse (après approbation) : exécuter `MODE = "LR_SEARCH"` sur Colab (4 runs restants : lr 0,003 et 0,03 × R18 et DEIT, 2 époques, seed 0 ; ≈ 30–35 min de GPU estimées d'après le pilote), puis envoyer `results/P2-lr-search.json`.
-2. Revue des lr proposés, puis gel des lr par architecture.
-3. `FULL_E1` seulement après la résolution de D15 et le gel des lr.
+1. Anasse (après autorisation) : exécuter `MODE = "FULL_E1"` avec `CONFIRM_FULL_E1 = True` (6 runs × 10 époques ; ≈ 1,9 h de GPU d'après le pilote, sans marge), puis envoyer les JSON `E1-*.json`.
+2. Contrôle de plausibilité CR3 sur la validation, application de D3, gel (lr, N0, checkpoints, M) dans le registre, puis seulement l'évaluation test d'E1.
 
 ## Décisions en attente
-- **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. Bloque les runs définitifs E1 ; la recherche du lr peut se faire avant.
+- **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté. La préparation technique est faite ; le lancement de `FULL_E1` dépend de l'autorisation d'Anasse.
 - **D14** : jour exact du rendu en décembre 2026.
-- **Correction du tableau §9 du protocole** : les projections approuvées (7,50 h / 8,28 h) utilisent déjà le décompte détaillé (≈ 192 U, dont E4 ≈ 37,6 U ; contingence PGD renforcé ≈ 55,6 U, ≈ 1,2 h pour M = R18). Le tableau §9 indique encore ≈ 180 U et E4 ≈ 25 U : à aligner si Anasse le confirme.
 - **D6** : accepté provisoirement ; seuils de 2 et 5 points à confirmer avant la Phase 4.
 
 ## Blocages connus
-- D15 non confirmée (bloque `FULL_E1`).
+- D15 non confirmée.
+- Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026** (10 époques, 3 seeds, 4 clients, protocole adversarial complet). Projection mesurée : 7,50 h si M = R18, 8,28 h si M = DEIT (marge 30 % incluse), soit ≈ 3 à 4 sessions Colab de 2,5 h. Provisoire : à recalculer après E1 avec l'architecture M retenue et à surveiller au fil des expériences.
+**Niveau N0 approuvé le 22/11/2026** (10 époques, 3 seeds, 4 clients, protocole adversarial complet). ≈ 191,6 U (protocole §9, aligné le 29/11/2026). Projection mesurée : 7,50 h si M = R18, 8,28 h si M = DEIT (marge 30 % incluse) ; contingence PGD renforcé : +2,0 h / +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h). Provisoire : à recalculer après E1 avec l'architecture M retenue.
 
 ## Dernière expérience validée
-Aucune expérience (E1–E7) lancée. Dernier run validé : `P2-pilot` (pilote GPU, 22/11/2026), runs `LR-R18-lr0.01-s0` et `LR-DEIT-lr0.01-s0` (2 époques chacun, sur Drive).
+Recherche du lr (`P2-lr-search`, 29/11/2026) : 6 runs `LR-{R18,DEIT}-lr{0.003,0.01,0.03}-s0` sur Drive. Aucune expérience E1–E7 lancée.
 
 ## Décisions de projet actées
 - Spécifications v0.2 approuvées le 22/11/2026, v0.3 pour la clarification de D6.
 - Phase 1 approuvée le 22/11/2026.
 - Pilote GPU validé et **budget N0 approuvé** le 22/11/2026 (aucune réduction d'époques, de seeds ni de résolution).
+- **lr gelés le 29/11/2026 : R18 = 0,03 ; DEIT = 0,01** (règle §4.1, validation uniquement). Ne pas les modifier sans approbation explicite.
 - Dépôt public `An4ss3/MediTrust`.
 - Dataset : PathMNIST+ 64×64, splits officiels, test réservé à l'évaluation finale.
 - Six thèmes obligatoires : T1, T4, T9, T10, T11, T12. T13 optionnel.
