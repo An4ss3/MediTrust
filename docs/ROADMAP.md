@@ -59,7 +59,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 2 — Baselines CNN et ViT (E1)
 
-**Statut : pilote GPU et recherche du lr terminés ; lr gelés (R18 0,03 ; DEIT 0,01) le 29/11/2026 ; `FULL_E1` préparé, non lancé (attente de l'autorisation d'Anasse et de D15).**
+**Statut : E1 entraîné (6 runs, 30/11/2026) ; D3 appliqué sur la validation → M = DEIT ; évaluation test E1 préparée, non exécutée.**
 **Objectif :** comparer `R18` et `DEIT` en centralisé et choisir le modèle de pipeline M.
 **Dépendances :** Phase 1 ; D15 confirmée (en attente : la préparation continue sans CLIP, la Phase 2 complète reste bloquée).
 **Livrables :** `src/models.py`, `src/train.py`, `src/evaluate.py` (`metrics_from_stats`, verrou du test, registre de gel), `notebooks/02_baselines.ipynb`, `results/E1/`.
@@ -76,22 +76,27 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Recherche du lr (`LR_SEARCH`, Anasse, Colab, terminée le 29/11/2026 après un blocage temporaire du quota GPU) : 6 runs (3 lr × 2 modèles, 2 époques, seed 0, validation uniquement), runs à 0,01 du pilote réutilisés ; résultats revus par Anasse et ChatGPT (`P2-lr-search.json`)
 - [x] Gel des lr selon la règle du protocole §4.1 : **R18 = 0,03** (macro-F1 0,991826 à 0,0002 de 0,01, donc départage par la NLL : 0,026286 contre 0,028167) ; **DEIT = 0,01** (macro-F1 0,986626, meilleure de plus de 0,001)
 - [x] `FULL_E1` préparé : `FROZEN_LR = {"R18": 0.03, "DEIT": 0.01}` ; `CONFIRM_FULL_E1 = False` par défaut ; vérification à blanc des 6 identifiants et configurations
-- [ ] 6 runs E1 (2 modèles × 3 seeds × 10 époques) — après autorisation d'Anasse ; D15 toujours en attente
-- [ ] Contrôle de plausibilité CR3 sur la validation ; application de la règle D3 ; gel (lr, N, checkpoints, M) **avant** l'évaluation test
-- [ ] Évaluation test et tableau E1 (comparaison au benchmark à titre descriptif)
+- [x] 6 runs E1 (2 modèles × 3 seeds × 10 époques), Colab, terminés le 30/11/2026 (≈ 1,844 h d'entraînement cumulé) ; 6 JSON revus par Anasse et ChatGPT (statut `complete`, 10 époques, aucune évaluation test)
+- [x] Règle D3 appliquée sur la validation et **enregistrée le 30/11/2026 avant toute évaluation test** : écart de macro-F1 moyenne R18 − DEIT = 0,00106566 (0,107 point ≤ 1 point) → **M = DEIT**
+- [x] Modes `E1_REPORT` (vérification, agrégats, CR3, D3, courbes, gel avec SHA-256 des checkpoints) et `E1_TEST` (évaluation test contrôlée) ajoutés au notebook 02 ; vérifiés à blanc sur données synthétiques
+- [ ] `E1_REPORT` sur Colab (Anasse) : contrôle CR3 sur la validation, écriture de `freeze.json` sur Drive
+- [ ] `results/freeze.json` versionné sur GitHub (gel E1 public et daté), puis évaluation test E1 (`E1_TEST`, après approbation) et tableau E1 (benchmark à titre descriptif)
 
 **Validation :** 6 JSON de runs ; registre de gel E1 daté et antérieur à la première ligne E1 de `test_log.csv` ; CR3 satisfait sur validation.
-**Point d'approbation :** confirmation du modèle de pipeline M.
+**Point d'approbation :** confirmation du modèle de pipeline M (**DEIT, approuvé le 30/11/2026**).
 
 ## Phase 3 — Apprentissage fédéré (E2)
 
 **Objectif :** mesurer le coût de la décentralisation.
-**Dépendances :** Phase 2 (M, lr).
+**Dépendances :** Phase 2 (M = DEIT, lr 0,01 gelé) ; partitions `IID_k4_s0` et `DIR05_k4_s0` ; `E2-CENT` = checkpoints `E1-DEIT-s{0,1,2}` réutilisés.
 **Livrables :** `src/federated.py`, `notebooks/03_federated.ipynb`, `results/E2/`.
 
-- [ ] FedAvg pondéré, simulation séquentielle, évaluation fédérée par statistiques suffisantes (protocole, §1.3), checkpoint par round
-- [ ] Tests : agrégation FedAvg exacte ; `metrics_from_stats` exacte pour les métriques additives, la macro-F1 et l'ECE, et dans la borne pour AUROC et τ ; contre-exemple montrant que la moyenne pondérée des macro-F1 locales diffère de la macro-F1 globale
-- [ ] Runs `E2-IID` et `E2-DIR05` (3 seeds chacun), `E2-LOCAL`, `E2-ABL`, selon le niveau de repli gelé
+Étapes d'implémentation (dans cet ordre) :
+- [ ] Extraire de `fit()` la boucle d'une époque (`train_one_epoch`) sans changer son comportement (test : `fit()` donne les mêmes poids qu'avant l'extraction)
+- [ ] `src/federated.py` : `fedavg(states, n_k)` (moyenne pondérée des `state_dict`) ; `run_fedavg()` : 4 clients séquentiels, 1 époque locale, SGD réinitialisé à chaque round, lr cosinus constant par round (même schedule que E1 : 10 rounds = 10 époques), générateur par (seed, round, client), checkpoint et reprise par round, JSON par run
+- [ ] Évaluation fédérée par statistiques suffisantes (protocole, §1.3) sur les validations locales, métriques par client
+- [ ] Tests : agrégation FedAvg exacte ; `metrics_from_stats` exacte pour les métriques additives, la macro-F1 et l'ECE, et dans la borne pour AUROC et τ ; contre-exemple macro-F1 ; avec K = 1, `run_fedavg` reproduit `fit()` ; reprise par round identique à un run ininterrompu
+- [ ] Notebook 03 (mode pilote par défaut : 1 round sur `DIR05`, chronométrage) ; puis runs `E2-IID` et `E2-DIR05` (3 seeds chacun), `E2-LOCAL`, `E2-ABL`, après approbation
 - [ ] Courbes de convergence, métriques par client, volume communiqué
 - [ ] Gel des checkpoints E2, puis évaluation test et tableau E2
 

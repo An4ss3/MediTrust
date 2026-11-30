@@ -193,21 +193,112 @@ def freeze(run_id: str, items: dict, commit: str, path=FREEZE_PATH) -> None:
 
 
 def is_frozen(run_id: str, path=FREEZE_PATH) -> bool:
-    return any(r["run_id"] == run_id for r in _load_freezes(path))
+    return frozen_items(run_id, path) is not None
+
+
+def frozen_items(run_id: str, path=FREEZE_PATH) -> dict | None:
+    """The frozen items of `run_id`, or None if the run is not frozen."""
+    for r in _load_freezes(path):
+        if r["run_id"] == run_id:
+            return r["items"]
+    return None
+
+
+def sha256_file(path, chunk_size: int = 1 << 22) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def logged_runs(log_path) -> set:
+    if not os.path.exists(log_path):
+        return set()
+    with open(log_path, newline="", encoding="utf-8") as f:
+        return {row["run_id"] for row in csv.DictReader(f)}
 
 
 def evaluate_test(run_id: str, model, test_images, test_labels, commit: str,
-                  freeze_path=FREEZE_PATH, log_path=TEST_LOG_PATH, device=None) -> dict:
-    """The only function allowed to read the test set. Refuses runs that are not frozen."""
-    if not is_frozen(run_id, freeze_path):
+                  freeze_path=FREEZE_PATH, log_path=TEST_LOG_PATH, device=None,
+                  checkpoint_path=None, allow_repeat: bool = False, return_logits: bool = False) -> dict:
+    """The only function allowed to read the test set (protocol, section 7).
+
+    Refuses a run that is not frozen; if the freeze records a checkpoint SHA-256, refuses
+    unless `checkpoint_path` is given and matches it; refuses a second evaluation of the
+    same run unless `allow_repeat=True` (reserved for a documented code-defect correction,
+    protocol 7.1 rule 6). Every evaluation is appended to `log_path`.
+    """
+    items = frozen_items(run_id, freeze_path)
+    if items is None:
         raise PermissionError(f"test evaluation refused: {run_id} is not in {freeze_path}")
-    m = exact_metrics(predict(model, test_images, device=device), np.asarray(test_labels))
+    sha = None
+    if "checkpoint_sha256" in items:
+        if checkpoint_path is None:
+            raise PermissionError(f"test evaluation refused: {run_id} was frozen with a checkpoint hash; "
+                                  "pass checkpoint_path")
+        sha = sha256_file(checkpoint_path)
+        if sha != items["checkpoint_sha256"]:
+            raise PermissionError(f"test evaluation refused: {checkpoint_path} differs from the frozen checkpoint")
+    if not allow_repeat and run_id in logged_runs(log_path):
+        raise PermissionError(f"test evaluation refused: {run_id} is already in {log_path}")
+    logits = predict(model, test_images, device=device)
+    m = exact_metrics(logits, np.asarray(test_labels))
     new = not os.path.exists(log_path)
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new:
-            w.writerow(["date", "run_id", "commit", "accuracy", "macro_f1", "auroc_macro"])
+            w.writerow(["date", "run_id", "commit", "accuracy", "macro_f1", "auroc_macro", "checkpoint_sha256"])
         w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), run_id, commit,
-                    f"{m['accuracy']:.6f}", f"{m['macro_f1']:.6f}", f"{m['auroc_macro']:.6f}"])
+                    f"{m['accuracy']:.6f}", f"{m['macro_f1']:.6f}", f"{m['auroc_macro']:.6f}", sha or ""])
+    if return_logits:
+        m["logits"] = logits
     return m
+
+
+# --------------------------------------------------------------------------- #
+# Aggregation over seeds and paired bootstrap (protocol, section 10)
+# --------------------------------------------------------------------------- #
+
+def aggregate_runs(metrics: list[dict], keys=("accuracy", "macro_f1", "auroc_macro", "nll", "ece")) -> dict:
+    """Mean and sample standard deviation (ddof=1) of each metric over runs (seeds)."""
+    out = {}
+    for k in keys:
+        v = np.array([m[k] for m in metrics], dtype=np.float64)
+        out[k] = {"mean": float(v.mean()), "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
+                  "values": v.tolist()}
+    return out
+
+
+def macro_f1_from_preds(labels: np.ndarray, preds: np.ndarray, n_classes: int = N_CLASSES) -> float:
+    cm = np.bincount(labels * n_classes + preds, minlength=n_classes ** 2).reshape(n_classes, n_classes)
+    tp, denom = np.diag(cm), cm.sum(0) + cm.sum(1)
+    return float(np.where(denom > 0, 2 * tp / np.maximum(denom, 1), 0.0).mean())
+
+
+def paired_bootstrap(labels, preds_a: list, preds_b: list, n_boot: int = 1000, seed: int = 0) -> dict:
+    """95% CI of (mean over runs of A) - (mean over runs of B), for macro-F1 and accuracy.
+
+    The same resampled test indices are used for every run of A and B (paired bootstrap).
+    """
+    labels = np.asarray(labels)
+    preds_a, preds_b = [np.asarray(p) for p in preds_a], [np.asarray(p) for p in preds_b]
+
+    def stat(idx):
+        y = labels[idx]
+        f = lambda ps: (np.mean([macro_f1_from_preds(y, p[idx]) for p in ps]),
+                        np.mean([(p[idx] == y).mean() for p in ps]))
+        (fa, aa), (fb, ab) = f(preds_a), f(preds_b)
+        return fa - fb, aa - ab
+
+    n = len(labels)
+    point = stat(np.arange(n))
+    rng = np.random.default_rng(seed)
+    boots = np.array([stat(rng.integers(0, n, n)) for _ in range(n_boot)])
+    lo, hi = np.percentile(boots, [2.5, 97.5], axis=0)
+    return {"macro_f1": {"diff": float(point[0]), "ci95": [float(lo[0]), float(hi[0])]},
+            "accuracy": {"diff": float(point[1]), "ci95": [float(lo[1]), float(hi[1])]},
+            "n_boot": n_boot, "seed": seed}

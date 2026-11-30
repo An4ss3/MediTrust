@@ -1,12 +1,12 @@
 # MediTrust — Project Status
 
-**Dernière mise à jour :** 29/11/2026, session 7 (Kiro)
+**Dernière mise à jour :** 30/11/2026, session 8 (Kiro)
 
 ## Phase actuelle
-**PHASE 2 — BASELINES CNN ET VIT (E1) : PRÉPARATION DE `FULL_E1`**
+**PHASE 2 — BASELINES CNN ET VIT (E1) : GEL ET ÉVALUATION TEST**
 
 ## Statut
-**RECHERCHE DU LR TERMINÉE ; LR GELÉS (R18 0,03 ; DEIT 0,01) ; `FULL_E1` PRÉPARÉ, NON LANCÉ, EN ATTENTE D'AUTORISATION.** Aucun run E1, aucune évaluation sur le test.
+**E1 ENTRAÎNÉ (6 RUNS) ; D3 APPLIQUÉ SUR LA VALIDATION → M = DEIT (enregistré le 30/11/2026, avant toute évaluation test) ; `E1_REPORT` ET `E1_TEST` PRÊTS, NON EXÉCUTÉS.** Le test n'a jamais été évalué.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -57,16 +57,31 @@
 
   Règle du protocole §4.1 : R18 : 0,01 et 0,03 sont à 0,000227 de macro-F1 (≤ 0,001), le départage par la NLL de validation la plus basse donne 0,03. DEIT : 0,01 dépasse 0,03 de 0,0039 (> 0,001) et est retenu sans départage.
 - Session 7 : `FROZEN_LR = {"R18": 0.03, "DEIT": 0.01}` inscrit dans le notebook 02 (`CONFIRM_FULL_E1` reste `False`). Tableau §9 du protocole aligné sur le budget mesuré approuvé (≈ 191,6 U, dont E4 ≈ 37,6 U). Vérification à blanc de `FULL_E1` avec `fit()` simulé : refus sans confirmation ; avec confirmation, 6 runs `E1-{R18,DEIT}-s{0,1,2}` à 10 époques et aux lr gelés.
+- **30/11/2026 : `FULL_E1` terminé sur Colab par Anasse.** Les 6 JSON (`status = complete`, `epochs_completed = 10`, seeds 0, 1, 2) ont été revus par Anasse et ChatGPT. Valeurs rapportées (fichiers sur Drive, non inspectés par Kiro), **validation uniquement**, moyenne sur 3 seeds (écart-type d'échantillon pour la macro-F1) :
+
+  | Modèle (lr) | Accuracy | Macro-F1 | AUROC macro | NLL | ECE |
+  |---|---|---|---|---|---|
+  | R18 (0,03) | 0,99836732 | 0,99835345 ± 0,00038676 | 0,99999543 | 0,00529188 | 0,00077666 |
+  | DEIT (0,01) | 0,99733440 | 0,99728779 ± 0,00010442 | 0,99998592 | 0,00908740 | 0,00169410 |
+
+  Entraînement cumulé ≈ 1,844 h pour 60 époques (2 × 3 × 10).
+- **30/11/2026 : D3 appliqué (règle pré-enregistrée, validation uniquement).** Écart de macro-F1 moyenne R18 − DEIT = 0,99835345 − 0,99728779 = 0,00106566, soit 0,107 point ≤ 1 point → **M = DEIT**, approuvé par Anasse et ChatGPT. ResNet-18 reste la baseline CNN. La décision ne sera pas modifiée par les résultats de test.
+- Session 8 :
+  - `src/evaluate.py` : `evaluate_test` refuse désormais aussi un checkpoint différent du SHA-256 gelé et une seconde évaluation d'un même run (sauf `allow_repeat=True`, réservé à la règle 7.1-6). Le journal enregistre le SHA-256. Ajouts : `frozen_items`, `logged_runs`, `sha256_file`, `aggregate_runs` (moyenne et écart-type d'échantillon) et `paired_bootstrap` (IC à 95 % de l'écart entre modèles, protocole §10).
+  - Notebook 02 : modes `E1_REPORT` (vérification des 6 runs, agrégats, CR3, D3 recalculé et comparé à la décision approuvée, courbes, gel par run avec SHA-256 du checkpoint dans `freeze.json` sur Drive ; CPU suffisant) et `E1_TEST` (verrouillé par `CONFIRM_E1_TEST` ; n'accepte que les runs gelés dans la copie **GitHub** de `results/freeze.json` ; vérifie tous les hash et l'absence d'accès antérieur avant de charger le test). Toutes les sorties vont sur Drive.
+  - Vérification à blanc sur données synthétiques (aucune donnée de test réelle) : agrégats et D3 corrects ; `E1_REPORT` idempotent ; `E1_TEST` refusé sans confirmation, sans gel sur GitHub, en cas de second accès et en cas de checkpoint modifié (aucune évaluation partielle).
 
 ## Tâche en cours
-Attente de l'autorisation d'Anasse pour lancer `FULL_E1` sur Colab.
+Approbation de l'exécution de `E1_REPORT` sur Colab.
 
 ## Prochaine tâche
-1. Anasse (après autorisation) : exécuter `MODE = "FULL_E1"` avec `CONFIRM_FULL_E1 = True` (6 runs × 10 époques ; ≈ 1,9 h de GPU d'après le pilote, sans marge), puis envoyer les JSON `E1-*.json`.
-2. Contrôle de plausibilité CR3 sur la validation, application de D3, gel (lr, N0, checkpoints, M) dans le registre, puis seulement l'évaluation test d'E1.
+1. Anasse : `MODE = "E1_REPORT"` sur Colab (CPU suffisant), puis envoyer `MyDrive/MediTrust/results/freeze.json`, `E1_validation_summary.json` et `figures/E1_learning_curves.png`.
+2. Kiro : versionner `results/freeze.json` (gel E1 public et daté) et compléter le registre ci-dessous avec les hash.
+3. Après approbation : `MODE = "E1_TEST"` avec `CONFIRM_E1_TEST = True` ; versionner ensuite `test_log.csv` et `E1_test_summary.json`.
+4. Phase 3 (FedAvg avec DEIT) : étapes d'implémentation listées dans `ROADMAP.md`.
 
 ## Décisions en attente
-- **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté. La préparation technique est faite ; le lancement de `FULL_E1` dépend de l'autorisation d'Anasse.
+- **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
 - **D14** : jour exact du rendu en décembre 2026.
 - **D6** : accepté provisoirement ; seuils de 2 et 5 points à confirmer avant la Phase 4.
 
@@ -75,16 +90,17 @@ Attente de l'autorisation d'Anasse pour lancer `FULL_E1` sur Colab.
 - Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026** (10 époques, 3 seeds, 4 clients, protocole adversarial complet). ≈ 191,6 U (protocole §9, aligné le 29/11/2026). Projection mesurée : 7,50 h si M = R18, 8,28 h si M = DEIT (marge 30 % incluse) ; contingence PGD renforcé : +2,0 h / +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h). Provisoire : à recalculer après E1 avec l'architecture M retenue.
+**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation). Reste projeté (E2–E6, M = DEIT) : ≈ 4,1 h sans marge, ≈ 5,3 h avec marge. N0 reste valable.
 
 ## Dernière expérience validée
-Recherche du lr (`P2-lr-search`, 29/11/2026) : 6 runs `LR-{R18,DEIT}-lr{0.003,0.01,0.03}-s0` sur Drive. Aucune expérience E1–E7 lancée.
+E1, entraînement (`E1-{R18,DEIT}-s{0,1,2}`, 30/11/2026), validation uniquement. Évaluation test d'E1 non faite.
 
 ## Décisions de projet actées
 - Spécifications v0.2 approuvées le 22/11/2026, v0.3 pour la clarification de D6.
 - Phase 1 approuvée le 22/11/2026.
 - Pilote GPU validé et **budget N0 approuvé** le 22/11/2026 (aucune réduction d'époques, de seeds ni de résolution).
 - **lr gelés le 29/11/2026 : R18 = 0,03 ; DEIT = 0,01** (règle §4.1, validation uniquement). Ne pas les modifier sans approbation explicite.
+- **D3, 30/11/2026 : modèle de pipeline M = DeiT-Tiny** (écart de macro-F1 de validation 0,107 point ≤ 1 point). ResNet-18 = baseline CNN. Irrévocable vis-à-vis des résultats de test.
 - Dépôt public `An4ss3/MediTrust`.
 - Dataset : PathMNIST+ 64×64, splits officiels, test réservé à l'évaluation finale.
 - Six thèmes obligatoires : T1, T4, T9, T10, T11, T12. T13 optionnel.
@@ -97,10 +113,11 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 
 | Date | Expérience | Éléments gelés | Commit |
 |---|---|---|---|
-| — | — | aucune entrée | — |
+| 30/11/2026 | E1 (décision) | **D3 : M = DEIT** (macro-F1 de validation moyenne R18 0,99835345, DEIT 0,99728779, écart 0,00106566 ≤ 0,01) ; lr R18 0,03 / DEIT 0,01 ; niveau N0 ; 10 époques ; checkpoints de la dernière époque `E1-{R18,DEIT}-s{0,1,2}/last.pt` ; aucune évaluation test effectuée | commit qui introduit cette ligne |
+| à compléter | E1 (par run) | 6 entrées `E1-*` dans `results/freeze.json`, avec le SHA-256 de chaque checkpoint et le résultat CR3 (écrites par `E1_REPORT`, puis versionnées avant `E1_TEST`) | — |
 
 ## Journal des évaluations sur le test
-Aucune évaluation de modèle sur le test. `results/test_log.csv` n'existe pas encore.
+Aucune évaluation de modèle sur le test. Le journal sera `MyDrive/MediTrust/results/test_log.csv`, versionné ensuite sous `results/test_log.csv`.
 
 ## Déviations au protocole
 Aucune.

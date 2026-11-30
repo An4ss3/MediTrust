@@ -88,3 +88,52 @@ def test_test_lock(tmp_path):
     assert 0 <= m["accuracy"] <= 1
     rows = log.read_text().strip().splitlines()
     assert len(rows) == 2 and rows[1].split(",")[1] == "E1-R18-s0"
+    # A second access to the same run is refused (and not logged) unless explicitly allowed.
+    with pytest.raises(PermissionError):
+        E.evaluate_test("E1-R18-s0", model, images, labels, "abc", freeze, log)
+    assert len(log.read_text().strip().splitlines()) == 2
+    E.evaluate_test("E1-R18-s0", model, images, labels, "abc", freeze, log, allow_repeat=True)
+    assert len(log.read_text().strip().splitlines()) == 3
+
+
+def test_test_lock_checkpoint_hash(tmp_path):
+    pytest.importorskip("torch")
+    images = rng.integers(0, 256, (12, 64, 64, 3), dtype=np.uint8)
+    labels = np.arange(12) % C
+    freeze, log = tmp_path / "freeze.json", tmp_path / "test_log.csv"
+    ckpt = tmp_path / "last.pt"
+    ckpt.write_bytes(b"frozen weights")
+    E.freeze("E1-DEIT-s0", {"checkpoint_sha256": E.sha256_file(ckpt)}, "abc", freeze)
+    model = _Const()
+    with pytest.raises(PermissionError):  # hash frozen but no checkpoint given
+        E.evaluate_test("E1-DEIT-s0", model, images, labels, "abc", freeze, log)
+    other = tmp_path / "other.pt"
+    other.write_bytes(b"other weights")
+    with pytest.raises(PermissionError):  # different checkpoint
+        E.evaluate_test("E1-DEIT-s0", model, images, labels, "abc", freeze, log, checkpoint_path=other)
+    assert not log.exists()
+    m = E.evaluate_test("E1-DEIT-s0", model, images, labels, "abc", freeze, log,
+                        checkpoint_path=ckpt, return_logits=True)
+    assert m["logits"].shape == (12, C)
+    assert log.read_text().strip().splitlines()[1].endswith(E.sha256_file(ckpt))
+
+
+def test_aggregate_runs():
+    agg = E.aggregate_runs([{"macro_f1": 0.9, "accuracy": 1.0}, {"macro_f1": 0.8, "accuracy": 1.0}],
+                           keys=("macro_f1", "accuracy"))
+    assert agg["macro_f1"]["mean"] == pytest.approx(0.85)
+    assert agg["macro_f1"]["std"] == pytest.approx(np.std([0.9, 0.8], ddof=1))
+    assert agg["accuracy"]["std"] == 0.0
+
+
+def test_macro_f1_and_paired_bootstrap():
+    sk = pytest.importorskip("sklearn.metrics")
+    pred = LOGITS.argmax(1)
+    assert E.macro_f1_from_preds(LABELS, pred) == pytest.approx(sk.f1_score(LABELS, pred, average="macro"))
+    same = E.paired_bootstrap(LABELS, [pred], [pred], n_boot=50)
+    assert same["macro_f1"]["diff"] == 0 and same["macro_f1"]["ci95"] == [0, 0]
+    worse = pred.copy()
+    worse[:300] = (LABELS[:300] + 1) % C  # 300 extra errors
+    r = E.paired_bootstrap(LABELS, [pred, pred], [worse], n_boot=200)
+    assert r["accuracy"]["diff"] > 0 and r["accuracy"]["ci95"][0] > 0
+    assert r["macro_f1"]["ci95"][0] <= r["macro_f1"]["diff"] <= r["macro_f1"]["ci95"][1]
