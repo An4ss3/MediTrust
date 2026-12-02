@@ -77,6 +77,54 @@ def _write_json(obj, path: Path) -> None:
     os.replace(tmp, path)
 
 
+def train_one_epoch(model, opt, scaler, images, labels, gen, batch_size: int, grad_clip: float,
+                    use_amp: bool, subset=None, max_steps: int | None = None) -> dict:
+    """One pass over `subset` (indices into images/labels; all images if None).
+
+    The batch order and augmentations come only from `gen`, created by the caller for each
+    (seed, epoch) or (seed, round, client). Used by `fit` (centralised) and by FedAvg clients.
+    Only the indices of `subset` are ever read, which keeps simulated clients isolated.
+    """
+    device = images.device
+    n = len(labels) if subset is None else len(subset)
+    steps = math.ceil(n / batch_size)
+    if max_steps is not None:
+        steps = min(steps, max_steps)
+    perm = torch.randperm(n, generator=gen)
+    if subset is not None:
+        perm = subset.cpu()[perm]
+
+    model.train()
+    loss_sum = torch.zeros((), device=device)
+    correct = torch.zeros((), device=device, dtype=torch.long)
+    seen = 0
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    t0 = time.perf_counter()
+    for step in range(steps):
+        idx = perm[step * batch_size:(step + 1) * batch_size].to(device)
+        x = images[idx].permute(0, 3, 1, 2).float().div_(255.0)
+        x = augment(x, gen)
+        y = labels[idx]
+        with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+            logits = model(x)
+            loss = F.cross_entropy(logits, y)
+        opt.zero_grad(set_to_none=True)
+        scaler.scale(loss).backward()
+        scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+        scaler.step(opt)
+        scaler.update()
+        loss_sum += loss.detach() * len(y)
+        correct += (logits.argmax(1) == y).sum()
+        seen += len(y)
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    seconds = time.perf_counter() - t0
+    return {"steps": steps, "seen": seen, "seconds": seconds,
+            "loss": loss_sum.item() / seen, "accuracy": correct.item() / seen}
+
+
 def fit(config: dict, train, val, run_id: str, ckpt_root, results_dir,
         device=None, meta: dict | None = None, stop_after_epoch: int | None = None,
         max_steps_per_epoch: int | None = None) -> dict:
@@ -126,10 +174,6 @@ def fit(config: dict, train, val, run_id: str, ckpt_root, results_dir,
 
     images = torch.from_numpy(np.ascontiguousarray(train[0])).to(device)  # uint8, ~1.1 GB on GPU
     labels = torch.from_numpy(np.asarray(train[1])).to(device)
-    n = len(labels)
-    steps = math.ceil(n / cfg["batch_size"])
-    if max_steps_per_epoch is not None:
-        steps = min(steps, max_steps_per_epoch)
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -141,42 +185,16 @@ def fit(config: dict, train, val, run_id: str, ckpt_root, results_dir,
         # One generator per (seed, epoch): the batch order and augmentations of an epoch
         # do not depend on whether the run was interrupted before it.
         gen = torch.Generator().manual_seed(cfg["seed"] * 100_003 + epoch)
-        perm = torch.randperm(n, generator=gen)
-
-        model.train()
-        loss_sum = torch.zeros((), device=device)
-        correct = torch.zeros((), device=device, dtype=torch.long)
-        seen = 0
-        if device.type == "cuda":
-            torch.cuda.synchronize(device)
-        t0 = time.perf_counter()
-        for step in range(steps):
-            idx = perm[step * cfg["batch_size"]:(step + 1) * cfg["batch_size"]].to(device)
-            x = images[idx].permute(0, 3, 1, 2).float().div_(255.0)
-            x = augment(x, gen)
-            y = labels[idx]
-            with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
-                logits = model(x)
-                loss = F.cross_entropy(logits, y)
-            opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"])
-            scaler.step(opt)
-            scaler.update()
-            loss_sum += loss.detach() * len(y)
-            correct += (logits.argmax(1) == y).sum()
-            seen += len(y)
-        if device.type == "cuda":
-            torch.cuda.synchronize(device)
-        epoch_seconds = time.perf_counter() - t0
+        ep = train_one_epoch(model, opt, scaler, images, labels, gen, cfg["batch_size"], cfg["grad_clip"],
+                             use_amp, max_steps=max_steps_per_epoch)
+        steps, seen, epoch_seconds = ep["steps"], ep["seen"], ep["seconds"]
         train_seconds += epoch_seconds
 
         val_metrics = evaluate(model, val[0], val[1], device=device)
         peak_mb = torch.cuda.max_memory_allocated(device) / 2**20 if device.type == "cuda" else None
         history.append({
             "epoch": epoch + 1, "lr": lr, "steps": steps,
-            "train_loss": loss_sum.item() / seen, "train_accuracy": correct.item() / seen,
+            "train_loss": ep["loss"], "train_accuracy": ep["accuracy"],
             "train_seconds": epoch_seconds, "train_images_per_second": seen / epoch_seconds,
             "val_seconds": val_metrics["inference_seconds"], "peak_gpu_mb": peak_mb,
             "val": {k: val_metrics[k] for k in ("accuracy", "macro_f1", "auroc_macro", "nll", "ece")},

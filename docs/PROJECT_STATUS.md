@@ -1,12 +1,12 @@
 # MediTrust — Project Status
 
-**Dernière mise à jour :** 30/11/2026, session 8 (Kiro)
+**Dernière mise à jour :** 02/12/2026, session 9 (Kiro)
 
 ## Phase actuelle
-**PHASE 2 — BASELINES CNN ET VIT (E1) : GEL ET ÉVALUATION TEST**
+**PHASE 3 — APPRENTISSAGE FÉDÉRÉ (E2) : PRÉPARATION** (Phase 2 / E1 terminée le 02/12/2026)
 
 ## Statut
-**E1 ENTRAÎNÉ (6 RUNS) ; D3 APPLIQUÉ SUR LA VALIDATION → M = DEIT (enregistré le 30/11/2026, avant toute évaluation test) ; `E1_REPORT` ET `E1_TEST` PRÊTS, NON EXÉCUTÉS.** Le test n'a jamais été évalué.
+**E1 CLOS. FEDAVG IMPLÉMENTÉ ET TESTÉ EN LOCAL ; PILOTE GPU D'UN ROUND PRÊT, NON EXÉCUTÉ.** Aucun entraînement fédéré lancé.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -71,13 +71,28 @@
   - Notebook 02 : modes `E1_REPORT` (vérification des 6 runs, agrégats, CR3, D3 recalculé et comparé à la décision approuvée, courbes, gel par run avec SHA-256 du checkpoint dans `freeze.json` sur Drive ; CPU suffisant) et `E1_TEST` (verrouillé par `CONFIRM_E1_TEST` ; n'accepte que les runs gelés dans la copie **GitHub** de `results/freeze.json` ; vérifie tous les hash et l'absence d'accès antérieur avant de charger le test). Toutes les sorties vont sur Drive.
   - Vérification à blanc sur données synthétiques (aucune donnée de test réelle) : agrégats et D3 corrects ; `E1_REPORT` idempotent ; `E1_TEST` refusé sans confirmation, sans gel sur GitHub, en cas de second accès et en cas de checkpoint modifié (aucune évaluation partielle).
 
+- **02/12/2026 : E1 clos.** `E1_REPORT` (00:04:56) puis gel publié (`152b464`), puis `E1_TEST` sur Colab (13:36, une seule exécution). Fichiers revus par Anasse et ChatGPT, puis vérifiés par Kiro sur les copies locales (`results/test_log.csv`, `results/E1_test_summary.json`) : 6 runs, aucun doublon, SHA-256 identiques au registre publié, 7 180 images par run, agrégats recalculés identiques, aucune information personnelle. Résultats **test** (moyenne ± écart-type d'échantillon sur 3 seeds) :
+
+  | Modèle (lr) | Accuracy | Macro-F1 | AUROC macro | NLL | ECE |
+  |---|---|---|---|---|---|
+  | R18 (0,03) | 0,9324 ± 0,0051 | 0,9098 ± 0,0051 | 0,9942 ± 0,0013 | 0,348 ± 0,046 | 0,0428 ± 0,0054 |
+  | DEIT (0,01) | 0,9558 ± 0,0043 | 0,9422 ± 0,0051 | 0,9961 ± 0,0020 | 0,212 ± 0,013 | 0,0309 ± 0,0028 |
+
+  Bootstrap apparié (1 000 rééchantillonnages, graine 0), R18 − DEIT : macro-F1 −0,0324, IC 95 % [−0,0379 ; −0,0266] ; accuracy −0,0234, IC 95 % [−0,0270 ; −0,0194]. **D3 inchangé (M = DEIT, gelé avant le test).**
+
+  Limites : (1) le bootstrap porte sur les images, qui ne sont pas indépendantes (7 180 patchs de 50 patients) ; ce n'est pas un intervalle au niveau patient, et il ignore la variabilité d'entraînement (3 seeds seulement). (2) Fort écart validation/test (macro-F1 ≈ 0,997–0,998 sur la validation, 0,91–0,94 sur le test) : la validation est tirée des mêmes lames que l'entraînement, alors que le test vient d'autres patients (décalage de domaine attendu, cahier des charges §7.1). (3) La comparaison au benchmark MedMNIST (ResNet-18 : 0,907 à 28×28, 0,909 à 224×224) est seulement descriptive : résolution, prétraitement et entraînement diffèrent. (4) Une seule comparaison d'architectures, sur un seul jeu de test.
+- Session 9 (Phase 3, préparation) :
+  - `src/train.py` : boucle d'une époque extraite dans `train_one_epoch` (paramètre `subset` pour les clients). Empreinte SHA-256 des poids d'un run CPU identique avant et après l'extraction.
+  - `src/federated.py` : `fedavg` (moyenne pondérée par n_k, en float64), `run_fedavg` (4 clients séquentiels, SGD neuf à chaque round, lr cosinus d'E1 constant par round, générateur par (seed, époque locale, client), initialisation ImageNet, checkpoint et reprise par round, refus de reprise si la partition ou la configuration change, coûts : secondes par client, agrégation, validation, mémoire GPU, octets communiqués), `federated_validation` (statistiques suffisantes).
+  - `tests/test_federated.py` : 8 tests. Total local : 46 réussis, 1 ignoré (GPU).
+  - `notebooks/03_federated.ipynb` : `PILOT` par défaut (1 round sur `DIR05`, run `PILOT-E2-DIR05-s0`, projection du coût d'E2), `FULL_E2` verrouillé. Exécution à blanc sur CPU avec données synthétiques.
+
 ## Tâche en cours
-Approbation de l'exécution de `E1_TEST` sur Colab (gel E1 publié sur GitHub le 02/12/2026).
+Revue de l'implémentation FedAvg (Anasse et ChatGPT).
 
 ## Prochaine tâche
-1. Anasse (après approbation) : `MODE = "E1_TEST"` avec `CONFIRM_E1_TEST = True` sur GPU, puis envoyer `test_log.csv` et `E1_test_summary.json`.
-2. Kiro : versionner `results/test_log.csv` et `E1_test_summary.json`, compléter le tableau E1.
-3. Phase 3 (FedAvg avec DEIT) : étapes d'implémentation listées dans `ROADMAP.md`.
+1. Anasse (après revue) : `notebooks/03_federated.ipynb`, `MODE = "PILOT"`, GPU T4 (1 round sur `DIR05`), puis envoyer `MyDrive/MediTrust/results/P3-pilot.json`.
+2. Revue du pilote et de la projection E2, puis approbation de `FULL_E2`.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -89,10 +104,10 @@ Approbation de l'exécution de `E1_TEST` sur Colab (gel E1 publié sur GitHub le
 - Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation). Reste projeté (E2–E6, M = DEIT) : ≈ 4,1 h sans marge, ≈ 5,3 h avec marge. N0 reste valable.
+**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Reste projeté (E2–E6, M = DEIT) : ≈ 4,1 h sans marge, ≈ 5,3 h avec marge, dont E2 ≈ 2,74 h sans marge ; à confirmer par le pilote de la Phase 3. N0 reste valable.
 
 ## Dernière expérience validée
-E1, entraînement (`E1-{R18,DEIT}-s{0,1,2}`, 30/11/2026), validation uniquement. Évaluation test d'E1 non faite.
+**E1 complet** (02/12/2026) : entraînement, validation, D3, gel publié, évaluation test unique. Preuves versionnées : `results/freeze.json`, `results/test_log.csv`, `results/E1_test_summary.json`.
 
 ## Décisions de projet actées
 - Spécifications v0.2 approuvées le 22/11/2026, v0.3 pour la clarification de D6.
@@ -116,7 +131,18 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 | 02/12/2026 00:04:56 (Colab, `E1_REPORT`) | E1 (par run) | 6 entrées dans `results/freeze.json`, chacune avec lr, seed, 10 époques, N0, CR3 (3 contrôles réussis), D3 = DEIT et SHA-256 du checkpoint : `E1-R18-s0` `e24fa8e2…`, `E1-R18-s1` `daba1ebd…`, `E1-R18-s2` `072fb6ef…`, `E1-DEIT-s0` `d15debc6…`, `E1-DEIT-s1` `855de541…`, `E1-DEIT-s2` `f7a95d64…` (hash complets dans le fichier). Versionné sur GitHub avant toute évaluation test | `20aaea4` (code) ; publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
-Aucune évaluation de modèle sur le test. Le journal sera `MyDrive/MediTrust/results/test_log.csv`, versionné ensuite sous `results/test_log.csv`.
+`results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`), 6 lignes, une par run, aucune répétition :
+
+| Date (Colab) | Run | Commit | Accuracy | Macro-F1 | SHA-256 = gel |
+|---|---|---|---|---|---|
+| 02/12/2026 13:36:12 | E1-R18-s0 | 152b464 | 0,932869 | 0,910145 | oui |
+| 02/12/2026 13:36:15 | E1-R18-s1 | 152b464 | 0,927019 | 0,904629 | oui |
+| 02/12/2026 13:36:18 | E1-R18-s2 | 152b464 | 0,937187 | 0,914756 | oui |
+| 02/12/2026 13:36:21 | E1-DEIT-s0 | 152b464 | 0,960028 | 0,947648 | oui |
+| 02/12/2026 13:36:24 | E1-DEIT-s1 | 152b464 | 0,951393 | 0,937673 | oui |
+| 02/12/2026 13:36:27 | E1-DEIT-s2 | 152b464 | 0,955850 | 0,941262 | oui |
+
+Toutes les évaluations sont postérieures au gel (02/12/2026 00:04:56) et à sa publication sur GitHub (commit `152b464`, 00:20:40 UTC).
 
 ## Déviations au protocole
 Aucune.
