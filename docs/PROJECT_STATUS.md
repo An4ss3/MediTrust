@@ -72,13 +72,12 @@
   - Vérification à blanc sur données synthétiques (aucune donnée de test réelle) : agrégats et D3 corrects ; `E1_REPORT` idempotent ; `E1_TEST` refusé sans confirmation, sans gel sur GitHub, en cas de second accès et en cas de checkpoint modifié (aucune évaluation partielle).
 
 ## Tâche en cours
-Approbation de l'exécution de `E1_REPORT` sur Colab.
+Approbation de l'exécution de `E1_TEST` sur Colab (gel E1 publié sur GitHub le 02/12/2026).
 
 ## Prochaine tâche
-1. Anasse : `MODE = "E1_REPORT"` sur Colab (CPU suffisant), puis envoyer `MyDrive/MediTrust/results/freeze.json`, `E1_validation_summary.json` et `figures/E1_learning_curves.png`.
-2. Kiro : versionner `results/freeze.json` (gel E1 public et daté) et compléter le registre ci-dessous avec les hash.
-3. Après approbation : `MODE = "E1_TEST"` avec `CONFIRM_E1_TEST = True` ; versionner ensuite `test_log.csv` et `E1_test_summary.json`.
-4. Phase 3 (FedAvg avec DEIT) : étapes d'implémentation listées dans `ROADMAP.md`.
+1. Anasse (après approbation) : `MODE = "E1_TEST"` avec `CONFIRM_E1_TEST = True` sur GPU, puis envoyer `test_log.csv` et `E1_test_summary.json`.
+2. Kiro : versionner `results/test_log.csv` et `E1_test_summary.json`, compléter le tableau E1.
+3. Phase 3 (FedAvg avec DEIT) : étapes d'implémentation listées dans `ROADMAP.md`.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -114,7 +113,7 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 | Date | Expérience | Éléments gelés | Commit |
 |---|---|---|---|
 | 30/11/2026 | E1 (décision) | **D3 : M = DEIT** (macro-F1 de validation moyenne R18 0,99835345, DEIT 0,99728779, écart 0,00106566 ≤ 0,01) ; lr R18 0,03 / DEIT 0,01 ; niveau N0 ; 10 époques ; checkpoints de la dernière époque `E1-{R18,DEIT}-s{0,1,2}/last.pt` ; aucune évaluation test effectuée | commit qui introduit cette ligne |
-| à compléter | E1 (par run) | 6 entrées `E1-*` dans `results/freeze.json`, avec le SHA-256 de chaque checkpoint et le résultat CR3 (écrites par `E1_REPORT`, puis versionnées avant `E1_TEST`) | — |
+| 02/12/2026 00:04:56 (Colab, `E1_REPORT`) | E1 (par run) | 6 entrées dans `results/freeze.json`, chacune avec lr, seed, 10 époques, N0, CR3 (3 contrôles réussis), D3 = DEIT et SHA-256 du checkpoint : `E1-R18-s0` `e24fa8e2…`, `E1-R18-s1` `daba1ebd…`, `E1-R18-s2` `072fb6ef…`, `E1-DEIT-s0` `d15debc6…`, `E1-DEIT-s1` `855de541…`, `E1-DEIT-s2` `f7a95d64…` (hash complets dans le fichier). Versionné sur GitHub avant toute évaluation test | `20aaea4` (code) ; publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
 Aucune évaluation de modèle sur le test. Le journal sera `MyDrive/MediTrust/results/test_log.csv`, versionné ensuite sous `results/test_log.csv`.

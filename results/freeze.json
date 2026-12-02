@@ -1,0 +1,194 @@
+[
+ {
+  "run_id": "E1-R18-s0",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "R18",
+   "seed": 0,
+   "lr": 0.03,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-R18-s0/last.pt",
+   "checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ },
+ {
+  "run_id": "E1-R18-s1",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "R18",
+   "seed": 1,
+   "lr": 0.03,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-R18-s1/last.pt",
+   "checkpoint_sha256": "daba1ebdab153a1a7db60436dc6545d18b0dbfc7b03f76717cb10ae8d847feda",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ },
+ {
+  "run_id": "E1-R18-s2",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "R18",
+   "seed": 2,
+   "lr": 0.03,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-R18-s2/last.pt",
+   "checkpoint_sha256": "072fb6efc355086efdd666a403188a6741c46153549a5b274f6af6776fea0538",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ },
+ {
+  "run_id": "E1-DEIT-s0",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "DEIT",
+   "seed": 0,
+   "lr": 0.01,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-DEIT-s0/last.pt",
+   "checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ },
+ {
+  "run_id": "E1-DEIT-s1",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "DEIT",
+   "seed": 1,
+   "lr": 0.01,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-DEIT-s1/last.pt",
+   "checkpoint_sha256": "855de541cccd177874509aac6da81af7f8ee7a074beadacdd926e5740ecc233f",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ },
+ {
+  "run_id": "E1-DEIT-s2",
+  "date": "2026-12-02 00:04:56",
+  "commit": "20aaea4",
+  "items": {
+   "experiment": "E1",
+   "model": "DEIT",
+   "seed": 2,
+   "lr": 0.01,
+   "epochs": 10,
+   "budget_level": "N0",
+   "checkpoint": "E1-DEIT-s2/last.pt",
+   "checkpoint_sha256": "f7a95d6415ff49e1418fbf98b4c8920bb8ecbc1afc0e21348272b747f1898d5b",
+   "checkpoint_rule": "last epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "cr3": {
+    "val_accuracy_ge_0.90": true,
+    "all_class_recalls_positive": true,
+    "train_loss_decreased": true
+   },
+   "d3": {
+    "rule": "DEIT if mean val macro-F1(R18) - mean val macro-F1(DEIT) <= 0.01 else R18",
+    "mean_val_macro_f1": {
+     "R18": 0.9983534479380675,
+     "DEIT": 0.9972877917254973
+    },
+    "difference": 0.001065656212570154,
+    "selected_M": "DEIT",
+    "approved_on": "2026-11-30"
+   }
+  }
+ }
+]

@@ -79,8 +79,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] 6 runs E1 (2 modèles × 3 seeds × 10 époques), Colab, terminés le 30/11/2026 (≈ 1,844 h d'entraînement cumulé) ; 6 JSON revus par Anasse et ChatGPT (statut `complete`, 10 époques, aucune évaluation test)
 - [x] Règle D3 appliquée sur la validation et **enregistrée le 30/11/2026 avant toute évaluation test** : écart de macro-F1 moyenne R18 − DEIT = 0,00106566 (0,107 point ≤ 1 point) → **M = DEIT**
 - [x] Modes `E1_REPORT` (vérification, agrégats, CR3, D3, courbes, gel avec SHA-256 des checkpoints) et `E1_TEST` (évaluation test contrôlée) ajoutés au notebook 02 ; vérifiés à blanc sur données synthétiques
-- [ ] `E1_REPORT` sur Colab (Anasse) : contrôle CR3 sur la validation, écriture de `freeze.json` sur Drive
-- [ ] `results/freeze.json` versionné sur GitHub (gel E1 public et daté), puis évaluation test E1 (`E1_TEST`, après approbation) et tableau E1 (benchmark à titre descriptif)
+- [x] `E1_REPORT` sur Colab (Anasse, 02/12/2026) : CR3 réussi pour les 6 runs, D3 = DEIT recalculé, 6 SHA-256 de checkpoints ; résultats revus par Anasse et ChatGPT
+- [x] `results/freeze.json` versionné sur GitHub (gel E1 public et daté, 02/12/2026)
+- [ ] Évaluation test E1 (`E1_TEST`, après approbation) et tableau E1 (benchmark à titre descriptif)
 
 **Validation :** 6 JSON de runs ; registre de gel E1 daté et antérieur à la première ligne E1 de `test_log.csv` ; CR3 satisfait sur validation.
 **Point d'approbation :** confirmation du modèle de pipeline M (**DEIT, approuvé le 30/11/2026**).
