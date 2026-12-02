@@ -46,6 +46,16 @@ def test_interrupt_resume_matches_uninterrupted(tmp_path):
     assert again["status"] == "complete" and len(again["history"]) == 2
 
 
+def test_fit_with_absent_validation_class(tmp_path):
+    """Local-only training (E2-LOCAL) with a validation subset missing one class completes."""
+    keep = VAL[1] != 2
+    s = T.fit(CFG, TRAIN, (VAL[0][keep], VAL[1][keep]), "loc", tmp_path, tmp_path, "cpu", max_steps_per_epoch=1)
+    assert s["status"] == "complete"
+    assert s["val_final"]["auroc_macro"] is None and s["val_final"]["auroc_undefined_classes"] == [2]
+    assert s["history"][-1]["val"]["auroc_macro"] is None and 0 <= s["val_final"]["auroc_macro_present"] <= 1
+    json.loads((tmp_path / "loc.json").read_text())
+
+
 def test_resume_rejects_other_config(tmp_path):
     T.fit(CFG, TRAIN, VAL, "run", tmp_path, tmp_path, "cpu", stop_after_epoch=1, max_steps_per_epoch=1)
     with pytest.raises(ValueError):

@@ -49,6 +49,50 @@ def test_federated_stats_equal_pooled():
     assert abs(weighted - pooled["macro_f1"]) > 0.01
 
 
+def test_auroc_all_classes_unchanged():
+    """With all 9 classes present, auroc_macro equals scikit-learn's OvR macro AUROC (E1 definition)."""
+    sk = pytest.importorskip("sklearn.metrics")
+    m = E.exact_metrics(LOGITS, LABELS)
+    ref = sk.roc_auc_score(LABELS, E.softmax(LOGITS), multi_class="ovr", average="macro")
+    assert m["auroc_macro"] == pytest.approx(ref, abs=1e-12)
+    assert m["auroc_macro_present"] == m["auroc_macro"] and m["auroc_undefined_classes"] == []
+
+
+def test_auroc_absent_class_regression():
+    """Regression (E2-LOCAL-DIR05-c2): local validation without class 2 made sklearn raise
+    'Number of classes in y_true not equal to the number of columns in y_score'."""
+    sk = pytest.importorskip("sklearn.metrics")
+    keep = LABELS != 2
+    y, z = LABELS[keep], LOGITS[keep]
+    with pytest.raises(ValueError):  # the original call
+        sk.roc_auc_score(y, E.softmax(z), multi_class="ovr", average="macro")
+    m = E.exact_metrics(z, y)
+    p = E.softmax(z)
+    assert m["auroc_per_class"][2] is None and m["auroc_undefined_classes"] == [2]
+    assert m["auroc_macro"] is None
+    expected = np.mean([sk.roc_auc_score(y == c, p[:, c]) for c in range(C) if c != 2])
+    assert m["auroc_macro_present"] == pytest.approx(expected)
+    # Fixed 9-class mapping: column c is still class c.
+    assert m["auroc_per_class"][5] == pytest.approx(sk.roc_auc_score(y == 5, p[:, 5]))
+    # Other metrics keep their definitions (computed over the 9 global classes).
+    pred = z.argmax(1)
+    assert m["accuracy"] == pytest.approx(sk.accuracy_score(y, pred))
+    assert m["macro_f1"] == pytest.approx(sk.f1_score(y, pred, labels=range(C), average="macro", zero_division=0))
+    assert m["nll"] == pytest.approx(sk.log_loss(y, p, labels=range(C)))
+    assert np.array_equal(m["confusion"], sk.confusion_matrix(y, pred, labels=range(C)))
+    assert len(m["recall_per_class"]) == C
+
+
+def test_auroc_one_class_partition():
+    y = np.full(50, 4)
+    z = LOGITS[:50]
+    m = E.exact_metrics(z, y)
+    assert all(a is None for a in m["auroc_per_class"]) and m["auroc_undefined_classes"] == list(range(C))
+    assert m["auroc_macro"] is None and m["auroc_macro_present"] is None
+    assert m["accuracy"] == pytest.approx((z.argmax(1) == 4).mean())
+    assert np.isfinite(m["nll"]) and np.isfinite(m["ece"])
+
+
 def test_present_only_macro_f1():
     keep = LABELS != 0
     s = E.sufficient_stats(LOGITS[keep], LABELS[keep])

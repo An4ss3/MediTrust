@@ -146,12 +146,38 @@ def metrics_from_stats(s: dict, present_only: bool = False) -> dict:
     }
 
 
-def exact_metrics(logits: np.ndarray, labels: np.ndarray) -> dict:
-    """Metrics from the stats, plus exact one-vs-rest macro AUROC (scikit-learn)."""
+def ovr_auroc(labels: np.ndarray, probs: np.ndarray) -> dict:
+    """One-vs-rest AUROC per class with the fixed 9-class label mapping (column c = class c).
+
+    A class without positives or without negatives in `labels` has an undefined AUROC,
+    recorded as None. `auroc_macro` is the standard macro average and is only defined when
+    all classes are defined (it then equals scikit-learn's multi_class="ovr" macro AUROC);
+    otherwise it is None and `auroc_macro_present` gives the mean over defined classes.
+    """
     from sklearn.metrics import roc_auc_score
 
+    labels = np.asarray(labels).reshape(-1)
+    per_class = []
+    for c in range(probs.shape[1]):
+        pos = labels == c
+        if pos.all() or not pos.any():
+            per_class.append(None)
+        else:
+            per_class.append(float(roc_auc_score(pos, probs[:, c])))
+    defined = [a for a in per_class if a is not None]
+    undefined = [c for c, a in enumerate(per_class) if a is None]
+    return {
+        "auroc_per_class": per_class,
+        "auroc_undefined_classes": undefined,
+        "auroc_macro": float(np.mean(defined)) if not undefined else None,
+        "auroc_macro_present": float(np.mean(defined)) if defined else None,
+    }
+
+
+def exact_metrics(logits: np.ndarray, labels: np.ndarray) -> dict:
+    """Metrics from the stats, plus exact one-vs-rest AUROC (see `ovr_auroc`)."""
     m = metrics_from_stats(sufficient_stats(logits, labels))
-    m["auroc_macro"] = float(roc_auc_score(labels, softmax(logits), multi_class="ovr", average="macro"))
+    m.update(ovr_auroc(labels, softmax(logits)))
     return m
 
 
