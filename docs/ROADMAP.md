@@ -99,8 +99,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Évaluation fédérée par statistiques suffisantes (protocole, §1.3) sur les validations locales, métriques par client ; coût de communication (2 × K × taille du modèle par round) journalisé
 - [x] Tests (`tests/test_federated.py`, 8 tests) : agrégation FedAvg exacte ; isolement des clients (seuls leurs indices sont lus) ; validation fédérée égale à la validation regroupée ; avec K = 1 et 1 round, `run_fedavg` reproduit `fit()` à l'identique ; reprise par round identique à un run ininterrompu ; reprise refusée si la partition ou la configuration change. (Avec K = 1 sur plusieurs rounds, l'équivalence n'est pas attendue : le momentum est réinitialisé à chaque round, comme le prévoit FedAvg.)
 - [x] Notebook 03 préparé (mode `PILOT` par défaut : 1 round sur `DIR05`, run `PILOT-E2-DIR05-s0` ; `FULL_E2` verrouillé par `CONFIRM_FULL_E2`) ; exécution à blanc sur CPU avec données synthétiques
-- [ ] Pilote GPU d'un round (Anasse) et revue de `P3-pilot.json`
+- [x] Pilote GPU d'un round (Anasse, T4, commit `81f468a`, 02/12/2026) : round 117,9 s (entraînement local 112,7 s, soit 798 img/s ; agrégation 0,03 s ; validation fédérée 5,1 s), pic 3 390 Mio, 176,8 Mo communiqués par round ; projection E2 2,61 h brute, 3,40 h avec marge (N0 : 2,74 h brute). Revue du pilote : à approuver
 - [ ] Runs `E2-IID` et `E2-DIR05` (3 seeds chacun), `E2-LOCAL`, `E2-ABL`, après approbation
+- [ ] Mode `E2_TEST` (évaluation test contrôlée des checkpoints E2 gelés ; comparaison à `E2-CENT` à partir des logits test E1 déjà sur Drive, sans réévaluer E1), à préparer avant le gel E2
 - [ ] Courbes de convergence, métriques par client, volume communiqué
 - [ ] Gel des checkpoints E2, puis évaluation test et tableau E2
 

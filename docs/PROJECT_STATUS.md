@@ -87,12 +87,14 @@
   - `tests/test_federated.py` : 8 tests. Total local : 46 réussis, 1 ignoré (GPU).
   - `notebooks/03_federated.ipynb` : `PILOT` par défaut (1 round sur `DIR05`, run `PILOT-E2-DIR05-s0`, projection du coût d'E2), `FULL_E2` verrouillé. Exécution à blanc sur CPU avec données synthétiques.
 
+- **02/12/2026 : pilote FedAvg d'un round** (Anasse, Colab T4, commit `81f468a`, run `PILOT-E2-DIR05-s0`, DEIT lr 0,01, 4 clients séquentiels). Valeurs rapportées depuis `P3-pilot.json` (Drive, non inspecté par Kiro) : round 117,92 s, dont entraînement local 112,72 s (798 img/s, contre 755 img/s en E1), agrégation 0,03 s, validation fédérée 5,10 s ; pic GPU 3 390,4 Mio ; 176 837 088 octets communiqués par round. Validation après le round 1 (aucune décision) : accuracy 0,9133, macro-F1 0,9144. Projection E2 recalculée par Kiro à partir de ces mesures : IID 0,98 h + DIR05 0,98 h + ABL 0,32 h + LOCAL 0,33 h = 2,61 h brute, 3,40 h avec marge. Le checkpoint pilote est dans un dossier séparé et ne sera jamais repris par `FULL_E2`.
+
 ## Tâche en cours
-Revue de l'implémentation FedAvg (Anasse et ChatGPT).
+Approbation de `FULL_E2` (notebook 03).
 
 ## Prochaine tâche
-1. Anasse (après revue) : `notebooks/03_federated.ipynb`, `MODE = "PILOT"`, GPU T4 (1 round sur `DIR05`), puis envoyer `MyDrive/MediTrust/results/P3-pilot.json`.
-2. Revue du pilote et de la projection E2, puis approbation de `FULL_E2`.
+1. Anasse (après approbation) : notebook 03, `MODE = "FULL_E2"`, `CONFIRM_FULL_E2 = True`, GPU T4 (≈ 2,6 h, en 2 sessions ou plus si besoin ; reprise automatique par round), puis envoyer les JSON `E2-*.json`.
+2. Kiro : préparer `E2_REPORT` (vérification, agrégats, gel avec SHA-256) et `E2_TEST` (comparaison à `E2-CENT` à partir de `E1_test_logits.npz`, sans réévaluer E1).
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -104,7 +106,7 @@ Revue de l'implémentation FedAvg (Anasse et ChatGPT).
 - Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Reste projeté (E2–E6, M = DEIT) : ≈ 4,1 h sans marge, ≈ 5,3 h avec marge, dont E2 ≈ 2,74 h sans marge ; à confirmer par le pilote de la Phase 3. N0 reste valable.
+**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Reste projeté (E2–E6, M = DEIT), recalculé le 02/12/2026 avec le pilote FedAvg : E2 2,61 h + E4 1,26 h + E3/E6 0,08 h = 3,95 h brute, 5,13 h avec marge. Consommé ≈ 2,26 h (pilote et recherche du lr ≈ 0,38 h estimées, E1 1,844 h mesurées, pilote FedAvg 0,03 h). Total projeté ≈ 7,39 h ≤ 8,28 h approuvées (marge restante ≈ 0,9 h, hors contingence PGD renforcé de +2,4 h). N0 reste valable ; aucune réduction. Le quota Colab gratuit n'est pas publié : E2 demandera probablement plusieurs sessions. Repli matériel (RTX 4060 locale) seulement avec approbation, en journalisant le matériel.
 
 ## Dernière expérience validée
 **E1 complet** (02/12/2026) : entraînement, validation, D3, gel publié, évaluation test unique. Preuves versionnées : `results/freeze.json`, `results/test_log.csv`, `results/E1_test_summary.json`.
