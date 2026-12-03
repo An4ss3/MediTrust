@@ -103,7 +103,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Pilote revu et `FULL_E2` approuvé
 - [x] `FULL_E2` sur Colab T4 (Anasse, terminé le 03/12/2026, ≈ 2,597 h d'entraînement) : 11 runs `complete` (`E2-DIR05-s{0,1,2}`, `E2-IID-s{0,1,2}` à 10 rounds, `E2-ABL-DIR05-e2r5` à 5 × 2, `E2-LOCAL-DIR05-c{0..3}` à 10 époques) ; reprise de `E2-DIR05-s2` au round 4 ; incident AUROC de c2 corrigé (`eb6f480`) ; 11 JSON vérifiés par Kiro (configurations, hash de partition, rounds, schedule, communication)
 - [x] Modes `E2_REPORT` (CPU : vérification, agrégats, dispersion par client, macro-F1 locale sur classes présentes, courbes, gel avec SHA-256) et `E2_TEST` (verrouillé ; gel GitHub, hash des checkpoints et des logits E1, accès unique ; CENT = logits test E1 gelés, sans réévaluer E1 ; bootstraps CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL) ajoutés au notebook 03 ; vérifiés à blanc
-- [ ] `E2_REPORT` sur Colab (Anasse), puis versionnement de `results/freeze.json` avec les 12 entrées E2
+- [x] `E2_REPORT` sur Colab (Anasse, 03/12/2026 15:22) ; `results/freeze.json` publié avec 18 entrées (6 E1 inchangées, 11 E2, `E2-comparison`)
 - [ ] Évaluation test E2 (`E2_TEST`, après approbation)
 - [ ] Courbes de convergence, métriques par client, volume communiqué
 - [ ] Gel des checkpoints E2, puis évaluation test et tableau E2

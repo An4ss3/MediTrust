@@ -190,5 +190,260 @@
     "approved_on": "2026-11-30"
    }
   }
+ },
+ {
+  "run_id": "E2-DIR05-s0",
+  "date": "2026-12-03 15:22:19",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "DIR05",
+   "checkpoint": "E2-DIR05-s0/last.pt",
+   "checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-DIR05-s1",
+  "date": "2026-12-03 15:22:19",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 1,
+   "condition": "DIR05",
+   "checkpoint": "E2-DIR05-s1/last.pt",
+   "checkpoint_sha256": "0bbf95738467787398f4da8b1c71e0111602e2d916dcda729e52d32a4f3b49ed",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-DIR05-s2",
+  "date": "2026-12-03 15:22:19",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 2,
+   "condition": "DIR05",
+   "checkpoint": "E2-DIR05-s2/last.pt",
+   "checkpoint_sha256": "d2caa37e15b57ecbcfb29472e672ce6a73b9b218bb21e91886244d4398c22e2b",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-IID-s0",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "IID",
+   "checkpoint": "E2-IID-s0/last.pt",
+   "checkpoint_sha256": "c3216c276ffe371883c62dc279a85c5b22f8f721b803682d9620efa072f7d0df",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "609240177941c0ed4a33a53304137255264978140cde07cddd0b60ebb1028134",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-IID-s1",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 1,
+   "condition": "IID",
+   "checkpoint": "E2-IID-s1/last.pt",
+   "checkpoint_sha256": "f790e40e3040bc2cf228c6a81906daca7cee788992f0ddd043a13b968c8060f8",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "609240177941c0ed4a33a53304137255264978140cde07cddd0b60ebb1028134",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-IID-s2",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 2,
+   "condition": "IID",
+   "checkpoint": "E2-IID-s2/last.pt",
+   "checkpoint_sha256": "b8d3edeba23fef263fd9643f835430337cde84c4b741358514bfae2cd6291b53",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "609240177941c0ed4a33a53304137255264978140cde07cddd0b60ebb1028134",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-ABL-DIR05-e2r5",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "ABL",
+   "checkpoint": "E2-ABL-DIR05-e2r5/last.pt",
+   "checkpoint_sha256": "d07c16f4d1f69d442f0fd523847295ef4ee1672f0b37efc8221c78f0d907ae34",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-LOCAL-DIR05-c0",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "LOCAL",
+   "checkpoint": "E2-LOCAL-DIR05-c0/last.pt",
+   "checkpoint_sha256": "f5c128607f07ae74e89a130cec053bd3fb2ae36fe4e766ec05a1f1f2ba99e901",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-LOCAL-DIR05-c1",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "LOCAL",
+   "checkpoint": "E2-LOCAL-DIR05-c1/last.pt",
+   "checkpoint_sha256": "dfa4d67e8d21c49e32df219fbc5b986cd091a56eb1455d43e5ad5ed13b2cbaf3",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-LOCAL-DIR05-c2",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "LOCAL",
+   "checkpoint": "E2-LOCAL-DIR05-c2/last.pt",
+   "checkpoint_sha256": "d3b746810f3464d92e2b6875a43c71fdfcf80af30d75804bf3e9064217060ad8",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-LOCAL-DIR05-c3",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "condition": "LOCAL",
+   "checkpoint": "E2-LOCAL-DIR05-c3/last.pt",
+   "checkpoint_sha256": "86340caec98170bb919e3ad31517622ca1feaa7218d5a4ee01db84831fb1c840",
+   "checkpoint_rule": "last round/epoch, no early stopping",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "checks": {
+    "val_accuracy_ge_0.90": true,
+    "present_class_recalls_positive": true
+   }
+  }
+ },
+ {
+  "run_id": "E2-comparison",
+  "date": "2026-12-03 15:22:20",
+  "commit": "aeec26c",
+  "items": {
+   "experiment": "E2",
+   "reference_M_FL": "E2-DIR05-s0 (protocol D4/E4, no selection)",
+   "cent_baseline": [
+    "E1-DEIT-s0",
+    "E1-DEIT-s1",
+    "E1-DEIT-s2"
+   ],
+   "cent_source": "E1_test_logits.npz (frozen E1 test, not re-evaluated)",
+   "e1_test_logits_sha256": "07e5313f90f6de84ff61bbe7ac91fb3b2edd1bb3902b896191400b4efd22212b",
+   "comparisons": [
+    "CENT - IID",
+    "CENT - DIR05",
+    "IID - DIR05",
+    "DIR05 - LOCAL"
+   ],
+   "bootstrap": "paired, image level, n_boot=1000, seed=0; means over runs of each condition",
+   "abl": "descriptive only (single seed)"
+  }
  }
 ]

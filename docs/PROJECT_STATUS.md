@@ -101,12 +101,10 @@
 - Session 11 : modes `E2_REPORT` et `E2_TEST` du notebook 03 (voir `ROADMAP.md`). Exécution à blanc avec les 11 JSON réels (validation) et des checkpoints, logits E1 et test synthétiques : agrégats identiques aux valeurs revues ; gel E2 idempotent et ajouté après les 6 entrées E1 inchangées ; `E2_TEST` refusé sans confirmation, sans gel GitHub, en cas de second accès et si les logits E1 ont changé. 50 tests réussis, 1 ignoré (GPU).
 
 ## Tâche en cours
-Approbation de `E2_REPORT` (notebook 03, CPU).
+Approbation de `E2_TEST` (gel E2 publié le 03/12/2026).
 
 ## Prochaine tâche
-1. Anasse : notebook 03, `MODE = "E2_REPORT"` (CPU suffisant), puis envoyer `MyDrive/MediTrust/results/freeze.json`, `E2_validation_summary.json` et `figures/E2_learning_curves.png`.
-2. Kiro : vérifier que les 6 entrées E1 sont inchangées et les 12 entrées E2 complètes, puis versionner `results/freeze.json`.
-3. Après approbation : `MODE = "E2_TEST"`, `CONFIRM_E2_TEST = True` (GPU), puis versionner `test_log.csv` et `E2_test_summary.json`.
+1. Après approbation : `MODE = "E2_TEST"`, `CONFIRM_E2_TEST = True` (GPU), puis versionner `test_log.csv` et `E2_test_summary.json`.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -143,6 +141,7 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 |---|---|---|---|
 | 30/11/2026 | E1 (décision) | **D3 : M = DEIT** (macro-F1 de validation moyenne R18 0,99835345, DEIT 0,99728779, écart 0,00106566 ≤ 0,01) ; lr R18 0,03 / DEIT 0,01 ; niveau N0 ; 10 époques ; checkpoints de la dernière époque `E1-{R18,DEIT}-s{0,1,2}/last.pt` ; aucune évaluation test effectuée | commit qui introduit cette ligne |
 | 02/12/2026 00:04:56 (Colab, `E1_REPORT`) | E1 (par run) | 6 entrées dans `results/freeze.json`, chacune avec lr, seed, 10 époques, N0, CR3 (3 contrôles réussis), D3 = DEIT et SHA-256 du checkpoint : `E1-R18-s0` `e24fa8e2…`, `E1-R18-s1` `daba1ebd…`, `E1-R18-s2` `072fb6ef…`, `E1-DEIT-s0` `d15debc6…`, `E1-DEIT-s1` `855de541…`, `E1-DEIT-s2` `f7a95d64…` (hash complets dans le fichier). Versionné sur GitHub avant toute évaluation test | `20aaea4` (code) ; publication : commit qui introduit cette ligne |
+| 03/12/2026 15:22:19–20 (Colab, `E2_REPORT`) | E2 (11 runs + comparaison) | 11 entrées `E2-*` (DEIT, lr 0,01, seed, condition, SHA-256 du checkpoint, hash de partition, contrôles de validation réussis) et `E2-comparison` (M_FL = `E2-DIR05-s0` fixé par D4/E4 ; CENT = `E1-DEIT-s{0,1,2}` via `E1_test_logits.npz`, SHA-256 `07e5313f…22212b` ; comparaisons CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL ; bootstrap apparié au niveau image, 1 000, graine 0). Les 6 entrées E1 sont inchangées. Publié sur GitHub avant tout accès test E2 | `aeec26c` (code) ; publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
 `results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`), 6 lignes, une par run, aucune répétition :
