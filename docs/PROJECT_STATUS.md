@@ -3,10 +3,10 @@
 **Dernière mise à jour :** 02/12/2026, session 9 (Kiro)
 
 ## Phase actuelle
-**PHASE 3 — APPRENTISSAGE FÉDÉRÉ (E2) : PRÉPARATION** (Phase 2 / E1 terminée le 02/12/2026)
+**PHASE 3 — APPRENTISSAGE FÉDÉRÉ (E2) : GEL ET ÉVALUATION TEST** (Phase 2 / E1 terminée le 02/12/2026)
 
 ## Statut
-**E1 CLOS. FEDAVG IMPLÉMENTÉ ET TESTÉ EN LOCAL ; PILOTE GPU D'UN ROUND PRÊT, NON EXÉCUTÉ.** Aucun entraînement fédéré lancé.
+**E2 ENTRAÎNÉ (11 RUNS, 03/12/2026) ; `E2_REPORT` ET `E2_TEST` PRÊTS, NON EXÉCUTÉS.** Le test n'a pas été évalué pour E2.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -89,12 +89,24 @@
 
 - **02/12/2026 : pilote FedAvg d'un round** (Anasse, Colab T4, commit `81f468a`, run `PILOT-E2-DIR05-s0`, DEIT lr 0,01, 4 clients séquentiels). Valeurs rapportées depuis `P3-pilot.json` (Drive, non inspecté par Kiro) : round 117,92 s, dont entraînement local 112,72 s (798 img/s, contre 755 img/s en E1), agrégation 0,03 s, validation fédérée 5,10 s ; pic GPU 3 390,4 Mio ; 176 837 088 octets communiqués par round. Validation après le round 1 (aucune décision) : accuracy 0,9133, macro-F1 0,9144. Projection E2 recalculée par Kiro à partir de ces mesures : IID 0,98 h + DIR05 0,98 h + ABL 0,32 h + LOCAL 0,33 h = 2,61 h brute, 3,40 h avec marge. Le checkpoint pilote est dans un dossier séparé et ne sera jamais repris par `FULL_E2`.
 
+- **03/12/2026 : `FULL_E2` terminé** (Anasse, Colab T4 ; reprise de `E2-DIR05-s2` au round 4 ; incident AUROC de c2 corrigé avant c2/c3). 11 JSON revus par Anasse et ChatGPT, puis vérifiés par Kiro sur les copies téléchargées (`Downloads/E2-*.json`, non versionnées) : statut `complete`, DEIT lr 0,01, initialisation ImageNet, hash des partitions `IID`/`DIR05` identiques, rounds et époques attendus, schedule cosinus exact, 4 clients par round, communication 2 × K × 22,1 Mo par round, GPU T4. **Validation** (moyenne ± écart-type d'échantillon, 3 seeds ; métriques globales fédérées, identiques à la validation regroupée) :
+
+  | Condition | Accuracy | Macro-F1 | NLL | ECE |
+  |---|---|---|---|---|
+  | CENT (= E1 DEIT) | 0,99733440 | 0,99728779 ± 0,00010442 | 0,00908740 | 0,00169410 |
+  | IID | 0,99393576 ± 0,00066557 | 0,99377480 ± 0,00061470 | 0,01980758 | 0,00149302 |
+  | DIR05 | 0,99363588 ± 0,00028856 | 0,99354086 ± 0,00026910 | 0,02064025 | 0,00213484 |
+
+  `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
+- Session 11 : modes `E2_REPORT` et `E2_TEST` du notebook 03 (voir `ROADMAP.md`). Exécution à blanc avec les 11 JSON réels (validation) et des checkpoints, logits E1 et test synthétiques : agrégats identiques aux valeurs revues ; gel E2 idempotent et ajouté après les 6 entrées E1 inchangées ; `E2_TEST` refusé sans confirmation, sans gel GitHub, en cas de second accès et si les logits E1 ont changé. 50 tests réussis, 1 ignoré (GPU).
+
 ## Tâche en cours
-Approbation de `FULL_E2` (notebook 03).
+Approbation de `E2_REPORT` (notebook 03, CPU).
 
 ## Prochaine tâche
-1. Anasse (après approbation) : notebook 03, `MODE = "FULL_E2"`, `CONFIRM_FULL_E2 = True`, GPU T4 (≈ 2,6 h, en 2 sessions ou plus si besoin ; reprise automatique par round), puis envoyer les JSON `E2-*.json`.
-2. Kiro : préparer `E2_REPORT` (vérification, agrégats, gel avec SHA-256) et `E2_TEST` (comparaison à `E2-CENT` à partir de `E1_test_logits.npz`, sans réévaluer E1).
+1. Anasse : notebook 03, `MODE = "E2_REPORT"` (CPU suffisant), puis envoyer `MyDrive/MediTrust/results/freeze.json`, `E2_validation_summary.json` et `figures/E2_learning_curves.png`.
+2. Kiro : vérifier que les 6 entrées E1 sont inchangées et les 12 entrées E2 complètes, puis versionner `results/freeze.json`.
+3. Après approbation : `MODE = "E2_TEST"`, `CONFIRM_E2_TEST = True` (GPU), puis versionner `test_log.csv` et `E2_test_summary.json`.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -106,7 +118,7 @@ Approbation de `FULL_E2` (notebook 03).
 - Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Reste projeté (E2–E6, M = DEIT), recalculé le 02/12/2026 avec le pilote FedAvg : E2 2,61 h + E4 1,26 h + E3/E6 0,08 h = 3,95 h brute, 5,13 h avec marge. Consommé ≈ 2,26 h (pilote et recherche du lr ≈ 0,38 h estimées, E1 1,844 h mesurées, pilote FedAvg 0,03 h). Total projeté ≈ 7,39 h ≤ 8,28 h approuvées (marge restante ≈ 0,9 h, hors contingence PGD renforcé de +2,4 h). N0 reste valable ; aucune réduction. Le quota Colab gratuit n'est pas publié : E2 demandera probablement plusieurs sessions. Repli matériel (RTX 4060 locale) seulement avec approbation, en journalisant le matériel.
+**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Reste projeté (E2–E6, M = DEIT), recalculé le 02/12/2026 avec le pilote FedAvg : E2 2,61 h + E4 1,26 h + E3/E6 0,08 h = 3,95 h brute, 5,13 h avec marge. **E2 mesuré : 2,597 h d'entraînement** (projection 2,61 h). Consommé avant E2 ≈ 2,26 h (pilote et recherche du lr ≈ 0,38 h estimées, E1 1,844 h mesurées, pilote FedAvg 0,03 h). Total projeté ≈ 7,39 h ≤ 8,28 h approuvées (marge restante ≈ 0,9 h, hors contingence PGD renforcé de +2,4 h). N0 reste valable ; aucune réduction. Le quota Colab gratuit n'est pas publié : E2 demandera probablement plusieurs sessions. Repli matériel (RTX 4060 locale) seulement avec approbation, en journalisant le matériel.
 
 ## Dernière expérience validée
 **E1 complet** (02/12/2026) : entraînement, validation, D3, gel publié, évaluation test unique. Preuves versionnées : `results/freeze.json`, `results/test_log.csv`, `results/E1_test_summary.json`.

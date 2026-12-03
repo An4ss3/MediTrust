@@ -100,8 +100,11 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Tests (`tests/test_federated.py`, 8 tests) : agrégation FedAvg exacte ; isolement des clients (seuls leurs indices sont lus) ; validation fédérée égale à la validation regroupée ; avec K = 1 et 1 round, `run_fedavg` reproduit `fit()` à l'identique ; reprise par round identique à un run ininterrompu ; reprise refusée si la partition ou la configuration change. (Avec K = 1 sur plusieurs rounds, l'équivalence n'est pas attendue : le momentum est réinitialisé à chaque round, comme le prévoit FedAvg.)
 - [x] Notebook 03 préparé (mode `PILOT` par défaut : 1 round sur `DIR05`, run `PILOT-E2-DIR05-s0` ; `FULL_E2` verrouillé par `CONFIRM_FULL_E2`) ; exécution à blanc sur CPU avec données synthétiques
 - [x] Pilote GPU d'un round (Anasse, T4, commit `81f468a`, 02/12/2026) : round 117,9 s (entraînement local 112,7 s, soit 798 img/s ; agrégation 0,03 s ; validation fédérée 5,1 s), pic 3 390 Mio, 176,8 Mo communiqués par round ; projection E2 2,61 h brute, 3,40 h avec marge (N0 : 2,74 h brute). Revue du pilote : à approuver
-- [ ] Runs `E2-IID` et `E2-DIR05` (3 seeds chacun), `E2-LOCAL`, `E2-ABL`, après approbation
-- [ ] Mode `E2_TEST` (évaluation test contrôlée des checkpoints E2 gelés ; comparaison à `E2-CENT` à partir des logits test E1 déjà sur Drive, sans réévaluer E1), à préparer avant le gel E2
+- [x] Pilote revu et `FULL_E2` approuvé
+- [x] `FULL_E2` sur Colab T4 (Anasse, terminé le 03/12/2026, ≈ 2,597 h d'entraînement) : 11 runs `complete` (`E2-DIR05-s{0,1,2}`, `E2-IID-s{0,1,2}` à 10 rounds, `E2-ABL-DIR05-e2r5` à 5 × 2, `E2-LOCAL-DIR05-c{0..3}` à 10 époques) ; reprise de `E2-DIR05-s2` au round 4 ; incident AUROC de c2 corrigé (`eb6f480`) ; 11 JSON vérifiés par Kiro (configurations, hash de partition, rounds, schedule, communication)
+- [x] Modes `E2_REPORT` (CPU : vérification, agrégats, dispersion par client, macro-F1 locale sur classes présentes, courbes, gel avec SHA-256) et `E2_TEST` (verrouillé ; gel GitHub, hash des checkpoints et des logits E1, accès unique ; CENT = logits test E1 gelés, sans réévaluer E1 ; bootstraps CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL) ajoutés au notebook 03 ; vérifiés à blanc
+- [ ] `E2_REPORT` sur Colab (Anasse), puis versionnement de `results/freeze.json` avec les 12 entrées E2
+- [ ] Évaluation test E2 (`E2_TEST`, après approbation)
 - [ ] Courbes de convergence, métriques par client, volume communiqué
 - [ ] Gel des checkpoints E2, puis évaluation test et tableau E2
 
