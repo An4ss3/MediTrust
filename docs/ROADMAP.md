@@ -89,6 +89,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 3 — Apprentissage fédéré (E2)
 
+**Statut : TERMINÉE le 04/12/2026** (11 runs entraînés, gel publié `cf59bf1`, évaluation test unique ; preuves `results/freeze.json`, `results/test_log.csv`, `results/E2_test_summary.json`).
 **Objectif :** mesurer le coût de la décentralisation.
 **Dépendances :** Phase 2 (M = DEIT, lr 0,01 gelé) ; partitions `IID_k4_s0` et `DIR05_k4_s0` ; `E2-CENT` = checkpoints `E1-DEIT-s{0,1,2}` réutilisés.
 **Livrables :** `src/federated.py`, `notebooks/03_federated.ipynb`, `results/E2/`.
@@ -104,16 +105,22 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] `FULL_E2` sur Colab T4 (Anasse, terminé le 03/12/2026, ≈ 2,597 h d'entraînement) : 11 runs `complete` (`E2-DIR05-s{0,1,2}`, `E2-IID-s{0,1,2}` à 10 rounds, `E2-ABL-DIR05-e2r5` à 5 × 2, `E2-LOCAL-DIR05-c{0..3}` à 10 époques) ; reprise de `E2-DIR05-s2` au round 4 ; incident AUROC de c2 corrigé (`eb6f480`) ; 11 JSON vérifiés par Kiro (configurations, hash de partition, rounds, schedule, communication)
 - [x] Modes `E2_REPORT` (CPU : vérification, agrégats, dispersion par client, macro-F1 locale sur classes présentes, courbes, gel avec SHA-256) et `E2_TEST` (verrouillé ; gel GitHub, hash des checkpoints et des logits E1, accès unique ; CENT = logits test E1 gelés, sans réévaluer E1 ; bootstraps CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL) ajoutés au notebook 03 ; vérifiés à blanc
 - [x] `E2_REPORT` sur Colab (Anasse, 03/12/2026 15:22) ; `results/freeze.json` publié avec 18 entrées (6 E1 inchangées, 11 E2, `E2-comparison`)
-- [ ] Évaluation test E2 (`E2_TEST`, après approbation)
-- [ ] Courbes de convergence, métriques par client, volume communiqué
-- [ ] Gel des checkpoints E2, puis évaluation test et tableau E2
+- [x] Courbes de convergence, métriques par client, volume communiqué (`E2_REPORT`)
+- [x] Évaluation test E2 (`E2_TEST`, Colab, 04/12/2026 10:09, commit `cf59bf1`) : 11 runs évalués une fois, SHA-256 identiques au gel publié ; CENT repris des logits E1 gelés. Macro-F1 moyenne : CENT 0,9422 ; IID 0,9470 ; DIR05 0,9490 ; LOCAL 0,8980 ; ABL 0,9535 (1 seed). Bootstrap apparié au niveau image : CENT−IID −0,0048 [−0,0080 ; −0,0016] ; CENT−DIR05 −0,0068 [−0,0102 ; −0,0035] ; IID−DIR05 −0,0020 [−0,0040 ; +0,0002] ; DIR05−LOCAL +0,0510 [+0,0476 ; +0,0544]
+- [x] Preuves versionnées : `results/test_log.csv` (17 lignes : 6 E1 inchangées + 11 E2), `results/E2_test_summary.json` (logits restés sur Drive)
 
 **Validation :** tous les JSON E2 ; tests verts ; tableau comparatif avec IC.
 
 ## Phase 4 — Robustesse adversariale (E4)
 
 **Objectif :** mesurer la vulnérabilité et durcir M_FL.
-**Dépendances :** Phase 3 (M_FL, protocole FL).
+**Dépendances :** Phase 3 (M_FL = `E2-DIR05-s0`, checkpoint gelé `366eade6…` ; partition `DIR05` ; protocole FL) ; confirmation des seuils D6 (2 et 5 points) avant le gel de M*.
+
+Étapes d'implémentation proposées (à approuver) :
+- [ ] `src/robustness.py` : `fgsm`, `pgd` (L∞, espace 64×64 [0, 1], départ aléatoire, restarts, pire cas par image), `fgsm_rs_batch` (δ₀ ~ U(−ε, ε), pas 1,25 ε) ; tests CPU des bornes et de PGD ≤ FGSM sur un petit modèle
+- [ ] Entraînement adversarial dans `run_fedavg` par un paramètre optionnel (transformation du batch par client), sans changer le comportement par défaut (test : poids identiques sans attaque) ; suivi PGD-10 sur 1 000 images de validation par round
+- [ ] Évaluation sous attaque via le verrou du test avec des identifiants distincts (`E4-ATK-<run>`), gelés avant l'accès ; pas de nouvelle évaluation propre des runs E1/E2 déjà journalisés
+- [ ] Notebook 04 : `PILOT` (1 round FGSM-RS), `FULL_E4`, `E4_REPORT` (D6, gel), `E4_TEST`
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
 - [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])
