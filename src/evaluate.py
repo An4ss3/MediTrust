@@ -257,6 +257,17 @@ def evaluate_test(run_id: str, model, test_images, test_labels, commit: str,
     same run unless `allow_repeat=True` (reserved for a documented code-defect correction,
     protocol 7.1 rule 6). Every evaluation is appended to `log_path`.
     """
+    sha = check_test_access(run_id, freeze_path, log_path, checkpoint_path, allow_repeat)
+    logits = predict(model, test_images, device=device)
+    m = exact_metrics(logits, np.asarray(test_labels))
+    append_test_log(log_path, run_id, commit, m["accuracy"], m["macro_f1"], m["auroc_macro"], sha)
+    if return_logits:
+        m["logits"] = logits
+    return m
+
+
+def check_test_access(run_id: str, freeze_path, log_path, checkpoint_path=None, allow_repeat: bool = False):
+    """Lock shared by every test access (clean or under attack). Returns the checkpoint SHA-256."""
     items = frozen_items(run_id, freeze_path)
     if items is None:
         raise PermissionError(f"test evaluation refused: {run_id} is not in {freeze_path}")
@@ -270,19 +281,19 @@ def evaluate_test(run_id: str, model, test_images, test_labels, commit: str,
             raise PermissionError(f"test evaluation refused: {checkpoint_path} differs from the frozen checkpoint")
     if not allow_repeat and run_id in logged_runs(log_path):
         raise PermissionError(f"test evaluation refused: {run_id} is already in {log_path}")
-    logits = predict(model, test_images, device=device)
-    m = exact_metrics(logits, np.asarray(test_labels))
+    return sha
+
+
+def append_test_log(log_path, run_id, commit, accuracy, macro_f1, auroc_macro, sha) -> None:
     new = not os.path.exists(log_path)
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+    fmt = lambda v: "" if v is None else f"{v:.6f}"
     with open(log_path, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new:
             w.writerow(["date", "run_id", "commit", "accuracy", "macro_f1", "auroc_macro", "checkpoint_sha256"])
         w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), run_id, commit,
-                    f"{m['accuracy']:.6f}", f"{m['macro_f1']:.6f}", f"{m['auroc_macro']:.6f}", sha or ""])
-    if return_logits:
-        m["logits"] = logits
-    return m
+                    fmt(accuracy), fmt(macro_f1), fmt(auroc_macro), sha or ""])
 
 
 # --------------------------------------------------------------------------- #

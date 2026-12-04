@@ -114,13 +114,17 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 4 — Robustesse adversariale (E4)
 
 **Objectif :** mesurer la vulnérabilité et durcir M_FL.
-**Dépendances :** Phase 3 (M_FL = `E2-DIR05-s0`, checkpoint gelé `366eade6…` ; partition `DIR05` ; protocole FL) ; confirmation des seuils D6 (2 et 5 points) avant le gel de M*.
+**Statut : implémentation et tests CPU terminés (04/12/2026) ; pilote GPU à exécuter ; aucun entraînement ni accès test E4.**
+**Dépendances :** Phase 3 (M_FL = `E2-DIR05-s0`, checkpoint gelé `366eade6…` ; partition `DIR05` ; protocole FL) ; seuils D6 **approuvés le 04/12/2026** (2 et 5 points).
 
 Étapes d'implémentation proposées (à approuver) :
-- [ ] `src/robustness.py` : `fgsm`, `pgd` (L∞, espace 64×64 [0, 1], départ aléatoire, restarts, pire cas par image), `fgsm_rs_batch` (δ₀ ~ U(−ε, ε), pas 1,25 ε) ; tests CPU des bornes et de PGD ≤ FGSM sur un petit modèle
-- [ ] Entraînement adversarial dans `run_fedavg` par un paramètre optionnel (transformation du batch par client), sans changer le comportement par défaut (test : poids identiques sans attaque) ; suivi PGD-10 sur 1 000 images de validation par round
-- [ ] Évaluation sous attaque via le verrou du test avec des identifiants distincts (`E4-ATK-<run>`), gelés avant l'accès ; pas de nouvelle évaluation propre des runs E1/E2 déjà journalisés
-- [ ] Notebook 04 : `PILOT` (1 round FGSM-RS), `FULL_E4`, `E4_REPORT` (D6, gel), `E4_TEST`
+- [x] `src/robustness.py` : `fgsm`, `pgd` (L∞, projection sur la boule ε et sur [0, 1], départ aléatoire, restarts, pire cas par image), `fgsm_rs` et sa transformation de batch (AMP avec perte mise à l'échelle), `evaluate_attacks` (FP32, mode eval, graine d'attaque 0, statistiques fédérées), contrôles d'alerte, règle D6, `evaluate_test_attacks` (verrou partagé, configuration d'attaque gelée)
+- [x] `train_one_epoch(batch_transform=...)` et `run_fedavg(adv=...)` : entraînement FGSM-RS optionnel, suivi PGD-10 à 4/255 sur 1 000 images de validation par round (FP32), `best_pgd.pt` ; chemin propre inchangé (empreintes SHA-256 des poids identiques avant/après ; anciens checkpoints sans clé `adv` acceptés)
+- [x] Verrou du test factorisé (`check_test_access`, `append_test_log`) ; `evaluate_test` inchangé fonctionnellement
+- [x] Tests : `tests/test_robustness.py` (17) ; total 67 réussis, 1 ignoré (GPU)
+- [x] Notebook 04 : `PILOT` par défaut (1 round FGSM-RS + débit des attaques FP32 + projection), `FULL_E4` et `E4_TEST` verrouillés, `E4_REPORT` (D6, gel) ; exécution à blanc des 4 modes sur CPU avec données synthétiques
+- [ ] Pilote GPU (Anasse) et revue de `P4-pilot.json`
+- [ ] `FULL_E4` (`E4-FLAT-DIR05-s0`), après approbation
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
 - [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])

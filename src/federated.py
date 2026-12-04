@@ -38,9 +38,11 @@ FL_DEFAULTS = {
     "seed": 0,
     "pretrained": True,
     "init": "timm ImageNet-1k pretrained weights",
+    "adv": None,            # E4: {"method": "fgsm_rs", "eps_255": 4, "alpha_factor": 1.25, "amp": True,
+                            #      "monitor_n": 1000, "monitor_steps": 10, "monitor_seed": 0}
 }
 FL_RESUME_KEYS = ("model", "lr", "rounds", "local_epochs", "batch_size", "momentum", "weight_decay",
-                  "grad_clip", "seed", "pretrained", "scheme")
+                  "grad_clip", "seed", "pretrained", "scheme", "adv")
 VAL_KEYS = ("accuracy", "macro_f1", "nll", "brier", "ece", "auroc_macro_hist", "auroc_hist_max_error")
 
 
@@ -86,6 +88,11 @@ def federated_validation(model, val_images, val_labels, val_parts, device) -> tu
     return glob, per_client
 
 
+def monitor_indices(n_val: int, n: int = 1000, seed: int = 0) -> np.ndarray:
+    """Fixed validation subset for the per-round PGD monitoring of adversarial training."""
+    return np.sort(np.random.default_rng(seed).permutation(n_val)[:n])
+
+
 def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root, results_dir,
                device=None, meta: dict | None = None, stop_after_round: int | None = None,
                max_steps_per_epoch: int | None = None) -> dict:
@@ -111,6 +118,7 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
     start_round, history, train_seconds, resumed_from = 0, [], 0.0, None
     if ckpt_path.exists():
         state = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        # Checkpoints written before E4 have no "adv" key: they are clean runs (adv = None).
         mismatch = {k: (state["config"].get(k), cfg[k]) for k in FL_RESUME_KEYS if state["config"].get(k) != cfg[k]}
         if mismatch or state["partition_sha256"] != phash:
             raise ValueError(f"checkpoint {ckpt_path} has a different configuration or partition: {mismatch}")
@@ -124,6 +132,14 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
     parts = [torch.as_tensor(p, dtype=torch.long) for p in partition["train"]]
     n_k = [len(p) for p in parts]
     E, K = cfg["local_epochs"], len(parts)
+    adv = cfg["adv"]
+    transform, mon_idx, best_path = None, None, run_dir / "best_pgd.pt"
+    if adv is not None:
+        from src.robustness import fgsm_rs_transform, pgd
+        if adv["method"] != "fgsm_rs":
+            raise ValueError(f"unknown adversarial training method {adv['method']!r}")
+        transform = fgsm_rs_transform(adv["eps_255"], adv["alpha_factor"], adv["amp"] and use_amp)
+        mon_idx = monitor_indices(len(val_labels), adv["monitor_n"], adv["monitor_seed"])
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -143,7 +159,7 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
                 gen = torch.Generator().manual_seed(client_seed(cfg["seed"], rnd * E + e, k))
                 local.append(train_one_epoch(model, opt, scaler, images, labels, gen, cfg["batch_size"],
                                              cfg["grad_clip"], use_amp, subset=parts[k],
-                                             max_steps=max_steps_per_epoch))
+                                             max_steps=max_steps_per_epoch, batch_transform=transform))
             client_states.append({key: v.detach().clone() for key, v in model.state_dict().items()})
             clients.append({"client": k, "n_train": n_k[k], "seconds": sum(x["seconds"] for x in local),
                             "steps": sum(x["steps"] for x in local),
@@ -159,6 +175,30 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
         glob, per_client = federated_validation(model, val_images, val_labels, partition["val"], device)
         val_seconds = time.perf_counter() - t_val
         transfer = state_bytes(global_state)
+        monitor = None
+        if adv is not None:  # PGD-10 at eps_train on a fixed validation subset, FP32, eval mode
+            t_mon = time.perf_counter()
+            eps = adv["eps_255"] / 255
+            gen = torch.Generator().manual_seed(adv["monitor_seed"])
+            model.eval()
+            correct_clean = correct_pgd = 0
+            for i in range(0, len(mon_idx), cfg["batch_size"]):
+                b = mon_idx[i:i + cfg["batch_size"]]
+                x = torch.from_numpy(np.ascontiguousarray(val_images[b])).to(device).permute(0, 3, 1, 2).float().div_(255)
+                y = torch.as_tensor(val_labels[b], device=device)
+                xa = pgd(model, x, y, eps, steps=adv["monitor_steps"], generator=gen)
+                with torch.no_grad():
+                    correct_clean += int((model(x).argmax(1) == y).sum())
+                    correct_pgd += int((model(xa).argmax(1) == y).sum())
+            monitor = {"n": len(mon_idx), "clean_accuracy": correct_clean / len(mon_idx),
+                       "pgd_accuracy": correct_pgd / len(mon_idx), "seconds": time.perf_counter() - t_mon}
+            prev_best = max((h["monitor"]["pgd_accuracy"] for h in history), default=-1.0)
+            if monitor["pgd_accuracy"] > prev_best:
+                _save_atomic({"config": cfg, "round": rnd + 1, "partition_sha256": phash,
+                              "model": model.state_dict()}, best_path)
+                monitor["best_so_far"] = True
+            else:
+                monitor["best_so_far"] = False
         peak_mb = torch.cuda.max_memory_allocated(device) / 2**20 if device.type == "cuda" else None
         history.append({
             "round": rnd + 1, "lr": lr, "clients": clients, "train_seconds": round_train_seconds,
@@ -166,6 +206,7 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
             "round_seconds": time.perf_counter() - t_round, "peak_gpu_mb": peak_mb,
             "communication_bytes": 2 * K * transfer,  # each client downloads and uploads the model once
             "val": {k: glob[k] for k in VAL_KEYS}, "val_per_client": per_client,
+            **({"monitor": monitor} if monitor is not None else {}),
         })
         _save_atomic({"config": cfg, "round": rnd + 1, "history": history, "train_seconds": train_seconds,
                       "partition_sha256": phash, "model": model.state_dict()}, ckpt_path)
@@ -185,6 +226,11 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
             "val_final": glob, "history": history, "env": env_info(device), "meta": meta or {},
             "date": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
+        if adv is not None:
+            pa = [h["monitor"]["pgd_accuracy"] for h in history]
+            summary["monitor_best_round"] = int(np.argmax(pa)) + 1  # first round with the max PGD accuracy
+            summary["monitor_pgd_accuracy"] = pa
+            summary["best_pgd_checkpoint"] = str(best_path)
         _write_json(summary, json_path)
         if interrupted:
             break

@@ -3,10 +3,10 @@
 **Dernière mise à jour :** 02/12/2026, session 9 (Kiro)
 
 ## Phase actuelle
-**PHASE 4 — ROBUSTESSE ADVERSARIALE (E4) : PLANIFICATION** (E1 terminée le 02/12/2026, E2 terminée le 04/12/2026)
+**PHASE 4 — ROBUSTESSE ADVERSARIALE (E4) : PRÊTE POUR LE PILOTE GPU** (E1 terminée le 02/12/2026, E2 terminée le 04/12/2026)
 
 ## Statut
-**E2 CLOS. PLAN DE LA PHASE 4 EN ATTENTE D'APPROBATION.** Aucune implémentation ni aucun entraînement E4 commencé.
+**E4 IMPLÉMENTÉ ET TESTÉ SUR CPU ; PILOTE GPU PRÊT, NON EXÉCUTÉ.** Aucun entraînement E4, aucun accès test E4.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -98,6 +98,7 @@
   | DIR05 | 0,99363588 ± 0,00028856 | 0,99354086 ± 0,00026910 | 0,02064025 | 0,00213484 |
 
   `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
+- Session 13 (04/12/2026, Phase 4) : décisions approuvées (seuils D6 ; AMP pour FGSM-RS ; FP32 pour l'évaluation ; identifiants d'attaque distincts `E4-ATK-*`). Implémentation CPU : `src/robustness.py`, option `adv` de `run_fedavg`, `batch_transform` de `train_one_epoch`, verrou du test factorisé, `tests/test_robustness.py` (17 tests), notebook 04. Empreintes SHA-256 des poids d'un run FedAvg propre et d'un run `fit` identiques avant et après les modifications. 67 tests réussis, 1 ignoré. Exécution à blanc des 4 modes du notebook 04 (données, checkpoints et gel synthétiques) : verrous et accès unique vérifiés.
 - Session 11 : modes `E2_REPORT` et `E2_TEST` du notebook 03 (voir `ROADMAP.md`). Exécution à blanc avec les 11 JSON réels (validation) et des checkpoints, logits E1 et test synthétiques : agrégats identiques aux valeurs revues ; gel E2 idempotent et ajouté après les 6 entrées E1 inchangées ; `E2_TEST` refusé sans confirmation, sans gel GitHub, en cas de second accès et si les logits E1 ont changé. 50 tests réussis, 1 ignoré (GPU).
 
 - **04/12/2026 : E2 clos.** `E2_TEST` exécuté une fois (Colab, 10:09, commit `cf59bf1`, après la publication du gel le 03/12 15:35:46 UTC). Fichiers revus par Anasse et ChatGPT, puis vérifiés par Kiro sur les copies téléchargées : 11 runs E2, SHA-256 identiques au gel, 7 180 images, accuracy et macro-F1 recalculées à partir de `E2_test_logits.npz` identiques au résumé et au journal, agrégats cohérents, 6 lignes E1 du journal inchangées (17 lignes au total). `E2_test_summary.json` et `test_log.csv` versionnés ; logits sur Drive. **Test** (moyenne ± écart-type d'échantillon) :
@@ -115,15 +116,17 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Approbation du plan de la Phase 4 (E4) et des seuils D6.
+Revue de l'implémentation E4, puis pilote GPU.
 
 ## Prochaine tâche
-1. Après approbation : implémenter `src/robustness.py`, l'option adversariale de `run_fedavg` et le notebook 04 (CPU, tests), puis pilote GPU d'un round FGSM-RS.
+1. Anasse (après revue) : notebook 04, `MODE = "PILOT"`, GPU T4, puis envoyer `MyDrive/MediTrust/results/P4-pilot.json`.
+2. Approbations à obtenir avant `E4_REPORT` : règle de choix du checkpoint M_FL-AT en cas de catastrophic overfitting (proposition dans le rapport de session 13) ; lancement éventuel du PGD renforcé.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
 - **D14** : jour exact du rendu en décembre 2026.
-- **D6** : accepté provisoirement ; seuils de 2 et 5 points à confirmer avant la Phase 4.
+- **D6** : seuils **approuvés le 04/12/2026** (perte de macro-F1 propre ≤ 2 points ; gain d'accuracy PGD-10 à 4/255 ≥ 5 points ; validation uniquement).
+- **E4, critère d'effondrement** : le protocole retient « le meilleur round selon PGD sur validation » en cas de catastrophic overfitting, sans définir l'effondrement. Règle à approuver avant `E4_REPORT` (variable `AT_CHECKPOINT`).
 
 ## Blocages connus
 - D15 non confirmée.

@@ -78,12 +78,14 @@ def _write_json(obj, path: Path) -> None:
 
 
 def train_one_epoch(model, opt, scaler, images, labels, gen, batch_size: int, grad_clip: float,
-                    use_amp: bool, subset=None, max_steps: int | None = None) -> dict:
+                    use_amp: bool, subset=None, max_steps: int | None = None, batch_transform=None) -> dict:
     """One pass over `subset` (indices into images/labels; all images if None).
 
     The batch order and augmentations come only from `gen`, created by the caller for each
     (seed, epoch) or (seed, round, client). Used by `fit` (centralised) and by FedAvg clients.
     Only the indices of `subset` are ever read, which keeps simulated clients isolated.
+    `batch_transform(model, x, y, gen)`, if given, replaces each augmented batch (E4 adversarial
+    training); with None the clean path is unchanged.
     """
     device = images.device
     n = len(labels) if subset is None else len(subset)
@@ -106,6 +108,8 @@ def train_one_epoch(model, opt, scaler, images, labels, gen, batch_size: int, gr
         x = images[idx].permute(0, 3, 1, 2).float().div_(255.0)
         x = augment(x, gen)
         y = labels[idx]
+        if batch_transform is not None:
+            x = batch_transform(model, x, y, gen)
         with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
             logits = model(x)
             loss = F.cross_entropy(logits, y)
