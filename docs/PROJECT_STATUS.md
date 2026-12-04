@@ -3,10 +3,10 @@
 **Dernière mise à jour :** 02/12/2026, session 9 (Kiro)
 
 ## Phase actuelle
-**PHASE 3 — APPRENTISSAGE FÉDÉRÉ (E2) : GEL ET ÉVALUATION TEST** (Phase 2 / E1 terminée le 02/12/2026)
+**PHASE 4 — ROBUSTESSE ADVERSARIALE (E4) : PLANIFICATION** (E1 terminée le 02/12/2026, E2 terminée le 04/12/2026)
 
 ## Statut
-**E2 ENTRAÎNÉ (11 RUNS, 03/12/2026) ; `E2_REPORT` ET `E2_TEST` PRÊTS, NON EXÉCUTÉS.** Le test n'a pas été évalué pour E2.
+**E2 CLOS. PLAN DE LA PHASE 4 EN ATTENTE D'APPROBATION.** Aucune implémentation ni aucun entraînement E4 commencé.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -100,11 +100,25 @@
   `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
 - Session 11 : modes `E2_REPORT` et `E2_TEST` du notebook 03 (voir `ROADMAP.md`). Exécution à blanc avec les 11 JSON réels (validation) et des checkpoints, logits E1 et test synthétiques : agrégats identiques aux valeurs revues ; gel E2 idempotent et ajouté après les 6 entrées E1 inchangées ; `E2_TEST` refusé sans confirmation, sans gel GitHub, en cas de second accès et si les logits E1 ont changé. 50 tests réussis, 1 ignoré (GPU).
 
+- **04/12/2026 : E2 clos.** `E2_TEST` exécuté une fois (Colab, 10:09, commit `cf59bf1`, après la publication du gel le 03/12 15:35:46 UTC). Fichiers revus par Anasse et ChatGPT, puis vérifiés par Kiro sur les copies téléchargées : 11 runs E2, SHA-256 identiques au gel, 7 180 images, accuracy et macro-F1 recalculées à partir de `E2_test_logits.npz` identiques au résumé et au journal, agrégats cohérents, 6 lignes E1 du journal inchangées (17 lignes au total). `E2_test_summary.json` et `test_log.csv` versionnés ; logits sur Drive. **Test** (moyenne ± écart-type d'échantillon) :
+
+  | Condition | Runs | Accuracy | Macro-F1 | AUROC | NLL | ECE |
+  |---|---|---|---|---|---|---|
+  | CENT (E1 DEIT, logits gelés) | 3 | 0,9558 ± 0,0043 | 0,9422 ± 0,0051 | 0,9961 | 0,212 | 0,0309 |
+  | IID | 3 | 0,9586 ± 0,0018 | 0,9470 ± 0,0016 | 0,9968 | 0,159 | 0,0227 |
+  | DIR05 (M_FL = s0 : 0,9527) | 3 | 0,9602 ± 0,0029 | 0,9490 ± 0,0031 | 0,9974 | 0,148 | 0,0224 |
+  | LOCAL (c0–c3) | 4 | 0,9290 ± 0,0314 | 0,8980 ± 0,0548 | 0,9944 | 0,247 | 0,0338 |
+  | ABL (5 × 2) | 1 | 0,9648 | 0,9535 | 0,9970 | 0,137 | 0,0195 |
+
+  Bootstrap apparié **au niveau image** (1 000, graine 0), macro-F1 : CENT−IID −0,0048 [−0,0080 ; −0,0016] ; CENT−DIR05 −0,0068 [−0,0102 ; −0,0035] ; IID−DIR05 −0,0020 [−0,0040 ; +0,0002] ; DIR05−LOCAL +0,0510 [+0,0476 ; +0,0544].
+
+  Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
+
 ## Tâche en cours
-Approbation de `E2_TEST` (gel E2 publié le 03/12/2026).
+Approbation du plan de la Phase 4 (E4) et des seuils D6.
 
 ## Prochaine tâche
-1. Après approbation : `MODE = "E2_TEST"`, `CONFIRM_E2_TEST = True` (GPU), puis versionner `test_log.csv` et `E2_test_summary.json`.
+1. Après approbation : implémenter `src/robustness.py`, l'option adversariale de `run_fedavg` et le notebook 04 (CPU, tests), puis pilote GPU d'un round FGSM-RS.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -144,7 +158,7 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 | 03/12/2026 15:22:19–20 (Colab, `E2_REPORT`) | E2 (11 runs + comparaison) | 11 entrées `E2-*` (DEIT, lr 0,01, seed, condition, SHA-256 du checkpoint, hash de partition, contrôles de validation réussis) et `E2-comparison` (M_FL = `E2-DIR05-s0` fixé par D4/E4 ; CENT = `E1-DEIT-s{0,1,2}` via `E1_test_logits.npz`, SHA-256 `07e5313f…22212b` ; comparaisons CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL ; bootstrap apparié au niveau image, 1 000, graine 0). Les 6 entrées E1 sont inchangées. Publié sur GitHub avant tout accès test E2 | `aeec26c` (code) ; publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
-`results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`), 6 lignes, une par run, aucune répétition :
+`results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`) : 17 lignes, une par run, aucune répétition (6 E1 ci-dessous, 02/12/2026 ; 11 E2 du 04/12/2026, commit `cf59bf1`, détaillées dans « Travail réalisé ») :
 
 | Date (Colab) | Run | Commit | Accuracy | Macro-F1 | SHA-256 = gel |
 |---|---|---|---|---|---|
