@@ -31,7 +31,9 @@ def _input_grad(model, x, y, amp: bool):
     if use_amp:
         loss = loss * AMP_LOSS_SCALE
     (g,) = torch.autograd.grad(loss, x)
-    return g
+    # fp16 overflow can turn some input gradients into NaN (inf - inf); sign(NaN) would make the
+    # adversarial image NaN. Such pixels get no step (sign 0); infinities keep their sign.
+    return torch.nan_to_num(g, nan=0.0)
 
 
 def _uniform(shape, eps, generator, device):
@@ -163,6 +165,20 @@ def evaluate_attacks(model, images, labels, specs: list[dict], parts=None, devic
     finally:
         model.train(was_training)
     return out
+
+
+def select_at_checkpoint(monitor_pgd_accuracy: list[float], max_drop: float = 0.05) -> dict:
+    """Catastrophic-overfitting rule for M_FL-AT (proposed in session 13, pre-registered before FULL_E4).
+
+    Use `best_pgd.pt` (first round with the maximum monitored PGD-10 accuracy) if the last round is
+    more than `max_drop` (5 points) below that maximum; otherwise use `last.pt`. Validation only.
+    """
+    best = max(monitor_pgd_accuracy)
+    best_round = monitor_pgd_accuracy.index(best) + 1
+    drop = best - monitor_pgd_accuracy[-1]
+    choice = "best_pgd" if drop > max_drop else "last"
+    return {"choice": choice, "best_round": best_round, "best_pgd_accuracy": best,
+            "last_pgd_accuracy": monitor_pgd_accuracy[-1], "drop": drop, "max_drop": max_drop}
 
 
 def consistency_checks(results: dict, eps_255=(2, 4, 8), fgsm_eps: int = 4) -> dict:

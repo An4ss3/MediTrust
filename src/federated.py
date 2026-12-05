@@ -214,7 +214,7 @@ def run_fedavg(config: dict, train, val, partition: dict, run_id: str, ckpt_root
         done = rnd + 1 == cfg["rounds"]
         interrupted = stop_after_round is not None and rnd + 1 == stop_after_round and not done
         summary = {
-            "run_id": run_id, "experiment": "E2",
+            "run_id": run_id, "experiment": (meta or {}).get("experiment") or ("E4" if adv is not None else "E2"),
             "status": "complete" if done else ("interrupted" if interrupted else "running"),
             "config": cfg, "partition_sha256": phash, "n_train_per_client": n_k,
             "rounds_completed": rnd + 1, "resumed_from_round": resumed_from,

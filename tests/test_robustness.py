@@ -134,6 +134,47 @@ def test_d6_rule():
     assert edge["max_f1_loss"] == 0.02 and edge["min_pgd_gain"] == 0.05
 
 
+def test_nan_input_gradient_is_neutralised():
+    class NaNGrad(torch.nn.Module):  # d/dx sqrt(x - x) = inf * 0 = NaN
+        def forward(self, x):
+            u = x.flatten(1)[:, :9]
+            return (u - u).sqrt() + torch.arange(9.0)
+    x = torch.rand(4, 3, 64, 64)
+    xa = R.fgsm_rs(NaNGrad(), x, torch.zeros(4, dtype=torch.long), 4 / 255, 5 / 255, torch.Generator().manual_seed(0))
+    assert torch.isfinite(xa).all() and (xa - x).abs().max() <= 4 / 255 + 1e-6
+
+
+def test_fgsm_rs_eps0_is_clean_training_for_deit():
+    """With eps = 0 and a model without BatchNorm (DeiT), FGSM-RS training equals clean training
+    given the same random draws (the attack draws one uniform tensor per batch)."""
+    from src import train as T
+    images = torch.from_numpy(rng.integers(0, 256, (20, 64, 64, 3), dtype=np.uint8))
+    labels = torch.arange(20) % 9
+
+    def run(transform):
+        torch.manual_seed(0)
+        m = build_model("DEIT", pretrained=False)
+        opt = torch.optim.SGD(m.parameters(), lr=0.01, momentum=0.9)
+        T.train_one_epoch(m, opt, torch.amp.GradScaler("cuda", enabled=False), images, labels,
+                          torch.Generator().manual_seed(0), 10, 1.0, False, max_steps=2, batch_transform=transform)
+        return m.state_dict()
+
+    def same_draws(model, x, y, gen):
+        torch.rand(x.shape, generator=gen)
+        return x
+
+    a, b = run(R.fgsm_rs_transform(eps_255=0, amp=False)), run(same_draws)
+    assert all(torch.allclose(a[k], b[k], atol=1e-6) for k in a)
+
+
+def test_catastrophic_overfitting_rule():
+    assert R.select_at_checkpoint([0.20, 0.30, 0.35, 0.34])["choice"] == "last"  # drop 1 point
+    r = R.select_at_checkpoint([0.20, 0.35, 0.36, 0.05])
+    assert r["choice"] == "best_pgd" and r["best_round"] == 3 and r["drop"] == pytest.approx(0.31)
+    assert R.select_at_checkpoint([0.30, 0.30, 0.25])["choice"] == "last"  # exactly 5 points: not more than 5
+    assert R.select_at_checkpoint([0.31, 0.31, 0.25])["best_round"] == 1  # first maximum, as saved in best_pgd.pt
+
+
 def test_consistency_checks_are_warnings():
     res = {"fgsm_eps4": {"accuracy": 0.3}, "pgd10x1_eps2": {"accuracy": 0.5},
            "pgd10x1_eps4": {"accuracy": 0.4}, "pgd10x1_eps8": {"accuracy": 0.45}}
