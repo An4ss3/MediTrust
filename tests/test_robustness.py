@@ -132,6 +132,10 @@ def test_d6_rule():
     assert R.d6_decision({"M_FL": 0.99, "M_FL_AT": 0.98}, {"M_FL": 0.1, "M_FL_AT": 0.4}, True)["selected"] == "M_FL"
     edge = R.d6_decision({"M_FL": 0.99, "M_FL_AT": 0.97}, {"M_FL": 0.10, "M_FL_AT": 0.15}, False)
     assert edge["max_f1_loss"] == 0.02 and edge["min_pgd_gain"] == 0.05
+    # Real E4 validation clean values (05/12/2026): the clean criterion fails whatever the PGD gain.
+    real = R.d6_decision({"M_FL": 0.9936392841, "M_FL_AT": 0.9024168452}, {"M_FL": 0.0, "M_FL_AT": 1.0}, False)
+    assert real["selected"] == "M_FL" and not real["clean_criterion_met"] and real["pgd_criterion_met"]
+    assert real["clean_macro_f1_loss"] == pytest.approx(0.0912224389)
 
 
 def test_nan_input_gradient_is_neutralised():

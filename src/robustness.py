@@ -199,8 +199,10 @@ def d6_decision(clean_f1: dict, pgd4_acc: dict, alert_unresolved: bool,
     """
     loss = clean_f1["M_FL"] - clean_f1["M_FL_AT"]
     gain = pgd4_acc["M_FL_AT"] - pgd4_acc["M_FL"]
-    select_at = (not alert_unresolved) and loss <= max_f1_loss and gain >= min_pgd_gain
+    clean_ok, pgd_ok = loss <= max_f1_loss, gain >= min_pgd_gain
+    select_at = (not alert_unresolved) and clean_ok and pgd_ok
     return {"clean_macro_f1_loss": loss, "pgd4_accuracy_gain": gain, "alert_unresolved": alert_unresolved,
+            "clean_criterion_met": clean_ok, "pgd_criterion_met": pgd_ok,
             "max_f1_loss": max_f1_loss, "min_pgd_gain": min_pgd_gain,
             "selected": "M_FL_AT" if select_at else "M_FL"}
 

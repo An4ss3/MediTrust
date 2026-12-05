@@ -125,7 +125,10 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Notebook 04 : `PILOT` par défaut (1 round FGSM-RS + débit des attaques FP32 + projection), `FULL_E4` et `E4_TEST` verrouillés, `E4_REPORT` (D6, gel) ; exécution à blanc des 4 modes sur CPU avec données synthétiques
 - [x] Pilote GPU (Anasse, T4, commit `73b7033`, 05/12/2026) : round FGSM-RS 269,8 s (entraînement 230,9 s, ≈ 2,05 × un round propre ; suivi PGD 34,1 s), pic 4 919 Mo ; attaques FP32 289 gradients d'image/s ; projection E4 2,17 h brute, 2,82 h avec marge ; PGD renforcé 6,24 h (non approuvé). Revue : macro-F1 de validation après le round 1 = 0,441 (propre 0,914 en E2), examinée ; aucun défaut trouvé (voir `PROJECT_STATUS.md`)
 - [x] Après le pilote : garde NaN des gradients d'entrée en AMP, règle d'effondrement pré-enregistrée dans le code (`select_at_checkpoint`), champ `experiment` des runs adversariaux corrigé ; 70 tests réussis, 1 ignoré
-- [ ] `FULL_E4` (`E4-FLAT-DIR05-s0`), après approbation
+- [x] `FULL_E4` (`E4-FLAT-DIR05-s0`, Colab T4, 05/12/2026, commit `109ff34`, sans reprise) : 10 rounds, entraînement 2 478 s, pic 4 940 Mo ; validation propre accuracy 0,8995, macro-F1 0,9024 ; suivi PGD-10@4 0,699 (max 0,701 au round 9). Vérifié par Kiro (configuration, partition, schedule, historique). Règle d'effondrement : baisse 0,2 point ≤ 5 → `last.pt`
+- [x] Revue avant `E4_REPORT` : D6 comparable et déjà déterminé par le critère propre (perte 9,12 points > 2 → M* = M_FL) ; purge des modules `src` avant import dans le notebook 04 (cause du champ `experiment` = « E2 ») ; PGD renforcé sauté si le critère propre échoue déjà ; contrôles d'intégrité du checkpoint
+- [ ] `E4_REPORT` sur Colab GPU (Anasse, après approbation), puis publication du gel E4
+- [ ] `E4_TEST` (après approbation)
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
 - [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])
