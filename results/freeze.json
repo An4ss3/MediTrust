@@ -445,5 +445,268 @@
    "bootstrap": "paired, image level, n_boot=1000, seed=0; means over runs of each condition",
    "abl": "descriptive only (single seed)"
   }
+ },
+ {
+  "run_id": "E4-FLAT-DIR05-s0",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "model": "DEIT",
+   "lr": 0.01,
+   "seed": 0,
+   "adv": {
+    "method": "fgsm_rs",
+    "eps_255": 4,
+    "alpha_factor": 1.25,
+    "amp": true,
+    "monitor_n": 1000,
+    "monitor_steps": 10,
+    "monitor_seed": 0
+   },
+   "checkpoint": "E4-FLAT-DIR05-s0/last.pt",
+   "checkpoint_sha256": "61620501114a829d12a20a7e188ea65d7e7f5a18184a9bb59d50b68c3569e8b2",
+   "at_checkpoint_choice": "last",
+   "at_checkpoint_rule": {
+    "choice": "last",
+    "best_round": 9,
+    "best_pgd_accuracy": 0.701,
+    "last_pgd_accuracy": 0.699,
+    "drop": 0.0020000000000000018,
+    "max_drop": 0.05
+   },
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "partition_sha256": "e56860455cfc27fbc45555b0c6481d4de68a48481cf8da2cd52fe4f6e4339870",
+   "purpose": "clean test of M_FL-AT (comparison 3)"
+  }
+ },
+ {
+  "run_id": "E4-ATK-E2-DIR05-s0",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "source_run": "E2-DIR05-s0",
+   "checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "attack_config": [
+    {
+     "method": "fgsm",
+     "eps_255": 1
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 2
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 4
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 8
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 16
+    },
+    {
+     "method": "pgd",
+     "eps_255": 1,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 2,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 4,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 8,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 16,
+     "steps": 10,
+     "restarts": 1
+    }
+   ],
+   "attack_seed": 0,
+   "precision": "fp32, eval mode",
+   "clean_reference": "frozen clean test summary (not re-evaluated)"
+  }
+ },
+ {
+  "run_id": "E4-ATK-E4-FLAT-DIR05-s0",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "source_run": "E4-FLAT-DIR05-s0",
+   "checkpoint_sha256": "61620501114a829d12a20a7e188ea65d7e7f5a18184a9bb59d50b68c3569e8b2",
+   "attack_config": [
+    {
+     "method": "fgsm",
+     "eps_255": 1
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 2
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 4
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 8
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 16
+    },
+    {
+     "method": "pgd",
+     "eps_255": 1,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 2,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 4,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 8,
+     "steps": 10,
+     "restarts": 1
+    },
+    {
+     "method": "pgd",
+     "eps_255": 16,
+     "steps": 10,
+     "restarts": 1
+    }
+   ],
+   "attack_seed": 0,
+   "precision": "fp32, eval mode",
+   "clean_reference": "frozen clean test summary (not re-evaluated)"
+  }
+ },
+ {
+  "run_id": "E4-ATK-E1-R18-s0",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "source_run": "E1-R18-s0",
+   "checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "attack_config": [
+    {
+     "method": "fgsm",
+     "eps_255": 1
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 2
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 4
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 8
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 16
+    }
+   ],
+   "attack_seed": 0,
+   "precision": "fp32, eval mode",
+   "clean_reference": "frozen clean test summary (not re-evaluated)"
+  }
+ },
+ {
+  "run_id": "E4-ATK-E1-DEIT-s0",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "source_run": "E1-DEIT-s0",
+   "checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "attack_config": [
+    {
+     "method": "fgsm",
+     "eps_255": 1
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 2
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 4
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 8
+    },
+    {
+     "method": "fgsm",
+     "eps_255": 16
+    }
+   ],
+   "attack_seed": 0,
+   "precision": "fp32, eval mode",
+   "clean_reference": "frozen clean test summary (not re-evaluated)"
+  }
+ },
+ {
+  "run_id": "E4-decision",
+  "date": "2026-12-05 02:48:40",
+  "commit": "31f36c7",
+  "items": {
+   "experiment": "E4",
+   "d6": {
+    "clean_macro_f1_loss": 0.09122243886159576,
+    "pgd4_accuracy_gain": 0.6727309076369452,
+    "alert_unresolved": false,
+    "clean_criterion_met": false,
+    "pgd_criterion_met": true,
+    "max_f1_loss": 0.02,
+    "min_pgd_gain": 0.05,
+    "selected": "M_FL",
+    "strengthened_pgd": "not needed (no alert)"
+   },
+   "m_star": "E2-DIR05-s0",
+   "at_checkpoint": "last",
+   "comparisons": [
+    "(1) M_FL clean",
+    "(2) M_FL attacked",
+    "(3) M_FL-AT clean",
+    "(4) M_FL-AT attacked"
+   ],
+   "context": "E1-R18-s0 and E1-DEIT-s0 FGSM curves",
+   "checks_on_test": "warnings only (Carlini et al., 2019)"
+  }
  }
 ]
