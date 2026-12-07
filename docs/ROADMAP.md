@@ -129,7 +129,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Revue avant `E4_REPORT` : D6 comparable et déjà déterminé par le critère propre (perte 9,12 points > 2 → M* = M_FL) ; purge des modules `src` avant import dans le notebook 04 (cause du champ `experiment` = « E2 ») ; PGD renforcé sauté si le critère propre échoue déjà ; contrôles d'intégrité du checkpoint
 - [x] `E4_REPORT` sur Colab GPU (gel écrit le 05/12/2026 02:48:40 ; réexécution idempotente le 06/12/2026 21:59:26, entrées identiques), commit `31f36c7` : checkpoint `last.pt` (baisse 0,2 point) ; validation PGD-10@4 M_FL 0,000, M_FL-AT 0,673 ; D6 : perte propre 9,12 points (échec) et gain PGD 67,3 points (succès) → **M* = M_FL = `E2-DIR05-s0`** ; aucune alerte
 - [x] Gel E4 publié (`results/freeze.json`, 24 entrées : 18 E1/E2 inchangées + 6 E4) et `results/E4_validation_summary.json` versionné, avant tout accès test E4
-- [ ] `E4_TEST` (après approbation)
+- [ ] `E4_TEST` : évaluation propre de M_FL-AT journalisée le 06/12/2026 (accuracy 0,8876, macro-F1 0,8469) ; interrompu par le quota Colab ; reprise des 4 évaluations d'attaque restantes (notebook 04 reprenable)
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
 - [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])
