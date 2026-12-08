@@ -6,7 +6,7 @@
 **PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : PLANIFICATION** (E1 02/12, E2 04/12, E4 08/12/2026)
 
 ## Statut
-**E4 CLOS (M* = `E2-DIR05-s0`). PLAN E3 EN ATTENTE D'APPROBATION.** Aucune implémentation ni exécution E3.
+**E3 IMPLÉMENTÉ ET TESTÉ SUR CPU ; `E3_REPORT` PRÊT, EN ATTENTE D'AUTORISATION.** Aucune exécution E3.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -98,6 +98,7 @@
   | DIR05 | 0,99363588 ± 0,00028856 | 0,99354086 ± 0,00026910 | 0,02064025 | 0,00213484 |
 
   `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
+- **08/12/2026 : E3 approuvé et implémenté (CPU).** Décisions : M* = `E2-DIR05-s0` ; M_FL-AT calibré sur validation seulement, ses métriques test calibrées sont **indisponibles** (logits test propres non sauvegardés lors de l'interruption d'E4_TEST) ; CENT = réutilisation de `E1-DEIT-s0` (compté une fois). `src/calibration.py`, `tests/test_calibration.py` (9 tests), notebook 05. Constat pendant les tests : le temperature scaling ne modifie pas l'argmax (accuracy et macro-F1 inchangées) mais peut réordonner les confiances entre images, donc l'AURC est rapportée avant et après. Les logits de validation sont calculés en AMP, comme les logits test archivés.
 - **08/12/2026 : E4 clos.** Reprise d'`E4_TEST` (Colab, commit `fef8ecc`, 00:15–00:42), vérifiée par Kiro sur `test_log (2).csv`, `E4_test_summary.json` et 3 fichiers `E4_test_E4-ATK-*.json` (Downloads ; le fichier de `E4-ATK-E4-FLAT-DIR05-s0` n'a pas été téléchargé, il reste sur Drive ; ses résultats figurent dans le résumé) : 22 lignes uniques, les 18 précédentes inchangées ; 5 lignes E4, toutes postérieures à la publication du gel (06/12 22:23:48 UTC), SHA-256 = gel ; configurations d'attaque = gel ; 7 180 images ; valeurs du journal = résumé ; fichiers par run = résumé. **Provenance du test propre de M_FL-AT** : journal du 06/12/2026 22:31:08 (commit `4180f96`), accuracy 0,887604, macro-F1 0,846858, AUROC 0,990482 ; NLL, ECE et matrice de confusion non conservées (interruption), non recalculées. Résultats **test** (accuracy) :
 
   | Modèle | Propre | FGSM 1 / 2 / 4 / 8 / 16 | PGD-10 1 / 2 / 4 / 8 / 16 |
@@ -132,11 +133,11 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Approbation du plan E3.
+Autorisation de `E3_REPORT` (notebook 05).
 
 ## Prochaine tâche
-1. Après approbation : `src/calibration.py`, tests CPU, notebook 05 (`E3_REPORT` validation, `E3_TEST` à partir des logits test gelés).
-2. Décision requise : traitement de M_FL-AT en E3 (ses logits test propres n'ont pas été conservés).
+1. Anasse (après autorisation) : notebook 05, `MODE = "E3_REPORT"`, GPU T4 (quelques minutes), puis envoyer `freeze.json`, `E3_validation_summary.json` et `calibration.json`.
+2. Kiro : vérifier le gel (24 entrées existantes inchangées + 6 entrées E3), le publier ; puis `E3_TEST` après approbation.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.

@@ -147,9 +147,10 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 **Objectif :** rendre la confiance exploitable et évaluer les explications.
 **Dépendances :** Phase 4 terminée ; M* = `E2-DIR05-s0` (gelé) ; logits test gelés `E1_test_logits.npz` (SHA-256 `07e5313f…`) et `E2_test_logits.npz` (Drive).
 
-Étapes E3 proposées (à approuver, aucun accès test nouveau) :
-- [ ] `src/calibration.py` : T par grille fixe (400 valeurs log-espacées dans [0,25 ; 8]) minimisant la NLL de validation sommée sur les clients (exacte, K = 1 pour les modèles centralisés) ; τ = quantile 10 % des confiances calibrées de M* sur l'histogramme agrégé (10 000 bins) ; ECE 15 bins, NLL, Brier, reliability diagrams, risk-coverage, AURC ; tests CPU
-- [ ] Notebook 05, `E3_REPORT` (GPU, validation seulement) : logits de validation des variantes, T et τ, gel `E3-*` (T, τ, bins, SHA-256 des checkpoints et des fichiers de logits test)
+Étapes E3 (approuvées le 08/12/2026 ; M_FL-AT calibré sur validation seulement, métriques test calibrées indisponibles) :
+- [x] `src/calibration.py` : T sur la grille de 400 valeurs log-espacées dans [0,25 ; 8], NLL sommée sur toutes les images de validation (poids réel de chaque client) ; τ = 10ᵉ percentile des confiances calibrées de M* sur l'histogramme agrégé (10 000 bins), acceptation si bin ≥ bin seuil, couverture obtenue et égalités au seuil rapportées ; ECE 15 bins, NLL, Brier, reliability, risk-coverage, AURC ; `evaluate_frozen_logits` (verrou, hash des logits archivés, accès unique) ; `tests/test_calibration.py` (9 tests)
+- [x] Notebook 05 (`05_calibration.ipynb`) : `E3_REPORT` par défaut (validation seulement ; CENT = `E1-DEIT-s0`, compté une fois) ; `E3_TEST` verrouillé ; exécution à blanc sur CPU avec données synthétiques
+- [ ] `E3_REPORT` sur Colab (Anasse, après autorisation), puis publication du gel E3
 - [ ] `E3_TEST` après publication du gel : métriques test calculées à partir des logits test gelés, sans nouvelle inférence sur le test ; journal `E3-*`
 **Livrables :** fonctions de calibration dans `src/evaluate.py`, `src/explain.py`, `notebooks/05_calibration_xai.ipynb`, `results/E3/`, `results/E6/`, `calibration.json`.
 
