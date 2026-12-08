@@ -3,10 +3,10 @@
 **Dernière mise à jour :** 02/12/2026, session 9 (Kiro)
 
 ## Phase actuelle
-**PHASE 4 — ROBUSTESSE ADVERSARIALE (E4) : GEL PUBLIÉ, AVANT `E4_TEST`** (E1 terminée le 02/12/2026, E2 terminée le 04/12/2026)
+**PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : PLANIFICATION** (E1 02/12, E2 04/12, E4 08/12/2026)
 
 ## Statut
-**`E4_REPORT` TERMINÉ ; GEL E4 PUBLIÉ ; M* = M_FL (`E2-DIR05-s0`) ; `E4_TEST` VERROUILLÉ, EN ATTENTE D'APPROBATION.** Aucun accès test E4.
+**E4 CLOS (M* = `E2-DIR05-s0`). PLAN E3 EN ATTENTE D'APPROBATION.** Aucune implémentation ni exécution E3.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -98,6 +98,16 @@
   | DIR05 | 0,99363588 ± 0,00028856 | 0,99354086 ± 0,00026910 | 0,02064025 | 0,00213484 |
 
   `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
+- **08/12/2026 : E4 clos.** Reprise d'`E4_TEST` (Colab, commit `fef8ecc`, 00:15–00:42), vérifiée par Kiro sur `test_log (2).csv`, `E4_test_summary.json` et 3 fichiers `E4_test_E4-ATK-*.json` (Downloads ; le fichier de `E4-ATK-E4-FLAT-DIR05-s0` n'a pas été téléchargé, il reste sur Drive ; ses résultats figurent dans le résumé) : 22 lignes uniques, les 18 précédentes inchangées ; 5 lignes E4, toutes postérieures à la publication du gel (06/12 22:23:48 UTC), SHA-256 = gel ; configurations d'attaque = gel ; 7 180 images ; valeurs du journal = résumé ; fichiers par run = résumé. **Provenance du test propre de M_FL-AT** : journal du 06/12/2026 22:31:08 (commit `4180f96`), accuracy 0,887604, macro-F1 0,846858, AUROC 0,990482 ; NLL, ECE et matrice de confusion non conservées (interruption), non recalculées. Résultats **test** (accuracy) :
+
+  | Modèle | Propre | FGSM 1 / 2 / 4 / 8 / 16 | PGD-10 1 / 2 / 4 / 8 / 16 |
+|---|---|---|---|
+  | M_FL `E2-DIR05-s0` | 0,9635 | 0,525 / 0,421 / 0,339 / 0,271 / 0,227 | 0,201 / 0,023 / 0,000 / 0,000 / 0,000 |
+  | M_FL-AT `E4-FLAT-DIR05-s0` | 0,8876 | 0,840 / 0,788 / 0,668 / 0,448 / 0,214 | 0,839 / 0,785 / 0,642 / 0,338 / 0,016 |
+  | E1-R18-s0 | 0,9329 | 0,385 / 0,318 / 0,328 / 0,209 / 0,187 | — |
+  | E1-DEIT-s0 | 0,9600 | 0,560 / 0,489 / 0,395 / 0,272 / 0,202 | — |
+
+  Conclusions et limites : H4a confirmée (M_FL s'effondre sous PGD dès 2/255 ; PGD plus fort que FGSM). H4b confirmée sur le test : M_FL-AT gagne 64 points sous PGD-10@4, au prix de 7,6 points d'accuracy propre (macro-F1 0,9527 → 0,8469). H4c : contrôles d'alerte satisfaits pour M_FL et M_FL-AT (PGD ≤ FGSM à 4/255, décroissance avec ε) ; PGD-10@16 ≈ 0 pour M_FL-AT, ce qui ne suggère pas de masquage de gradient. La courbe FGSM d'E1-R18 n'est pas monotone (0,318 à 2/255, 0,328 à 4/255) : FGSM en un pas n'est pas garanti monotone ; avertissement descriptif, sans conséquence. Robustesse empirique uniquement (FGSM, PGD-10, 1 restart), sans certification ni attaque adaptative ; un seul seed. **M* reste `E2-DIR05-s0`** (D6, gelé avant le test).
 - **E4_REPORT (validation uniquement)**, vérifié par Kiro sur `freeze (3).json` (SHA-256 `a7ba0de7…7beee4`) et `E4_validation_summary.json` (Downloads) : 24 entrées uniques ; les 18 entrées E1/E2 sont identiques en valeur et en sérialisation JSON au gel publié (`cf59bf1`) ; 6 entrées E4 conformes (configuration d'attaque égale à `protocol_grid`, hash sources égaux aux gels E1/E2, règle d'effondrement recalculée identique, D6 recalculé identique). Validation (attaques FP32, graine 0, fédérée sur `DIR05`) : M_FL FGSM@4 0,418, PGD-10 à 2/4/8 : 0,024 / 0,000 / 0,000 ; M_FL-AT FGSM@4 0,704, PGD-10 0,814 / 0,673 / 0,305 ; contrôles d'alerte satisfaits pour les deux modèles ; PGD renforcé non nécessaire. **D6 : M* = M_FL = `E2-DIR05-s0`** (critère propre échoué, critère PGD satisfait). Le SHA-256 de `last.pt` n'a pas été recalculé par Kiro (fichier sur Drive) ; la réexécution du 06/12 a recalculé ce hash et vérifié l'égalité stricte avec l'entrée du 05/12 (`assert prev == items`), et `E4_TEST` le revérifiera avant tout accès. **Écart de dates** : les entrées E4 datent de la première exécution d'`E4_REPORT` (05/12/2026 02:48:40) ; le résumé est réécrit à chaque exécution et date de la seconde (06/12/2026 21:59:26). La seconde exécution a trouvé des entrées strictement identiques (mêmes hash, mêmes résultats d'attaque à graine fixe, même décision) et ne les a pas modifiées : réutilisation idempotente attendue, horodatages conservés.
 - **05/12/2026 : `FULL_E4` terminé** (Anasse, Colab T4, `meta.commit` = `109ff34`, aucune reprise, terminé 01:44:29). `E4-FLAT-DIR05-s0.json` vérifié par Kiro (Downloads, non versionné) : configuration attendue (DEIT, lr 0,01, ImageNet, `adv` = FGSM-RS ε 4/255, α 1,25 ε, AMP, suivi 1 000 images, 10 pas, graine 0), partition `DIR05` identique, 10 rounds, schedule cosinus exact, validation fédérée sur 10 004 images. Validation propre par round (macro-F1) : 0,441 ; 0,730 ; 0,805 ; 0,835 ; 0,858 ; 0,878 ; 0,900 ; 0,889 ; 0,901 ; 0,902. Suivi PGD-10@4 : 0,305 → 0,699 (max 0,701 au round 9). Entraînement 2 478,3 s, pic 4 940 Mo. **Règle d'effondrement** : baisse 0,701 − 0,699 = 0,2 point ≤ 5 points → `last.pt` (pas de choix rétrospectif de `best_pgd.pt`).
   - **D6, critère propre** : M_FL (`E2-DIR05-s0`) 0,9936392841 contre M_FL-AT 0,9024168452. Les deux valeurs sont directement comparables : même fonction (`federated_validation` → `metrics_from_stats`), même validation officielle complète (10 004 images) répartie sur les mêmes 4 validations locales `DIR05` (3 590 / 1 338 / 2 348 / 2 728), dernier checkpoint dans les deux cas, même macro-F1 à 9 classes. Perte = 9,12 points > 2 points : le critère propre échoue, donc **M* = M_FL quel que soit le gain PGD** (règle D6 inchangée). `E4_REPORT` calculera et gèlera formellement ce résultat ; il reste nécessaire pour mesurer la robustesse sur validation et figer la configuration de test.
@@ -122,11 +132,11 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Reprise de `E4_TEST` (4 évaluations d'attaque restantes).
+Approbation du plan E3.
 
 ## Prochaine tâche
-1. Anasse : notebook 04, `MODE = "E4_TEST"`, `CONFIRM_E4_TEST = True`, GPU T4 ; la reprise saute `E4-FLAT-DIR05-s0` et évalue les 4 `E4-ATK-*` (≈ 0,8 h), puis envoyer `test_log.csv`, `E4_test_summary.json` et les fichiers `E4_test_*.json`.
-2. Kiro : vérifier et versionner les preuves E4, clore E4, puis préparer E3/E6 sur M* = `E2-DIR05-s0`.
+1. Après approbation : `src/calibration.py`, tests CPU, notebook 05 (`E3_REPORT` validation, `E3_TEST` à partir des logits test gelés).
+2. Décision requise : traitement de M_FL-AT en E3 (ses logits test propres n'ont pas été conservés).
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -169,7 +179,7 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 | 05/12/2026 02:48:40 (Colab, `E4_REPORT`, commit `31f36c7`) | E4 (6 entrées) | `E4-FLAT-DIR05-s0` (`last.pt`, SHA-256 `61620501…69e8b2`, règle d'effondrement : baisse 0,2 point), `E4-ATK-E2-DIR05-s0` et `E4-ATK-E4-FLAT-DIR05-s0` (FGSM et PGD-10 à ε ∈ {1, 2, 4, 8, 16}/255), `E4-ATK-E1-R18-s0` et `E4-ATK-E1-DEIT-s0` (FGSM seul), tous en FP32, graine 0, hash = gels E1/E2 ou E4 ; `E4-decision` (D6 : perte propre 0,0912 > 0,02, gain PGD 0,6727 ≥ 0,05, pas d'alerte → M* = `E2-DIR05-s0`). Publié sur GitHub avant tout accès test E4 | publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
-`results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`) : 17 lignes, une par run, aucune répétition (6 E1 ci-dessous, 02/12/2026 ; 11 E2 du 04/12/2026, commit `cf59bf1`, détaillées dans « Travail réalisé ») :
+`results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`) : 22 lignes, une par run, aucune répétition (6 E1 ci-dessous, 02/12/2026 ; 11 E2 du 04/12/2026, commit `cf59bf1` ; 5 E4 du 06/12 et du 08/12/2026, commits `4180f96` et `fef8ecc` ; E2 et E4 détaillées dans « Travail réalisé ») :
 
 | Date (Colab) | Run | Commit | Accuracy | Macro-F1 | SHA-256 = gel |
 |---|---|---|---|---|---|

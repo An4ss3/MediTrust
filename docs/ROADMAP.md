@@ -114,7 +114,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 4 — Robustesse adversariale (E4)
 
 **Objectif :** mesurer la vulnérabilité et durcir M_FL.
-**Statut : implémentation et tests CPU terminés (04/12/2026) ; pilote GPU à exécuter ; aucun entraînement ni accès test E4.**
+**Statut : TERMINÉE le 08/12/2026** (M* = M_FL = `E2-DIR05-s0` par D6 ; preuves `results/freeze.json`, `results/E4_validation_summary.json`, `results/E4_test_summary.json`, `results/test_log.csv`).
 **Dépendances :** Phase 3 (M_FL = `E2-DIR05-s0`, checkpoint gelé `366eade6…` ; partition `DIR05` ; protocole FL) ; seuils D6 **approuvés le 04/12/2026** (2 et 5 points).
 
 Étapes d'implémentation proposées (à approuver) :
@@ -129,7 +129,8 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Revue avant `E4_REPORT` : D6 comparable et déjà déterminé par le critère propre (perte 9,12 points > 2 → M* = M_FL) ; purge des modules `src` avant import dans le notebook 04 (cause du champ `experiment` = « E2 ») ; PGD renforcé sauté si le critère propre échoue déjà ; contrôles d'intégrité du checkpoint
 - [x] `E4_REPORT` sur Colab GPU (gel écrit le 05/12/2026 02:48:40 ; réexécution idempotente le 06/12/2026 21:59:26, entrées identiques), commit `31f36c7` : checkpoint `last.pt` (baisse 0,2 point) ; validation PGD-10@4 M_FL 0,000, M_FL-AT 0,673 ; D6 : perte propre 9,12 points (échec) et gain PGD 67,3 points (succès) → **M* = M_FL = `E2-DIR05-s0`** ; aucune alerte
 - [x] Gel E4 publié (`results/freeze.json`, 24 entrées : 18 E1/E2 inchangées + 6 E4) et `results/E4_validation_summary.json` versionné, avant tout accès test E4
-- [ ] `E4_TEST` : évaluation propre de M_FL-AT journalisée le 06/12/2026 (accuracy 0,8876, macro-F1 0,8469) ; interrompu par le quota Colab ; reprise des 4 évaluations d'attaque restantes (notebook 04 reprenable)
+- [x] `E4_TEST` : test propre de M_FL-AT journalisé le 06/12/2026 22:31 (accuracy 0,8876, macro-F1 0,8469, AUROC 0,9905 ; seules métriques conservées après l'interruption, non recalculées) ; reprise le 08/12/2026 (commit `fef8ecc`) des 4 évaluations d'attaque, une fois chacune. Test, PGD-10@4 : M_FL 0,000, M_FL-AT 0,642 ; FGSM@4 : M_FL 0,339, M_FL-AT 0,668, E1-R18 0,328, E1-DEIT 0,395. Journal : 22 lignes uniques
+- [x] Preuves versionnées : `results/E4_test_summary.json`, `results/test_log.csv` (fichiers par run sur Drive)
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
 - [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])
@@ -144,7 +145,12 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 5 — Calibration, explicabilité et attention (E3, E6)
 
 **Objectif :** rendre la confiance exploitable et évaluer les explications.
-**Dépendances :** Phase 4 (tous les checkpoints figés).
+**Dépendances :** Phase 4 terminée ; M* = `E2-DIR05-s0` (gelé) ; logits test gelés `E1_test_logits.npz` (SHA-256 `07e5313f…`) et `E2_test_logits.npz` (Drive).
+
+Étapes E3 proposées (à approuver, aucun accès test nouveau) :
+- [ ] `src/calibration.py` : T par grille fixe (400 valeurs log-espacées dans [0,25 ; 8]) minimisant la NLL de validation sommée sur les clients (exacte, K = 1 pour les modèles centralisés) ; τ = quantile 10 % des confiances calibrées de M* sur l'histogramme agrégé (10 000 bins) ; ECE 15 bins, NLL, Brier, reliability diagrams, risk-coverage, AURC ; tests CPU
+- [ ] Notebook 05, `E3_REPORT` (GPU, validation seulement) : logits de validation des variantes, T et τ, gel `E3-*` (T, τ, bins, SHA-256 des checkpoints et des fichiers de logits test)
+- [ ] `E3_TEST` après publication du gel : métriques test calculées à partir des logits test gelés, sans nouvelle inférence sur le test ; journal `E3-*`
 **Livrables :** fonctions de calibration dans `src/evaluate.py`, `src/explain.py`, `notebooks/05_calibration_xai.ipynb`, `results/E3/`, `results/E6/`, `calibration.json`.
 
 - [ ] Temperature scaling (grille de T, protocole E3), ECE, NLL, Brier, reliability diagrams, risk-coverage et AURC pour toutes les variantes, sur la validation
