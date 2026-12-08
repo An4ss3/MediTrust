@@ -708,5 +708,137 @@
    "context": "E1-R18-s0 and E1-DEIT-s0 FGSM curves",
    "checks_on_test": "warnings only (Carlini et al., 2019)"
   }
+ },
+ {
+  "run_id": "E3-E1-R18-s0",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "source_run": "E1-R18-s0",
+   "label": "R18 (E1)",
+   "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "validation_partition": "whole validation (K = 1)",
+   "T": 1.0210653384980382,
+   "T_grid": "geomspace(0.25, 8, 400)",
+   "ece_bins": 15,
+   "val_logits_sha256": "f7a8493fa50085799532687b79f68e9582cc75a64dbc99330e323c4ea22054ed",
+   "test_available": true,
+   "test_logits_file": "E1_test_logits.npz",
+   "test_logits_sha256": "07e5313f90f6de84ff61bbe7ac91fb3b2edd1bb3902b896191400b4efd22212b",
+   "test_logits_key": "E1-R18-s0"
+  }
+ },
+ {
+  "run_id": "E3-E1-DEIT-s0",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "source_run": "E1-DEIT-s0",
+   "label": "DEIT (E1) = CENT (reused by E2-CENT)",
+   "source_checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "validation_partition": "whole validation (K = 1)",
+   "T": 1.2360733963335466,
+   "T_grid": "geomspace(0.25, 8, 400)",
+   "ece_bins": 15,
+   "val_logits_sha256": "f7a8493fa50085799532687b79f68e9582cc75a64dbc99330e323c4ea22054ed",
+   "test_available": true,
+   "test_logits_file": "E1_test_logits.npz",
+   "test_logits_sha256": "07e5313f90f6de84ff61bbe7ac91fb3b2edd1bb3902b896191400b4efd22212b",
+   "test_logits_key": "E1-DEIT-s0"
+  }
+ },
+ {
+  "run_id": "E3-E2-IID-s0",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "source_run": "E2-IID-s0",
+   "label": "FedAvg IID (E2)",
+   "source_checkpoint_sha256": "c3216c276ffe371883c62dc279a85c5b22f8f721b803682d9620efa072f7d0df",
+   "validation_partition": "IID",
+   "T": 1.00348046475805,
+   "T_grid": "geomspace(0.25, 8, 400)",
+   "ece_bins": 15,
+   "val_logits_sha256": "f7a8493fa50085799532687b79f68e9582cc75a64dbc99330e323c4ea22054ed",
+   "test_available": true,
+   "test_logits_file": "E2_test_logits.npz",
+   "test_logits_sha256": "938f471a1b279c0cfe7df56842f218f664a4a92de478b4bdebe30bd3ee55b4e3",
+   "test_logits_key": "E2-IID-s0"
+  }
+ },
+ {
+  "run_id": "E3-E2-DIR05-s0",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "source_run": "E2-DIR05-s0",
+   "label": "FedAvg DIR05 (E2) = M*",
+   "source_checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "validation_partition": "DIR05",
+   "T": 1.0210653384980382,
+   "T_grid": "geomspace(0.25, 8, 400)",
+   "ece_bins": 15,
+   "val_logits_sha256": "f7a8493fa50085799532687b79f68e9582cc75a64dbc99330e323c4ea22054ed",
+   "test_available": true,
+   "test_logits_file": "E2_test_logits.npz",
+   "test_logits_sha256": "938f471a1b279c0cfe7df56842f218f664a4a92de478b4bdebe30bd3ee55b4e3",
+   "test_logits_key": "E2-DIR05-s0",
+   "tau": {
+    "tau": 0.9968,
+    "threshold_bin": 9968,
+    "bins": 10000,
+    "target_coverage": 0.9,
+    "coverage_obtained": 0.9013394642143143,
+    "n": 10004,
+    "n_accepted": 9017,
+    "n_in_threshold_bin": 18,
+    "rule": "accept iff floor(conf * bins) >= threshold_bin"
+   }
+  }
+ },
+ {
+  "run_id": "E3-E4-FLAT-DIR05-s0",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "source_run": "E4-FLAT-DIR05-s0",
+   "label": "M_FL-AT (E4)",
+   "source_checkpoint_sha256": "61620501114a829d12a20a7e188ea65d7e7f5a18184a9bb59d50b68c3569e8b2",
+   "validation_partition": "DIR05",
+   "T": 0.6169639700766778,
+   "T_grid": "geomspace(0.25, 8, 400)",
+   "ece_bins": 15,
+   "val_logits_sha256": "f7a8493fa50085799532687b79f68e9582cc75a64dbc99330e323c4ea22054ed",
+   "test_available": false,
+   "test_logits_file": null,
+   "test_logits_sha256": null,
+   "test_logits_key": null,
+   "test_unavailable_reason": "clean test logits of M_FL-AT were not saved when E4_TEST was interrupted (06/12/2026); not re-evaluated"
+  }
+ },
+ {
+  "run_id": "E3-decision",
+  "date": "2026-12-08 23:24:33",
+  "commit": "12f6eec",
+  "items": {
+   "experiment": "E3",
+   "m_star": "E2-DIR05-s0",
+   "calibration": {
+    "model": "E2-DIR05-s0",
+    "T": 1.0210653384980382,
+    "tau": 0.9968,
+    "threshold_bin": 9968,
+    "bins": 10000,
+    "coverage_validation": 0.9013394642143143,
+    "rule": "accept iff floor(conf * bins) >= threshold_bin"
+   },
+   "cent": "E1-DEIT-s0 (E2-CENT reuses it; counted once)",
+   "test_source": "archived test logits only; no model run on the test set in E3"
+  }
  }
 ]

@@ -1,0 +1,9 @@
+{
+ "model": "E2-DIR05-s0",
+ "T": 1.0210653384980382,
+ "tau": 0.9968,
+ "threshold_bin": 9968,
+ "bins": 10000,
+ "coverage_validation": 0.9013394642143143,
+ "rule": "accept iff floor(conf * bins) >= threshold_bin"
+}

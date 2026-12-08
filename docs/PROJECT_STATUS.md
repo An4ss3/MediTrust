@@ -6,7 +6,7 @@
 **PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : PLANIFICATION** (E1 02/12, E2 04/12, E4 08/12/2026)
 
 ## Statut
-**E3 IMPLÉMENTÉ ET TESTÉ SUR CPU ; `E3_REPORT` PRÊT, EN ATTENTE D'AUTORISATION.** Aucune exécution E3.
+**`E3_REPORT` TERMINÉ ; GEL E3 PUBLIÉ ; `E3_TEST` VERROUILLÉ, EN ATTENTE D'ACCORD.** Aucun accès test E3.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -98,6 +98,17 @@
   | DIR05 | 0,99363588 ± 0,00028856 | 0,99354086 ± 0,00026910 | 0,02064025 | 0,00213484 |
 
   `E2-ABL-DIR05-e2r5` (5 rounds × 2 époques, seed 0) : macro-F1 0,992725 (DIR05 seed 0 : 0,993639 ; ablation descriptive, un seed). Dispersion entre clients après le dernier round (modèle global sur chaque validation locale, macro-F1 sur classes présentes) : écart-type 0,005–0,009 en DIR05, 0,0007–0,0023 en IID. **Local-only** (chaque modèle sur sa propre validation locale ; non comparable aux métriques globales) : macro-F1 sur classes présentes c0 0,994249 ; c1 0,984924 ; c2 0,976080 ; c3 0,984239. Pour c2, la macro-F1 à 9 classes enregistrée est 0,867626 (classe 2 absente de sa validation) ; les deux valeurs sont conservées. Modèle de référence M_FL = `E2-DIR05-s0`, fixé par le protocole (D4, E4) : aucune règle de sélection en E2.
+- **08/12/2026 : `E3_REPORT`** (Colab, 23:24:33, commit `12f6eec`), vérifié par Kiro sur `freeze (4).json` (SHA-256 `972c728c…afe29`), `E3_validation_summary.json`, `calibration.json` (Downloads) : 30 entrées uniques, les 24 précédentes identiques en valeur et en sérialisation au gel publié (`e337ed6`) ; 6 entrées E3 conformes au résumé (T, indice de grille, hash des checkpoints = gels E1/E2/E4, hash des logits de validation, hash des logits test archivés = copies locales et = gel E2 pour E1, τ). Validation (10 004 images, T=1 → T) :
+
+  | Variante | T | Accuracy | ECE | NLL | Brier | AURC |
+|---|---|---|---|---|---|---|
+  | R18 (`E1-R18-s0`) | 1,0211 | 0,99860 | 0,00061 → 0,00061 | 0,00423 → 0,00423 | 0,00196 → 0,00196 | 0,00001 → 0,00001 |
+  | DEIT = CENT (`E1-DEIT-s0`, compté une fois) | 1,2361 | 0,99720 | 0,00198 → 0,00120 | 0,01033 → 0,00962 | 0,00469 → 0,00453 | 0,00003 → 0,00003 |
+  | IID (`E2-IID-s0`) | 1,0035 | 0,99410 | 0,00133 → 0,00122 | 0,01954 → 0,01954 | 0,00935 → 0,00935 | 0,00009 → 0,00009 |
+  | **M*** (`E2-DIR05-s0`) | 1,0211 | 0,99380 | 0,00254 → 0,00231 | 0,02021 → 0,02020 | 0,00950 → 0,00949 | 0,00010 → 0,00010 |
+  | M_FL-AT (`E4-FLAT-DIR05-s0`) | 0,6170 | 0,89954 | 0,06435 → 0,00959 | 0,28464 → 0,24921 | 0,14908 → 0,13847 | 0,01476 → 0,01490 |
+
+  τ(M*) = 0,9968 (bin 9 968 sur 10 000) ; couverture obtenue 90,13 % (9 017 acceptées, 987 signalées ; 18 images dans l'intervalle du seuil) ; accuracy des acceptées 0,99989, erreur des signalées 0,0618. Lecture : sur la validation, les modèles propres sont déjà presque parfaitement calibrés (T ≈ 1) ; M_FL-AT est sous-confiant (T < 1) et sa calibration s'améliore nettement. Ces valeurs de validation sont optimistes (mêmes lames que l'entraînement) : le test (autres patients) dira si T ≈ 1 suffit. M_FL-AT : métriques test calibrées **indisponibles** (logits test propres non sauvegardés). Note de vérification : un recalcul local de la grille (NumPy 2.5.5) diffère d'1 ULP de celui de Colab (NumPy 2.4.6) à l'indice 184 ; sans effet, `E3_TEST` utilise le T gelé.
 - **08/12/2026 : E3 approuvé et implémenté (CPU).** Décisions : M* = `E2-DIR05-s0` ; M_FL-AT calibré sur validation seulement, ses métriques test calibrées sont **indisponibles** (logits test propres non sauvegardés lors de l'interruption d'E4_TEST) ; CENT = réutilisation de `E1-DEIT-s0` (compté une fois). `src/calibration.py`, `tests/test_calibration.py` (9 tests), notebook 05. Constat pendant les tests : le temperature scaling ne modifie pas l'argmax (accuracy et macro-F1 inchangées) mais peut réordonner les confiances entre images, donc l'AURC est rapportée avant et après. Les logits de validation sont calculés en AMP, comme les logits test archivés.
 - **08/12/2026 : E4 clos.** Reprise d'`E4_TEST` (Colab, commit `fef8ecc`, 00:15–00:42), vérifiée par Kiro sur `test_log (2).csv`, `E4_test_summary.json` et 3 fichiers `E4_test_E4-ATK-*.json` (Downloads ; le fichier de `E4-ATK-E4-FLAT-DIR05-s0` n'a pas été téléchargé, il reste sur Drive ; ses résultats figurent dans le résumé) : 22 lignes uniques, les 18 précédentes inchangées ; 5 lignes E4, toutes postérieures à la publication du gel (06/12 22:23:48 UTC), SHA-256 = gel ; configurations d'attaque = gel ; 7 180 images ; valeurs du journal = résumé ; fichiers par run = résumé. **Provenance du test propre de M_FL-AT** : journal du 06/12/2026 22:31:08 (commit `4180f96`), accuracy 0,887604, macro-F1 0,846858, AUROC 0,990482 ; NLL, ECE et matrice de confusion non conservées (interruption), non recalculées. Résultats **test** (accuracy) :
 
@@ -133,11 +144,11 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Autorisation de `E3_REPORT` (notebook 05).
+Accord pour `E3_TEST`.
 
 ## Prochaine tâche
-1. Anasse (après autorisation) : notebook 05, `MODE = "E3_REPORT"`, GPU T4 (quelques minutes), puis envoyer `freeze.json`, `E3_validation_summary.json` et `calibration.json`.
-2. Kiro : vérifier le gel (24 entrées existantes inchangées + 6 entrées E3), le publier ; puis `E3_TEST` après approbation.
+1. Anasse (après accord) : notebook 05, `MODE = "E3_TEST"`, `CONFIRM_E3_TEST = True` (CPU suffisant), puis envoyer `test_log.csv`, `E3_test_summary.json` et les fichiers `E3_test_*.json`.
+2. Kiro : vérifier et versionner les preuves E3, clore E3, puis préparer E6.
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
@@ -178,6 +189,7 @@ Chaque entrée est ajoutée avant l'évaluation test correspondante : date, comm
 | 02/12/2026 00:04:56 (Colab, `E1_REPORT`) | E1 (par run) | 6 entrées dans `results/freeze.json`, chacune avec lr, seed, 10 époques, N0, CR3 (3 contrôles réussis), D3 = DEIT et SHA-256 du checkpoint : `E1-R18-s0` `e24fa8e2…`, `E1-R18-s1` `daba1ebd…`, `E1-R18-s2` `072fb6ef…`, `E1-DEIT-s0` `d15debc6…`, `E1-DEIT-s1` `855de541…`, `E1-DEIT-s2` `f7a95d64…` (hash complets dans le fichier). Versionné sur GitHub avant toute évaluation test | `20aaea4` (code) ; publication : commit qui introduit cette ligne |
 | 03/12/2026 15:22:19–20 (Colab, `E2_REPORT`) | E2 (11 runs + comparaison) | 11 entrées `E2-*` (DEIT, lr 0,01, seed, condition, SHA-256 du checkpoint, hash de partition, contrôles de validation réussis) et `E2-comparison` (M_FL = `E2-DIR05-s0` fixé par D4/E4 ; CENT = `E1-DEIT-s{0,1,2}` via `E1_test_logits.npz`, SHA-256 `07e5313f…22212b` ; comparaisons CENT−IID, CENT−DIR05, IID−DIR05, DIR05−LOCAL ; bootstrap apparié au niveau image, 1 000, graine 0). Les 6 entrées E1 sont inchangées. Publié sur GitHub avant tout accès test E2 | `aeec26c` (code) ; publication : commit qui introduit cette ligne |
 | 05/12/2026 02:48:40 (Colab, `E4_REPORT`, commit `31f36c7`) | E4 (6 entrées) | `E4-FLAT-DIR05-s0` (`last.pt`, SHA-256 `61620501…69e8b2`, règle d'effondrement : baisse 0,2 point), `E4-ATK-E2-DIR05-s0` et `E4-ATK-E4-FLAT-DIR05-s0` (FGSM et PGD-10 à ε ∈ {1, 2, 4, 8, 16}/255), `E4-ATK-E1-R18-s0` et `E4-ATK-E1-DEIT-s0` (FGSM seul), tous en FP32, graine 0, hash = gels E1/E2 ou E4 ; `E4-decision` (D6 : perte propre 0,0912 > 0,02, gain PGD 0,6727 ≥ 0,05, pas d'alerte → M* = `E2-DIR05-s0`). Publié sur GitHub avant tout accès test E4 | publication : commit qui introduit cette ligne |
+| 08/12/2026 23:24:33 (Colab, `E3_REPORT`, commit `12f6eec`) | E3 (6 entrées) | T par variante (grille de 400 valeurs, NLL de validation pondérée par images), ECE 15 bins, hash des checkpoints, des logits de validation (`E3_val_logits.npz`) et des logits test archivés ; τ(M*) = 0,9968, couverture 90,13 % ; `E3-E4-FLAT-DIR05-s0` sans test (logits non sauvegardés) ; `E3-decision` (M* = `E2-DIR05-s0`, CENT = `E1-DEIT-s0`). Publié avant tout accès test E3 | publication : commit qui introduit cette ligne |
 
 ## Journal des évaluations sur le test
 `results/test_log.csv` (copie de `MyDrive/MediTrust/results/test_log.csv`) : 22 lignes, une par run, aucune répétition (6 E1 ci-dessous, 02/12/2026 ; 11 E2 du 04/12/2026, commit `cf59bf1` ; 5 E4 du 06/12 et du 08/12/2026, commits `4180f96` et `fef8ecc` ; E2 et E4 détaillées dans « Travail réalisé ») :

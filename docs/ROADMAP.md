@@ -150,7 +150,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 Étapes E3 (approuvées le 08/12/2026 ; M_FL-AT calibré sur validation seulement, métriques test calibrées indisponibles) :
 - [x] `src/calibration.py` : T sur la grille de 400 valeurs log-espacées dans [0,25 ; 8], NLL sommée sur toutes les images de validation (poids réel de chaque client) ; τ = 10ᵉ percentile des confiances calibrées de M* sur l'histogramme agrégé (10 000 bins), acceptation si bin ≥ bin seuil, couverture obtenue et égalités au seuil rapportées ; ECE 15 bins, NLL, Brier, reliability, risk-coverage, AURC ; `evaluate_frozen_logits` (verrou, hash des logits archivés, accès unique) ; `tests/test_calibration.py` (9 tests)
 - [x] Notebook 05 (`05_calibration.ipynb`) : `E3_REPORT` par défaut (validation seulement ; CENT = `E1-DEIT-s0`, compté une fois) ; `E3_TEST` verrouillé ; exécution à blanc sur CPU avec données synthétiques
-- [ ] `E3_REPORT` sur Colab (Anasse, après autorisation), puis publication du gel E3
+- [x] `E3_REPORT` sur Colab (08/12/2026 23:24, commit `12f6eec`) : T = 1,0211 (R18), 1,2361 (DEIT = CENT), 1,0035 (IID), 1,0211 (M*), 0,6170 (M_FL-AT), aucun au bord de la grille ; τ(M*) = 0,9968, couverture de validation 90,13 % (9 017 / 10 004 ; 18 images dans l'intervalle du seuil)
+- [x] Gel E3 publié (`results/freeze.json`, 30 entrées : 24 inchangées + 6 E3) ; `results/E3_validation_summary.json`, `results/calibration.json` et la figure de fiabilité versionnés
+- [ ] `E3_TEST` à partir des logits test archivés (après accord)
 - [ ] `E3_TEST` après publication du gel : métriques test calculées à partir des logits test gelés, sans nouvelle inférence sur le test ; journal `E3-*`
 **Livrables :** fonctions de calibration dans `src/evaluate.py`, `src/explain.py`, `notebooks/05_calibration_xai.ipynb`, `results/E3/`, `results/E6/`, `calibration.json`.
 
