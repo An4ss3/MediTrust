@@ -1,6 +1,6 @@
 # MediTrust — Roadmap
 
-**Version :** 0.2 (corrections de revue du 21/11/2026 ; en attente d'approbation)
+**Version :** 0.2 (approuvée le 22/11/2026 ; ordre des phases inchangé depuis)
 **Règles :**
 - Une phase n'est cochée « terminée » qu'avec une preuve vérifiable (fichier, sortie de test, JSON de run).
 - Chaque transition de phase demande l'approbation d'Anasse.
@@ -144,6 +144,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 5 — Calibration, explicabilité et attention (E3, E6)
 
+**Statut : E3 TERMINÉE le 09/12/2026 ; E6 en planification. La Phase 5 reste ouverte tant qu'E6 n'est pas faite.**
 **Objectif :** rendre la confiance exploitable et évaluer les explications.
 **Dépendances :** Phase 4 terminée ; M* = `E2-DIR05-s0` (gelé) ; logits test gelés `E1_test_logits.npz` (SHA-256 `07e5313f…`) et `E2_test_logits.npz` (Drive).
 
@@ -152,14 +153,19 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Notebook 05 (`05_calibration.ipynb`) : `E3_REPORT` par défaut (validation seulement ; CENT = `E1-DEIT-s0`, compté une fois) ; `E3_TEST` verrouillé ; exécution à blanc sur CPU avec données synthétiques
 - [x] `E3_REPORT` sur Colab (08/12/2026 23:24, commit `12f6eec`) : T = 1,0211 (R18), 1,2361 (DEIT = CENT), 1,0035 (IID), 1,0211 (M*), 0,6170 (M_FL-AT), aucun au bord de la grille ; τ(M*) = 0,9968, couverture de validation 90,13 % (9 017 / 10 004 ; 18 images dans l'intervalle du seuil)
 - [x] Gel E3 publié (`results/freeze.json`, 30 entrées : 24 inchangées + 6 E3) ; `results/E3_validation_summary.json`, `results/calibration.json` et la figure de fiabilité versionnés
-- [ ] `E3_TEST` à partir des logits test archivés (après accord)
-- [ ] `E3_TEST` après publication du gel : métriques test calculées à partir des logits test gelés, sans nouvelle inférence sur le test ; journal `E3-*`
+- [x] `E3_TEST` (Colab CPU, 09/12/2026 00:12:17, commit `3554be2`, après la publication du gel à 23:38:46 UTC) : 4 variantes calculées une fois chacune à partir des seuls logits test archivés, sans modèle exécuté ; M_FL-AT indisponible (logits test propres non sauvegardés). M* : ECE 0,02116 → 0,02059, NLL 0,1429 → 0,1410, couverture à τ 79,35 % (validation 90,13 %), accuracy des acceptées 99,19 %, 82,4 % des erreurs signalées
+- [x] Preuves versionnées : `results/test_log.csv` (26 lignes uniques), `results/E3_test_summary.json` (fichiers par variante sur Drive)
+
+Étapes E6 proposées (à approuver ; voir `PROJECT_STATUS.md`) :
+- [ ] `src/explain.py` : Grad-CAM (`layer4`, classe prédite, ReLU, upsampling 64×64), attention brute CLS→patchs par tête et par couche, rollout (moyenne des têtes, 0,5·A + 0,5·I, renormalisation, produit des couches, grille 14×14 → 64×64), entropie d'attention, test de suppression (10/25/50 %, couleur moyenne, 5 tirages aléatoires), sanity check par randomisation des poids (Spearman) ; tests CPU
+- [ ] Notebook 06 : `E6_REPORT` (gel des paramètres E6, de l'échantillon de 900 images de test et des graines, sans accès au test) puis `E6_TEST` verrouillé (une exécution par variante, journalisée)
 **Livrables :** fonctions de calibration dans `src/evaluate.py`, `src/explain.py`, `notebooks/05_calibration_xai.ipynb`, `results/E3/`, `results/E6/`, `calibration.json`.
 
-- [ ] Temperature scaling (grille de T, protocole E3), ECE, NLL, Brier, reliability diagrams, risk-coverage et AURC pour toutes les variantes, sur la validation
-- [ ] Seuil τ (D7) sur la validation de M*
+- [x] Temperature scaling (grille de T, protocole E3), ECE, NLL, Brier, reliability diagrams, risk-coverage et AURC pour toutes les variantes, sur la validation
+- [x] Seuil τ (D7) sur la validation de M*
 - [ ] Grad-CAM, attention par tête, rollout, entropie
-- [ ] Gel de T, τ et des paramètres E6 (protocole, §7.2), puis évaluations test d'E3 et d'E6
+- [x] Gel de T et τ, puis évaluation test d'E3
+- [ ] Gel des paramètres E6 (protocole, §7.2), puis évaluation test d'E6
 - [ ] Test de suppression et sanity check de randomisation
 - [ ] Planches qualitatives et rédaction des limites interprétatives
 
@@ -168,6 +174,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 6 — Optimisation Edge (E5)
 
 **Objectif :** comparer FP32 et INT8 à conditions égales.
+**Statut :** maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
 **Dépendances :** Phase 5 (M*, T).
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
