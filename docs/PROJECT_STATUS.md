@@ -6,7 +6,7 @@
 **PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : E3 TERMINÉE, E6 IMPLÉMENTÉE SUR CPU** (E1 02/12, E2 04/12, E4 08/12, E3 09/12/2026)
 
 ## Statut
-**E3 CLOSE. E6 IMPLÉMENTÉE ET TESTÉE SUR CPU (10/12/2026), AUCUNE EXÉCUTION COLAB.** Le pilote de validation (`PILOT`) attend l'approbation. Aucun accès au test E6, aucun gel E6.
+**E3 CLOSE. E6 IMPLÉMENTÉE ET TESTÉE SUR CPU ; CRITÈRES E6 APPROUVÉS (10/12/2026) ; PILOTE DE VALIDATION AUTORISÉ, NON ENCORE EXÉCUTÉ.** Aucun accès au test E6, aucun gel E6.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -167,24 +167,16 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Approbation du pilote E6 (`PILOT`, Colab CPU, validation seulement) et des choix E6 ouverts.
+Exécution du pilote E6 (`PILOT`, Colab CPU, 18 images de validation) par Anasse, puis revue du benchmark. Le pilote mesure la durée, la mémoire et la faisabilité ; ses valeurs scientifiques (validation) ne modifient pas les critères approuvés.
 
 ## Prochaine tâche
-1. Après approbation : `PILOT` sur Colab CPU ; revue du benchmark ; `E6_REPORT` et publication du gel E6 ; puis, après approbation, `E6_TEST`, vérification et clôture d'E6 et de la Phase 5.
+1. Revue du benchmark `PILOT` ; après approbation, `E6_REPORT` et publication du gel E6 ; puis, après approbation, `E6_TEST`, vérification et clôture d'E6 et de la Phase 5.
 2. Ensuite : Phase 6 (E5, CPU uniquement), Phase 7 (application et tableau de bord), Phase 9 (rapport).
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
 - **D14** : jour exact du rendu en décembre 2026.
-- **E6, choix d'implémentation à approuver avant `E6_REPORT`** (codés dans `E6_CONFIG`, non gelés) :
-  1. Seuil de lecture de H6b : H6b soutenue si la borne haute de l'IC 95 % de la corrélation de Spearman moyenne (carte entraînée contre carte randomisée, grille native) est < 0,5. Le protocole ne fixe pas de valeur.
-  2. Méthode de suppression et de sanity check pour DeiT : le rollout. L'attention brute (36 cartes par image) est analysée, mais pas utilisée pour la suppression.
-  3. Unité de suppression : la position de pixel 64×64 (3 canaux ensemble) ; k = round(f × 4 096) = 410, 1 024, 2 048. Départage des égalités par une permutation fixe par image (graine [0, 2, indice]) ; ordres aléatoires (graine [0, 3, indice, tirage]) partagés par les 4 modèles ; contrôle aléatoire = moyenne des 5 tirages par image, appariée à la valeur guidée de la même image.
-  4. Règle de la planche (18 images, 2 par classe, ordre de l'échantillon) : (1) première erreur de M*, sinon première image correcte signalée (τ de M*), sinon première image ; (2) première image correcte et acceptée, sinon la suivante. Elle lit les logits test archivés de M* (`E2_test_logits.npz`) avec T et τ gelés, pendant `E6_TEST` seulement.
-  5. Définition de l'entropie : ligne de la requête CLS restreinte aux 196 patchs et renormalisée, en nats, aussi normalisée par log 196 ; l'entropie de la ligne complète (197 jetons) et la masse CLS→CLS sont rapportées à part. H6c soutenue si la borne haute de l'IC de la corrélation de Spearman par image (indice de couche, entropie moyenne sur les têtes) est < 0.
-  6. Score de Grad-CAM : le logit de la classe cible. Diviser par T ne change que l'échelle, donc la carte ne dépend pas de T ; T sert au score de suppression (probabilité calibrée).
-  7. Randomisation du sanity check : même architecture reconstruite avec l'initialisation par défaut de timm (`torch.manual_seed(0)`, nouvel objet ; tous les paramètres, statistiques BatchNorm remises à 0/1) ; Spearman à rangs moyens, sur la grille native (principal) et en 64×64 ; une carte constante donne une corrélation indéfinie, exclue et comptée.
-  8. Agrégation : bootstrap au niveau image (1 000, graine 0, IC percentile 95 %) ; H6a soutenue pour une variante si la borne basse de l'IC de l'écart apparié (guidé − aléatoire) de baisse à 25 % est > 0 ; comparaisons DEIT − M_FL et M_FL − M_FL-AT exploratoires (IC seulement).
+- **E6, nombre minimal de corrélations exploitables pour H6b** : la demande du 10/12/2026 exclut de conclure si les corrélations exploitables sont insuffisantes, sans fixer de nombre. Valeur codée : **80 sur 100** (`H6B_MIN_PAIRS`) ; en dessous, statut `insufficient_pairs` (H6b non démontrée). À confirmer avant `E6_REPORT` ; sans effet sur le pilote, dont les 6 paires sont toujours en dessous.
 - **D9 / T13** : go/no-go après la Phase 7 (inchangé).
 
 ## Blocages connus
@@ -207,6 +199,15 @@ Approbation du pilote E6 (`PILOT`, Colab CPU, validation seulement) et des choix
 - **D6, seuils approuvés le 04/12/2026** (2 et 5 points, validation uniquement) ; règle d'effondrement appliquée (`last.pt`) ; **M* = `E2-DIR05-s0`**, gelé le 05/12/2026 avant tout accès test E4. PGD renforcé non exécuté (aucune alerte).
 - **E3, 08/12/2026** : T par variante et τ(M*) = 0,9968 gelés ; CENT = `E1-DEIT-s0` compté une fois ; M_FL-AT calibré sur validation seulement, métriques test calibrées indisponibles (logits non sauvegardés).
 - **10/12/2026** : clôture d'E3 au commit `78f041b` ; Phase 5 ouverte jusqu'à la clôture d'E6 ; ordre E1 → E2 → E4 → E3 → E6 → E5 (E5 obligatoire, thème T12) ; **E6 : inclusion de M_FL-AT, FP32, CPU Colab prioritaire sous réserve du benchmark de validation, tout recours au GPU soumis à approbation séparée, protocole N0 intégral**. E6 n'est pas utilisée pour reconstruire les métriques E3 manquantes de M_FL-AT ni pour répéter son évaluation propre E4 : aucune métrique de calibration n'est tirée d'E6, et son accuracy sur les 900 images est une référence propre à E6.
+- **E6, critères approuvés le 10/12/2026, avant tout pilote et toute lecture de résultat réel** (codés dans `E6_CONFIG`, empreinte `7c1d4e10…d4326` ; gelés par `E6_REPORT`) :
+  - **H6b (clarifiée)** : le Spearman signé (protocole) est conservé et rapporté (moyenne, médiane, IC 95 %), avec la moyenne des |Spearman| par image (IC bootstrap 95 %, médiane). H6b est soutenue, pour chaque variante, si au moins 80 des 100 corrélations sont exploitables et si la borne haute de l'IC de la moyenne des |Spearman| (grille native) est **strictement < 0,5**. Le seuil 0,5 est un seuil opérationnel fixé a priori pour ce projet, pas une norme universelle. Le critère sur la valeur absolue évite de lire une forte corrélation négative comme faible, et d'annuler des corrélations de signes opposés. Sont rapportés : cartes constantes (entraînées et randomisées), cartes randomisées non finies, corrélations indéfinies, paires utilisées.
+  - DeiT : suppression et sanity check sur le rollout ; attention brute analysée, non utilisée pour la suppression.
+  - Unité de suppression : position de pixel 64×64 (3 canaux), k = 410 / 1 024 / 2 048 ; égalités départagées par une permutation fixe par image ; 5 ordres aléatoires partagés par les 4 variantes ; contrôle = moyenne des 5 tirages, appariée par image.
+  - Planche : règle déterministe fondée sur la seule correction et l'acceptation de M* (logits test archivés, T et τ gelés), jamais sur l'aspect des cartes.
+  - Entropie : ligne CLS restreinte aux 196 patchs, renormalisée, en nats et normalisée par log 196 ; ligne complète et masse CLS→CLS rapportées à part.
+  - Grad-CAM sur le logit (indépendant de T) ; T sert au score de suppression.
+  - Randomisation : même architecture reconstruite sans poids pré-entraînés (initialisation timm, graine 0, copie neuve, BatchNorm remis à 0/1) ; même classe cible pour Grad-CAM.
+  - Agrégation : bootstrap au niveau image (1 000, graine 0, IC percentile 95 %) ; pour H6c, chaque image est rééchantillonnée avec son profil complet de 12 couches. H6a (4 variantes), H6b (4 variantes) et H6c (3 variantes DeiT, pas R18) sont lues séparément par variante. Les IC décrivent la variabilité au niveau patch, pas une incertitude au niveau patient. Comparaisons DEIT − M_FL et M_FL − M_FL-AT exploratoires (IC seulement).
 - Dépôt public `An4ss3/MediTrust`.
 - Dataset : PathMNIST+ 64×64, splits officiels, test réservé à l'évaluation finale.
 - Six thèmes obligatoires : T1, T4, T9, T10, T11, T12. T13 optionnel.

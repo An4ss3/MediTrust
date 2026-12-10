@@ -21,7 +21,9 @@ Post-hoc only, FP32, models in eval mode, no training. Methods (parameters fixed
 - Sanity check (Adebayo et al., 2018): full randomisation = the same architecture rebuilt with timm's default
   initialisation (all parameters; BatchNorm running statistics reset to 0 / 1) under a fixed seed, as a new
   object (the trained model is never modified); Spearman between the trained and randomised maps on 100 images,
-  same image and same target class (Grad-CAM).
+  same image and same target class (Grad-CAM). Reported: signed Spearman (mean, median, 95 % CI) and mean |Spearman|
+  (95 % CI); H6b uses the mean |Spearman| (CI upper bound < 0.5, an operational threshold fixed a priori) and needs at
+  least 80 usable correlations.
 
 Seeds: one value (0) with separate streams `default_rng([0, stream])`: sample 0 -> rng(0) (protocol), sanity
 subset -> stream 1, tie-break -> stream 2, random deletion orders -> stream 3; weight randomisation torch seed 0.
@@ -54,7 +56,8 @@ STREAM_SANITY, STREAM_TIEBREAK, STREAM_RANDOM = 1, 2, 3
 RANDOMIZATION_TORCH_SEED = 0
 ROLLOUT_ALPHA = 0.5
 N_BOOT, BOOT_SEED = 1000, 0
-H6B_MAX_RHO = 0.5  # reading threshold for H6b (proposal, frozen before the test)
+H6B_MAX_ABS_RHO = 0.5  # H6b: operational threshold on the mean |Spearman|, fixed a priori (not a universal norm)
+H6B_MIN_PAIRS = 80     # H6b: minimum number of usable (defined) correlations among the 100 sanity images
 
 
 def k_pixels(f: float) -> int:
@@ -456,13 +459,17 @@ def run_variant(run_id: str, spec: dict, model, T: float, images_u8: np.ndarray,
         rnd = randomized_copy(spec["model"])
         xs = x[sanity_pos]
         if spec["method"] == "gradcam":
-            rmaps = gradcam(rnd, xs, target=maps["target"][sanity_pos])["maps"]
+            g = gradcam(rnd, xs, target=maps["target"][sanity_pos])   # same images, same target class
+            rmaps, r_nonfinite = g["maps"], g["n_nonfinite"]
         else:
             rmaps = attention_analysis(rnd, xs)["rollout"]
+            r_nonfinite = (~np.isfinite(rmaps)).reshape(len(rmaps), -1).sum(1)
         tm = maps["maps_native"][sanity_pos]
         rho = np.array([spearman(a, b) for a, b in zip(tm, rmaps)])
         rho64 = np.array([spearman(a, b) for a, b in zip(upsample(tm), upsample(rmaps))])
-        return {"random_maps_native": rmaps, "spearman_native": rho, "spearman_64": rho64}
+        return {"random_maps_native": rmaps, "spearman_native": rho, "spearman_64": rho64,
+                "random_n_nonfinite": r_nonfinite,
+                "random_constant": np.ptp(rmaps.reshape(len(rmaps), -1), axis=1) == 0}
 
     sanity = stage("sanity", sanity_fn)
     result = summarize(run_id, spec, T, maps, dele, sanity, man)
@@ -473,6 +480,40 @@ def run_variant(run_id: str, spec: dict, model, T: float, images_u8: np.ndarray,
     if locked:
         append_test_log(log_path, run_id, commit, None, None, None, checkpoint_sha256)
     return result
+
+
+def h6b_status(abs_ci_high, n_used: int) -> str:
+    """H6b reading rule (fixed a priori): 'insufficient_pairs' if fewer than H6B_MIN_PAIRS usable correlations;
+    otherwise 'supported' iff the 95 % CI upper bound of the mean |Spearman| is strictly below H6B_MAX_ABS_RHO."""
+    if n_used < H6B_MIN_PAIRS or abs_ci_high is None:
+        return "insufficient_pairs"
+    return "supported" if abs_ci_high < H6B_MAX_ABS_RHO else "not_supported"
+
+
+def _signed_and_abs(rho: np.ndarray) -> dict:
+    finite = rho[np.isfinite(rho)]
+    signed = bootstrap_mean(rho)
+    signed["median"] = float(np.median(finite)) if len(finite) else None
+    absolute = bootstrap_mean(np.abs(rho))       # same finite pairs, same bootstrap draws (same seed and size)
+    absolute["median"] = float(np.median(np.abs(finite))) if len(finite) else None
+    return {"signed": signed, "abs": absolute}
+
+
+def sanity_summary(sanity: dict, trained_constant: np.ndarray) -> dict:
+    """Sanity check over the sanity images: signed Spearman (mean, median, 95 % CI), mean |Spearman| (95 % CI),
+    counts of constant maps, undefined correlations and usable pairs, and the H6b status (native grid = primary)."""
+    rho = np.asarray(sanity["spearman_native"], float)
+    n_used = int(np.isfinite(rho).sum())
+    nat, s64 = _signed_and_abs(rho), _signed_and_abs(np.asarray(sanity["spearman_64"], float))
+    out = {"n": int(len(rho)), "n_used": n_used, "n_undefined": int(len(rho) - n_used),
+           "n_constant_trained": int(np.asarray(trained_constant).sum()),
+           "n_constant_random": int(np.asarray(sanity["random_constant"]).sum()),
+           "n_nonfinite_random": int((np.asarray(sanity["random_n_nonfinite"]) > 0).sum()),
+           "spearman_native": nat["signed"], "abs_spearman_native": nat["abs"],
+           "spearman_64": s64["signed"], "abs_spearman_64": s64["abs"],
+           "H6b_threshold_abs": H6B_MAX_ABS_RHO, "H6b_min_pairs": H6B_MIN_PAIRS}
+    out["H6b_status"] = h6b_status(nat["abs"]["ci95"][1], n_used)
+    return out
 
 
 def summarize(run_id, spec, T, maps, dele, sanity, man) -> dict:
@@ -495,12 +536,10 @@ def summarize(run_id, spec, T, maps, dele, sanity, man) -> dict:
            "n_nonfinite_maps": int((maps["n_nonfinite"] > 0).sum()),
            "accuracy_intact_sample": float(maps["correct0"].mean()), "deletion": deletion,
            "H6a_supported": bool(d25["ci95"][0] is not None and d25["ci95"][0] > 0),
-           "sanity": {"spearman_native": bootstrap_mean(sanity["spearman_native"]),
-                      "spearman_64": bootstrap_mean(sanity["spearman_64"]),
-                      "n_undefined": int(np.isnan(sanity["spearman_native"]).sum()), "n": int(len(sanity["spearman_native"]))},
+           "sanity": sanity_summary(sanity, maps["constant"][np.asarray(man["ident"]["sanity_positions"], dtype=np.int64)]),
            "stage_seconds": {k: v["seconds"] for k, v in man["stages"].items()}}
-    hi = out["sanity"]["spearman_native"]["ci95"][1]
-    out["H6b_supported"] = bool(hi is not None and hi < H6B_MAX_RHO)
+    out["H6b_status"] = out["sanity"]["H6b_status"]
+    out["H6b_supported"] = out["H6b_status"] == "supported"
     if "entropy" in maps:
         ent = maps["entropy"]                                     # images x layers x heads
         layer_mean = ent.mean(2)                                  # mean over heads
@@ -551,18 +590,26 @@ E6_CONFIG = {
     "sample": {"size": 900, "per_class": SAMPLE_PER_CLASS, "rule": "rng(0).choice without replacement, class by class 0..8, sorted within class",
                "same_images_for_all_variants": True},
     "sanity": {"n": SANITY_N, "subset": "first 100 positions of default_rng([0, 1]).permutation(900), sorted",
-               "randomisation": "same architecture rebuilt with timm default initialisation, torch.manual_seed(0), new object; BatchNorm statistics reset",
+               "randomisation": "same architecture rebuilt with timm default initialisation (pretrained=False: no pretrained weights), torch.manual_seed(0), new object; all parameters re-initialised; BatchNorm statistics reset",
                "target": "same image and same target class as the trained model (Grad-CAM); rollout is class-agnostic",
-               "metric": "Spearman (average ranks) on the native grid (primary) and on 64x64; NaN if a map is constant, excluded and counted"},
+               "metric": "Spearman (average ranks) on the native grid (primary) and on 64x64; NaN if a map is constant or non-finite, excluded and counted",
+               "reported": "signed Spearman: mean, median, 95 % CI; mean |Spearman| (per-image absolute values) with 95 % CI and median; "
+                           "counts of constant trained maps, constant randomised maps, non-finite randomised maps, undefined correlations and usable pairs"},
     "plate": {"n": 18, "rule": "per class, in sample order: (1) first M* error, else first flagged correct (tau of M*), else first image; "
                                "(2) first correct and accepted image, else next unchosen image; same 18 images for all variants",
-              "source": "archived E2 test logits of M* and frozen T, tau of M* (E3)"},
+              "source": "archived E2 test logits of M* and frozen T, tau of M* (E3)",
+              "selection_basis": "M* correctness and acceptance only; the maps are never used to choose images"},
     "aggregation": {"unit": "image (50 patients, ids unavailable: not independent)", "bootstrap": {"n": N_BOOT, "seed": BOOT_SEED, "ci": "95 % percentile"},
-                    "random_control": "mean over the 5 draws per image, then paired with the guided value of the same image"},
+                    "random_control": "mean over the 5 draws per image, then paired with the guided value of the same image",
+                    "H6c_resampling": "images are resampled with their whole 12-layer entropy profile (one per-image Spearman per image)",
+                    "interpretation": "CIs describe patch-level sampling variability only; they do not measure patient-level uncertainty"},
     "reading_rules": {
-        "H6a": "supported for a variant if the 95 % CI lower bound of the paired (guided - random) drop at 25 % is > 0",
-        "H6b": f"supported if the 95 % CI upper bound of the mean native-grid Spearman (trained vs randomised) is < {H6B_MAX_RHO}",
-        "H6c": "supported if the 95 % CI upper bound of the mean per-image Spearman(layer index, head-mean entropy) is < 0",
+        "H6a": "per variant (4 variants): supported if the 95 % CI lower bound of the paired (guided - random) drop at 25 % is > 0",
+        "H6b": f"per variant (4 variants): supported if at least {H6B_MIN_PAIRS} of the {SANITY_N} correlations are usable and the 95 % CI "
+               f"upper bound of the mean |Spearman| (native grid, trained vs randomised) is strictly < {H6B_MAX_ABS_RHO}; "
+               "'insufficient_pairs' (not demonstrated) if fewer usable correlations; the signed Spearman is reported as well",
+        "H6b_threshold_note": f"{H6B_MAX_ABS_RHO} is an operational threshold fixed a priori for this project, not a universal norm",
+        "H6c": "per DeiT variant (DEIT, M_FL, M_FL-AT; not R18): supported if the 95 % CI upper bound of the mean per-image Spearman(layer index, head-mean entropy) is < 0",
         "exploratory": "M_FL vs M_FL-AT and DEIT vs M_FL: paired difference of the 25 % effect and per-image map Spearman; CIs only, no verdict"},
     "reporting_rules": {"M_FL-AT": "no calibration metric (ECE, NLL, Brier, AURC, coverage) is computed from E6 outputs; its intact-sample accuracy is an E6 reference on a balanced 900-image sample, not an E3/E4 metric"},
 }

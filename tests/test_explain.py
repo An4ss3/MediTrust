@@ -213,6 +213,30 @@ def test_randomized_copy_leaves_trained_model_unchanged():
     assert not rnd.training
 
 
+def test_randomized_copy_has_no_pretrained_weights(monkeypatch):
+    calls = []
+    real = ex.build_model
+    monkeypatch.setattr(ex, "build_model", lambda name, pretrained=True: calls.append((name, pretrained)) or real(name, pretrained=pretrained))
+    ex.randomized_copy("R18")
+    assert calls == [("R18", False)]
+
+
+def test_random_deletion_positions_identical_across_models(monkeypatch):
+    seen = {}
+    real = ex.delete_pixels
+    for seed in (0, 1):
+        seen[seed] = []
+        monkeypatch.setattr(ex, "delete_pixels", lambda x, pos, s=seed: seen[s].append(np.array(pos)) or real(x, pos))
+        x = ex.to_float(_images(2))
+        maps64 = np.random.default_rng(seed + 10).random((2, 64, 64))  # different relevance maps per model
+        ex.deletion_scores(Tiny(seed).eval(), x, maps64, np.array([0, 1]), np.array([0, 1]), np.array([5, 9]), 1.0)
+    per_image = 3 * (1 + ex.N_RANDOM)
+    for i in range(2):
+        a, b = seen[0][i * per_image:(i + 1) * per_image], seen[1][i * per_image:(i + 1) * per_image]
+        assert all(np.array_equal(u, v) for u, v in zip(a[3:], b[3:]))   # random orders: same positions
+        assert not np.array_equal(a[1], b[1])                            # guided orders follow each model's map
+
+
 def test_spearman_and_bootstrap():
     a = np.arange(10.0)
     assert ex.spearman(a, a) == pytest.approx(1.0) and ex.spearman(a, -a) == pytest.approx(-1.0)
@@ -222,6 +246,39 @@ def test_spearman_and_bootstrap():
     assert b1 == b2 and b1["n"] == 3 and b1["mean"] == pytest.approx(2.0)
     assert b1["ci95"][0] <= 2.0 <= b1["ci95"][1]
     assert ex.bootstrap_mean([np.nan])["mean"] is None
+
+
+def _sanity(rho, trained_const=None, random_const=None):
+    n = len(rho)
+    return ({"spearman_native": np.asarray(rho, float), "spearman_64": np.asarray(rho, float),
+             "random_constant": np.zeros(n, bool) if random_const is None else random_const,
+             "random_n_nonfinite": np.zeros(n, int)},
+            np.zeros(n, bool) if trained_const is None else trained_const)
+
+
+def test_h6b_rule_uses_absolute_spearman_and_minimum_pairs():
+    assert ex.h6b_status(0.49, 100) == "supported" and ex.h6b_status(0.5, 100) == "not_supported"  # strict
+    assert ex.h6b_status(0.1, 79) == "insufficient_pairs" and ex.h6b_status(None, 100) == "insufficient_pairs"
+    rng = np.random.default_rng(0)
+    # strong negative correlations: the signed CI is far below 0.5, but H6b must not be supported
+    s = ex.sanity_summary(*_sanity(-0.9 + 0.02 * rng.standard_normal(100)))
+    assert s["spearman_native"]["ci95"][1] < 0.5 and s["abs_spearman_native"]["mean"] > 0.85
+    assert s["H6b_status"] == "not_supported"
+    # positive and negative correlations cancel in the signed mean, not in the mean |rho|
+    s = ex.sanity_summary(*_sanity(np.r_[np.full(50, 0.8), np.full(50, -0.8)]))
+    assert abs(s["spearman_native"]["mean"]) < 1e-12 and s["spearman_native"]["median"] == pytest.approx(0.0)
+    assert s["abs_spearman_native"]["mean"] == pytest.approx(0.8) and s["H6b_status"] == "not_supported"
+    # weak correlations on 100 usable pairs: supported
+    s = ex.sanity_summary(*_sanity(0.1 * rng.standard_normal(100)))
+    assert s["H6b_status"] == "supported" and s["n_used"] == 100 and s["n_undefined"] == 0
+    # weak but too few usable pairs (constant maps): not demonstrated, counts reported
+    rho = 0.1 * rng.standard_normal(100)
+    rho[:21] = np.nan
+    tc, rc = np.zeros(100, bool), np.zeros(100, bool)
+    tc[:5], rc[5:21] = True, True
+    s = ex.sanity_summary(*_sanity(rho, tc, rc))
+    assert (s["n_used"], s["n_undefined"], s["n_constant_trained"], s["n_constant_random"]) == (79, 21, 5, 16)
+    assert s["H6b_status"] == "insufficient_pairs" and s["abs_spearman_native"]["n"] == 79
 
 
 # --------------------------------------------------------------------------- #
@@ -299,6 +356,8 @@ def test_run_variant_locked_end_to_end_and_repeat(tiny_env):
     assert res["n_images"] == 18 and set(res["deletion"]) == {"10", "25", "50"}
     assert res["deletion"]["25"]["k_pixels"] == 1024 and res["sanity"]["n"] == 3
     assert isinstance(res["H6a_supported"], bool) and isinstance(res["H6b_supported"], bool)
+    assert res["H6b_status"] == "insufficient_pairs" and not res["H6b_supported"]   # 3 pairs < 80
+    assert {"n_used", "n_constant_trained", "n_constant_random", "abs_spearman_native"} <= set(res["sanity"])
     rows = _log_rows(kw["log_path"])
     assert [r["run_id"] for r in rows] == ["E6-TINY"] and rows[0]["checkpoint_sha256"] == kw["checkpoint_sha256"]
     man = json.load(open(tmp / "out" / "E6-TINY" / "manifest.json", encoding="utf-8"))
@@ -311,6 +370,18 @@ def test_run_variant_locked_end_to_end_and_repeat(tiny_env):
     (tmp / "out" / "E6-TINY" / "result.json").unlink()
     with pytest.raises(PermissionError):
         ex.run_variant("E6-TINY", **kw)
+
+
+def test_run_variant_sanity_uses_same_gradcam_target(tiny_env, monkeypatch):
+    kw, tmp = tiny_env
+    calls = []
+    real = ex.gradcam
+    monkeypatch.setattr(ex, "gradcam", lambda model, x, target=None: calls.append(None if target is None else np.asarray(target)) or real(model, x, target))
+    ex.run_variant("E6-TINY", **{**kw, "locked": False})
+    with np.load(tmp / "out" / "E6-TINY" / "maps.npz") as z:
+        trained_target = z["target"]
+    assert calls[0] is None                                              # trained model: predicted class
+    assert np.array_equal(calls[-1], trained_target[kw["sanity_pos"]])   # randomised model: same class
 
 
 def test_run_variant_refuses_unfrozen_and_wrong_checkpoint(tiny_env):
@@ -399,6 +470,7 @@ def test_run_variant_real_architectures_small(tmp_path, name, method):
         with np.load(tmp_path / f"E6-{name}" / "maps.npz") as z:
             assert z["maps_native"].shape == (3, 14, 14) and z["cls_rows_plate"].shape == (1, 12, 3, 197)
     else:
+        assert "H6c_supported" not in res and "attention" not in res   # H6c applies to DeiT variants only
         with np.load(tmp_path / f"E6-{name}" / "maps.npz") as z:
             assert z["maps_native"].shape == (3, 7, 7)
 

@@ -158,10 +158,11 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 Étapes E6 (plan approuvé le 10/12/2026 : M_FL-AT inclus, FP32, CPU Colab prioritaire, GPU sur approbation séparée, protocole N0 intégral ; variantes `E1-R18-s0`, `E1-DEIT-s0`, `E2-DIR05-s0` = M*, `E4-FLAT-DIR05-s0`) :
 - [x] `src/explain.py` : Grad-CAM (`layer4`, logit de la classe prédite, ReLU, 7×7 → 64×64), attention explicite softmax(QKᵀ/√d_h) avec parité timm < 1e-5, lignes CLS→patchs (12 couches × 3 têtes), entropie (ligne CLS restreinte aux 196 patchs, renormalisée, nats et normalisée par log 196), rollout (moyenne des têtes, 0,5·A + 0,5·I, renormalisation, R = A₁₂…A₁, 14×14 → 64×64), suppression (900 images, 410/1 024/2 048 positions, couleur moyenne, 5 ordres aléatoires partagés et emboîtés, cible fixe), sanity check (réinitialisation complète sur une copie, Spearman sur 100 images), règles d'échantillonnage et de planche, `run_variant` verrouillé et reprenable (étapes atomiques, manifeste haché), `E6_CONFIG` haché
-- [x] `tests/test_explain.py` (22 tests CPU) ; suite complète : 101 réussis, 1 ignoré (GPU)
+- [x] `tests/test_explain.py` (26 tests CPU) ; suite complète : 105 réussis, 1 ignoré (GPU)
+- [x] Critères E6 approuvés le 10/12/2026 avant le pilote ; H6b clarifiée (moyenne des |Spearman|, borne haute de l'IC < 0,5, au moins 80 paires exploitables ; Spearman signé rapporté)
 - [x] Notebook `05b_explain.ipynb` (nommé hors de la série 06, réservée à `06_edge.ipynb`) : `PILOT` par défaut (benchmark sur 18 images de validation), `E6_REPORT` (gel sans accès au test), `E6_TEST` verrouillé (`CONFIRM_E6_TEST`) ; exécution à blanc des 3 modes avec données et checkpoints synthétiques (verrous, interruption et reprise, refus vérifiés)
-- [ ] `PILOT` sur Colab CPU (après approbation) : durées par étape, mémoire, projection du temps CPU
-- [ ] Approbation des choix E6 ouverts (voir `PROJECT_STATUS.md`), puis `E6_REPORT` et publication du gel E6
+- [ ] `PILOT` sur Colab CPU (autorisé le 10/12/2026) : durées par étape, mémoire, projection du temps CPU
+- [ ] Revue du pilote, puis `E6_REPORT` (après approbation) et publication du gel E6
 - [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
 **Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 
