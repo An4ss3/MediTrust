@@ -3,10 +3,10 @@
 **Dernière mise à jour :** 09/12/2026, session 18 (Kiro)
 
 ## Phase actuelle
-**PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : E3 TERMINÉE, E6 EN PLANIFICATION** (E1 02/12, E2 04/12, E4 08/12, E3 09/12/2026)
+**PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : E3 TERMINÉE, E6 IMPLÉMENTÉE SUR CPU** (E1 02/12, E2 04/12, E4 08/12, E3 09/12/2026)
 
 ## Statut
-**E3 CLOSE. PLAN E6 EN ATTENTE D'APPROBATION.** Aucune implémentation ni exécution E6.
+**E3 CLOSE. E6 IMPLÉMENTÉE ET TESTÉE SUR CPU (10/12/2026), AUCUNE EXÉCUTION COLAB.** Le pilote de validation (`PILOT`) attend l'approbation. Aucun accès au test E6, aucun gel E6.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -27,6 +27,10 @@
 `requirements.txt` : bornes inférieures (numpy, matplotlib, pytest, torch, timm, scikit-learn, onnx, onnxruntime). Les versions exactes de chaque run sont enregistrées dans son JSON (`env`).
 
 ## Travail réalisé (avec preuve)
+- **10/12/2026 : E6 implémentée sur CPU (non exécutée sur Colab).** Plan approuvé : M_FL-AT inclus ; FP32 ; CPU Colab prioritaire (GPU sur approbation séparée) ; protocole N0 intégral ; ordre E1 → E2 → E4 → E3 → E6 → E5. Variantes : `E1-R18-s0` (Grad-CAM), `E1-DEIT-s0`, `E2-DIR05-s0` (= M*), `E4-FLAT-DIR05-s0` (attention brute, entropie, rollout). T = valeurs exactes des entrées E3 (non arrondies, non réajustées) ; checkpoints vérifiés contre les gels sources et contre le hash enregistré par l'entrée E3.
+  - Code : `src/explain.py` (Grad-CAM, attention explicite et parité, rollout, entropie, suppression, sanity check, règles de sélection, `run_variant` verrouillé et reprenable, `E6_CONFIG` et son hash) ; `tests/test_explain.py` (22 tests : formes et valeurs des cartes, cartes constantes et non finies, rollout calculé à la main sur 3 couches et ordre des produits, parité < 1e-5 et logits égaux à l'attention fusionnée, entropie uniforme = log 196 et one-hot = 0, nombre exact de pixels supprimés et couleur de remplissage, ordres aléatoires reproductibles et emboîtés, départage des égalités, cible fixe après suppression, randomisation sur une copie avec poids et état RNG d'origine inchangés et statistiques BatchNorm remises à 0/1, Spearman indéfini, échantillon 100 par classe, règle de planche, verrous : run non gelé, checkpoint différent, hash déclaré différent, run journalisé sans résultat ; reprise après interruption sans recalcul, configuration changée refusée, étape altérée refusée, résultat sauvegardé mais non journalisé journalisé une seule fois). Suite complète : 101 réussis, 1 ignoré (GPU).
+  - Notebook `notebooks/05b_explain.ipynb` (nom choisi pour ne pas entrer en conflit avec `06_edge.ipynb`) : `PILOT` (défaut, validation seulement), `E6_REPORT` (gel, sans test), `E6_TEST` (verrouillé). Purge des modules `src`, commit, versions, SHA-256 complets des fichiers `src`, refus d'un runtime GPU sauf `ALLOW_GPU_RUNTIME`. Le chargeur ne lit que la partition demandée du fichier `.npz` (MD5 vérifié) : le test n'est jamais chargé en `PILOT` ni en `E6_REPORT`.
+  - Exécution à blanc (CPU, données, checkpoints, gels et journaux synthétiques) : `PILOT` sans lecture du test ; `E6_REPORT` ajoute 5 entrées après les entrées publiées inchangées, puis réexécution idempotente ; `E6_TEST` refusé sans confirmation, sans gel publié et avec un checkpoint modifié, sans lecture du test ; interruption simulée pendant la suppression de la 3ᵉ variante, puis reprise : 2 variantes réutilisées sans recalcul, étape `maps` inchangée (hash), une ligne de journal par variante ; nouvelle exécution refusée une fois E6 complète ; run journalisé sans résultat refusé. 9 figures produites par mode.
 - Sessions 1–2 : spécifications v0.1 et v0.2.
 - Session 3 : Phase 1 implémentée (commits `627e424`, `85700f3`).
 - **22/11/2026 : Phase 1 validée sur Colab par Anasse et approuvée** (14 tests réussis, effectifs officiels, hash `IID` et `DIR05` identiques aux fichiers versionnés).
@@ -163,17 +167,24 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Approbation du plan E6.
+Approbation du pilote E6 (`PILOT`, Colab CPU, validation seulement) et des choix E6 ouverts.
 
 ## Prochaine tâche
-1. Après approbation : `src/explain.py`, tests CPU, notebook 06 (`E6_REPORT` sans accès au test, puis `E6_TEST` verrouillé).
+1. Après approbation : `PILOT` sur Colab CPU ; revue du benchmark ; `E6_REPORT` et publication du gel E6 ; puis, après approbation, `E6_TEST`, vérification et clôture d'E6 et de la Phase 5.
 2. Ensuite : Phase 6 (E5, CPU uniquement), Phase 7 (application et tableau de bord), Phase 9 (rapport).
 
 ## Décisions en attente
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
 - **D14** : jour exact du rendu en décembre 2026.
-- **E6, inclusion de M_FL-AT** : le protocole prévoit M_FL-AT dans E6, ce qui demande d'exécuter ce modèle sur les 900 images de test d'E6 (accès distinct, gelé et journalisé). Ce n'est pas la répétition de son test propre E3/E4, mais cela produirait ses prédictions sur ces 900 images. À trancher avant le gel E6.
-- **E6, précision et environnement** : proposition FP32 pour les cartes et la suppression ; GPU T4 ou CPU (coût estimé < 0,1 h GPU). À approuver.
+- **E6, choix d'implémentation à approuver avant `E6_REPORT`** (codés dans `E6_CONFIG`, non gelés) :
+  1. Seuil de lecture de H6b : H6b soutenue si la borne haute de l'IC 95 % de la corrélation de Spearman moyenne (carte entraînée contre carte randomisée, grille native) est < 0,5. Le protocole ne fixe pas de valeur.
+  2. Méthode de suppression et de sanity check pour DeiT : le rollout. L'attention brute (36 cartes par image) est analysée, mais pas utilisée pour la suppression.
+  3. Unité de suppression : la position de pixel 64×64 (3 canaux ensemble) ; k = round(f × 4 096) = 410, 1 024, 2 048. Départage des égalités par une permutation fixe par image (graine [0, 2, indice]) ; ordres aléatoires (graine [0, 3, indice, tirage]) partagés par les 4 modèles ; contrôle aléatoire = moyenne des 5 tirages par image, appariée à la valeur guidée de la même image.
+  4. Règle de la planche (18 images, 2 par classe, ordre de l'échantillon) : (1) première erreur de M*, sinon première image correcte signalée (τ de M*), sinon première image ; (2) première image correcte et acceptée, sinon la suivante. Elle lit les logits test archivés de M* (`E2_test_logits.npz`) avec T et τ gelés, pendant `E6_TEST` seulement.
+  5. Définition de l'entropie : ligne de la requête CLS restreinte aux 196 patchs et renormalisée, en nats, aussi normalisée par log 196 ; l'entropie de la ligne complète (197 jetons) et la masse CLS→CLS sont rapportées à part. H6c soutenue si la borne haute de l'IC de la corrélation de Spearman par image (indice de couche, entropie moyenne sur les têtes) est < 0.
+  6. Score de Grad-CAM : le logit de la classe cible. Diviser par T ne change que l'échelle, donc la carte ne dépend pas de T ; T sert au score de suppression (probabilité calibrée).
+  7. Randomisation du sanity check : même architecture reconstruite avec l'initialisation par défaut de timm (`torch.manual_seed(0)`, nouvel objet ; tous les paramètres, statistiques BatchNorm remises à 0/1) ; Spearman à rangs moyens, sur la grille native (principal) et en 64×64 ; une carte constante donne une corrélation indéfinie, exclue et comptée.
+  8. Agrégation : bootstrap au niveau image (1 000, graine 0, IC percentile 95 %) ; H6a soutenue pour une variante si la borne basse de l'IC de l'écart apparié (guidé − aléatoire) de baisse à 25 % est > 0 ; comparaisons DEIT − M_FL et M_FL − M_FL-AT exploratoires (IC seulement).
 - **D9 / T13** : go/no-go après la Phase 7 (inchangé).
 
 ## Blocages connus
@@ -181,7 +192,7 @@ Approbation du plan E6.
 - Disponibilité du GPU Colab gratuit (quota déjà atteint une fois) : la reprise sur checkpoint limite la perte à une époque en cours.
 
 ## Budget de calcul
-**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Mis à jour le 09/12/2026 (**estimation** : Colab ne fournit pas de journal de consommation, et seuls FULL_E4 et E1/E2 ont des durées mesurées). Consommé ≈ 5,74 h jusqu'à FULL_E4 ; `E4_REPORT` exécuté deux fois (05/12 et réexécution idempotente du 06/12), ≈ 2 × 0,60 h ; `E4_TEST` : exécution interrompue du 06/12 (durée inconnue, au plus ≈ 0,4 h) puis reprise du 08/12 (≈ 0,8 h, d'après les horodatages du journal) ; `E3_REPORT` ≈ 0,05 h ; `E3_TEST` sur CPU. **Total consommé ≈ 7,8 à 8,2 h** pour 8,28 h approuvées. Reste : E6 < 2 U (≈ 0,1 h GPU ou exécution CPU) ; E5 sur CPU uniquement. Le total final devrait rester proche de N0, avec un dépassement possible de l'ordre de 0,1 h dû à la double exécution d'`E4_REPORT` et à l'interruption d'`E4_TEST`. Aucune réduction de protocole n'est proposée.
+**Niveau N0 approuvé le 22/11/2026.** ≈ 191,6 U (protocole §9). Avec M = DEIT : projection totale 8,28 h (marge 30 % incluse), contingence PGD renforcé +2,4 h. Consommé : pilote et recherche du lr (12 U, ≈ 0,4 h) ; E1 (60 U, ≈ 1,844 h d'entraînement mesuré, contre 1,91 h projetées avec validation) ; test E1 (inférence, quelques minutes). Mis à jour le 09/12/2026 (**estimation** : Colab ne fournit pas de journal de consommation, et seuls FULL_E4 et E1/E2 ont des durées mesurées). Consommé ≈ 5,74 h jusqu'à FULL_E4 ; `E4_REPORT` exécuté deux fois (05/12 et réexécution idempotente du 06/12), ≈ 2 × 0,60 h ; `E4_TEST` : exécution interrompue du 06/12 (durée inconnue, au plus ≈ 0,4 h) puis reprise du 08/12 (≈ 0,8 h, d'après les horodatages du journal) ; `E3_REPORT` ≈ 0,05 h ; `E3_TEST` sur CPU. **Total consommé ≈ 7,8 à 8,2 h** pour 8,28 h approuvées. Reste : E6 sur Colab CPU (0 h GPU prévue ; durée CPU à mesurer par le pilote de validation, aucune estimation GPU présentée comme une mesure) ; E5 sur CPU uniquement. Le total final devrait rester proche de N0, avec un dépassement possible de l'ordre de 0,1 h dû à la double exécution d'`E4_REPORT` et à l'interruption d'`E4_TEST`. Aucune réduction de protocole n'est proposée.
 
 ## Dernière expérience validée
 **E3 complète** (09/12/2026) : T et τ gelés sur la validation, gel publié (`3554be2`), métriques test calculées une fois à partir des logits archivés. E1, E2 et E4 sont également closes. Preuves versionnées dans `results/` (gel, journal, résumés de validation et de test).
@@ -195,6 +206,7 @@ Approbation du plan E6.
 - **D4** : M_FL = `E2-DIR05-s0` (référence fixée par le protocole, sans sélection).
 - **D6, seuils approuvés le 04/12/2026** (2 et 5 points, validation uniquement) ; règle d'effondrement appliquée (`last.pt`) ; **M* = `E2-DIR05-s0`**, gelé le 05/12/2026 avant tout accès test E4. PGD renforcé non exécuté (aucune alerte).
 - **E3, 08/12/2026** : T par variante et τ(M*) = 0,9968 gelés ; CENT = `E1-DEIT-s0` compté une fois ; M_FL-AT calibré sur validation seulement, métriques test calibrées indisponibles (logits non sauvegardés).
+- **10/12/2026** : clôture d'E3 au commit `78f041b` ; Phase 5 ouverte jusqu'à la clôture d'E6 ; ordre E1 → E2 → E4 → E3 → E6 → E5 (E5 obligatoire, thème T12) ; **E6 : inclusion de M_FL-AT, FP32, CPU Colab prioritaire sous réserve du benchmark de validation, tout recours au GPU soumis à approbation séparée, protocole N0 intégral**. E6 n'est pas utilisée pour reconstruire les métriques E3 manquantes de M_FL-AT ni pour répéter son évaluation propre E4 : aucune métrique de calibration n'est tirée d'E6, et son accuracy sur les 900 images est une référence propre à E6.
 - Dépôt public `An4ss3/MediTrust`.
 - Dataset : PathMNIST+ 64×64, splits officiels, test réservé à l'évaluation finale.
 - Six thèmes obligatoires : T1, T4, T9, T10, T11, T12. T13 optionnel.
@@ -237,6 +249,8 @@ Aucune.
 - 06–07/12/2026, `E4_TEST` : le quota Colab a interrompu l'exécution après l'évaluation propre de M_FL-AT. Journal Drive (`test_log (1).csv`, vérifié par Kiro) : 18 lignes, les 17 lignes E1/E2 inchangées, plus `E4-FLAT-DIR05-s0` (06/12/2026 22:31:08, commit `4180f96`, après la publication du gel E4 à 22:23:48 UTC ; SHA-256 = gel ; accuracy 0,887604, macro-F1 0,846858, AUROC 0,990482). Aucune ligne `E4-ATK-*`, pas de `E4_test_summary.json`. Les autres métriques propres de M_FL-AT (NLL, ECE, matrice de confusion) n'ont pas été sauvegardées ; elles ne sont pas recalculées, car une interruption d'infrastructure n'est pas un défaut de code (protocole §7.1, règle 6). Correction (`notebooks/04_robustness.ipynb`) : `E4_TEST` reprenable. Les identifiants déjà journalisés sont conservés sans nouvel accès ; chaque évaluation est sauvegardée aussitôt dans `E4_test_<id>.json` ; une attaque journalisée sans fichier sauvegardé bloque l'exécution ; le verrou anti-répétition reste actif. Méthodologie inchangée.
 
 ## Risques techniques suivis
+- **E6, limites d'interprétation à reporter dans le rapport** : l'attention n'est pas une explication causale et le rollout n'est pas spécifique à la classe ; Grad-CAM a une résolution de 7×7 ; la suppression crée des images hors distribution (couleur moyenne), ce qui affecte aussi le contrôle aléatoire ; aucune explication n'est validée par un pathologiste ; les résultats portent sur des patchs, pas sur des diagnostics de patients ; IC au niveau image (patchs non indépendants, identifiants patients indisponibles) ; un seul seed par variante. CR8 est satisfait par la rigueur, quel que soit le sens des résultats.
+- **Tableau QR0, cellules indisponibles** : métriques test calibrées de M_FL-AT (logits test propres non sauvegardés, non reconstruits par E6) ; cellules INT8 de M* jusqu'à E5. Nuance H3b : gains relatifs plus faibles sur le test, avec une mauvaise calibration résiduelle bien plus forte. Rien n'est réexécuté pour ces points.
 - L'export ONNX utilise l'exportateur TorchScript (`dynamo=False`), déclaré obsolète par PyTorch 2.15 mais fonctionnel. À revérifier en Phase 6 ; repli : exportateur `torch.export`.
 - Données d'entraînement placées sur le GPU (uint8, ≈ 1,1 Go) pour éviter le goulot CPU de Colab ; la mémoire GPU maximale sera mesurée par le pilote.
 

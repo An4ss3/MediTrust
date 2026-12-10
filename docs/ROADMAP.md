@@ -144,7 +144,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 5 — Calibration, explicabilité et attention (E3, E6)
 
-**Statut : E3 TERMINÉE le 09/12/2026 ; E6 en planification. La Phase 5 reste ouverte tant qu'E6 n'est pas faite.**
+**Statut : E3 TERMINÉE le 09/12/2026 ; E6 implémentée sur CPU le 10/12/2026 (aucune exécution Colab). La Phase 5 reste ouverte tant qu'E6 n'est pas close.**
 **Objectif :** rendre la confiance exploitable et évaluer les explications.
 **Dépendances :** Phase 4 terminée ; M* = `E2-DIR05-s0` (gelé) ; logits test gelés `E1_test_logits.npz` (SHA-256 `07e5313f…`) et `E2_test_logits.npz` (Drive).
 
@@ -156,10 +156,14 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] `E3_TEST` (Colab CPU, 09/12/2026 00:12:17, commit `3554be2`, après la publication du gel à 23:38:46 UTC) : 4 variantes calculées une fois chacune à partir des seuls logits test archivés, sans modèle exécuté ; M_FL-AT indisponible (logits test propres non sauvegardés). M* : ECE 0,02116 → 0,02059, NLL 0,1429 → 0,1410, couverture à τ 79,35 % (validation 90,13 %), accuracy des acceptées 99,19 %, 82,4 % des erreurs signalées
 - [x] Preuves versionnées : `results/test_log.csv` (26 lignes uniques), `results/E3_test_summary.json` (fichiers par variante sur Drive)
 
-Étapes E6 proposées (à approuver ; voir `PROJECT_STATUS.md`) :
-- [ ] `src/explain.py` : Grad-CAM (`layer4`, classe prédite, ReLU, upsampling 64×64), attention brute CLS→patchs par tête et par couche, rollout (moyenne des têtes, 0,5·A + 0,5·I, renormalisation, produit des couches, grille 14×14 → 64×64), entropie d'attention, test de suppression (10/25/50 %, couleur moyenne, 5 tirages aléatoires), sanity check par randomisation des poids (Spearman) ; tests CPU
-- [ ] Notebook 06 : `E6_REPORT` (gel des paramètres E6, de l'échantillon de 900 images de test et des graines, sans accès au test) puis `E6_TEST` verrouillé (une exécution par variante, journalisée)
-**Livrables :** fonctions de calibration dans `src/evaluate.py`, `src/explain.py`, `notebooks/05_calibration_xai.ipynb`, `results/E3/`, `results/E6/`, `calibration.json`.
+Étapes E6 (plan approuvé le 10/12/2026 : M_FL-AT inclus, FP32, CPU Colab prioritaire, GPU sur approbation séparée, protocole N0 intégral ; variantes `E1-R18-s0`, `E1-DEIT-s0`, `E2-DIR05-s0` = M*, `E4-FLAT-DIR05-s0`) :
+- [x] `src/explain.py` : Grad-CAM (`layer4`, logit de la classe prédite, ReLU, 7×7 → 64×64), attention explicite softmax(QKᵀ/√d_h) avec parité timm < 1e-5, lignes CLS→patchs (12 couches × 3 têtes), entropie (ligne CLS restreinte aux 196 patchs, renormalisée, nats et normalisée par log 196), rollout (moyenne des têtes, 0,5·A + 0,5·I, renormalisation, R = A₁₂…A₁, 14×14 → 64×64), suppression (900 images, 410/1 024/2 048 positions, couleur moyenne, 5 ordres aléatoires partagés et emboîtés, cible fixe), sanity check (réinitialisation complète sur une copie, Spearman sur 100 images), règles d'échantillonnage et de planche, `run_variant` verrouillé et reprenable (étapes atomiques, manifeste haché), `E6_CONFIG` haché
+- [x] `tests/test_explain.py` (22 tests CPU) ; suite complète : 101 réussis, 1 ignoré (GPU)
+- [x] Notebook `05b_explain.ipynb` (nommé hors de la série 06, réservée à `06_edge.ipynb`) : `PILOT` par défaut (benchmark sur 18 images de validation), `E6_REPORT` (gel sans accès au test), `E6_TEST` verrouillé (`CONFIRM_E6_TEST`) ; exécution à blanc des 3 modes avec données et checkpoints synthétiques (verrous, interruption et reprise, refus vérifiés)
+- [ ] `PILOT` sur Colab CPU (après approbation) : durées par étape, mémoire, projection du temps CPU
+- [ ] Approbation des choix E6 ouverts (voir `PROJECT_STATUS.md`), puis `E6_REPORT` et publication du gel E6
+- [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
+**Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 
 - [x] Temperature scaling (grille de T, protocole E3), ECE, NLL, Brier, reliability diagrams, risk-coverage et AURC pour toutes les variantes, sur la validation
 - [x] Seuil τ (D7) sur la validation de M*
