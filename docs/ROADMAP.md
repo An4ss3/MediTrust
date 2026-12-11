@@ -161,8 +161,8 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] `tests/test_explain.py` (26 tests CPU) ; suite complète : 105 réussis, 1 ignoré (GPU)
 - [x] Critères E6 approuvés le 10/12/2026 avant le pilote ; H6b clarifiée (moyenne des |Spearman|, borne haute de l'IC < 0,5, au moins 80 paires exploitables ; Spearman signé rapporté)
 - [x] Notebook `05b_explain.ipynb` (nommé hors de la série 06, réservée à `06_edge.ipynb`) : `PILOT` par défaut (benchmark sur 18 images de validation), `E6_REPORT` (gel sans accès au test), `E6_TEST` verrouillé (`CONFIRM_E6_TEST`) ; exécution à blanc des 3 modes avec données et checkpoints synthétiques (verrous, interruption et reprise, refus vérifiés)
-- [ ] `PILOT` sur Colab CPU (autorisé le 10/12/2026) : durées par étape, mémoire, projection du temps CPU
-- [ ] Revue du pilote, puis `E6_REPORT` (après approbation) et publication du gel E6
+- [x] `PILOT` sur Colab CPU (11/12/2026, commit `6bcf2bb`, validation seulement) : 10 artefacts vérifiés et archivés (`results/E6_pilot_benchmark.json`, `results/figures/E6_pilot_val_*.png`) ; parité 0,0 ; projection `E6_TEST` 1,544 h CPU (estimation) ; mémoire mesurée en local pour 900 images (pic 2,8 Gio) ; gel et journal inchangés
+- [ ] `E6_REPORT` (autorisé le 11/12/2026, après confirmation du point R18/H6b) et publication du gel E6 (35 entrées)
 - [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
 **Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 
@@ -172,7 +172,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Gel de T et τ, puis évaluation test d'E3
 - [ ] Gel des paramètres E6 (protocole, §7.2), puis évaluation test d'E6
 - [ ] Test de suppression et sanity check de randomisation
-- [ ] Planches qualitatives et rédaction des limites interprétatives
+- [ ] Planches qualitatives et rédaction des limites interprétatives (consolidation finale : résolution des planches et lisibilité du graphique du sanity check, sans modifier les données)
 
 **Validation :** tableaux E3 (validation et test, avant et après) ; tableau E6 chiffré ; T, τ et paramètres E6 gelés avant leurs évaluations test.
 
