@@ -162,7 +162,8 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Critères E6 approuvés le 10/12/2026 avant le pilote ; H6b clarifiée (moyenne des |Spearman|, borne haute de l'IC < 0,5, au moins 80 paires exploitables ; Spearman signé rapporté)
 - [x] Notebook `05b_explain.ipynb` (nommé hors de la série 06, réservée à `06_edge.ipynb`) : `PILOT` par défaut (benchmark sur 18 images de validation), `E6_REPORT` (gel sans accès au test), `E6_TEST` verrouillé (`CONFIRM_E6_TEST`) ; exécution à blanc des 3 modes avec données et checkpoints synthétiques (verrous, interruption et reprise, refus vérifiés)
 - [x] `PILOT` sur Colab CPU (11/12/2026, commit `6bcf2bb`, validation seulement) : 10 artefacts vérifiés et archivés (`results/E6_pilot_benchmark.json`, `results/figures/E6_pilot_val_*.png`) ; parité 0,0 ; projection `E6_TEST` 1,544 h CPU (estimation) ; mémoire mesurée en local pour 900 images (pic 2,8 Gio) ; gel et journal inchangés
-- [ ] `E6_REPORT` (autorisé le 11/12/2026 sur Colab CPU ; risque R18/H6b accepté, méthode inchangée) et publication du gel E6 (35 entrées, journal à 26 lignes)
+- [x] `E6_REPORT` (Colab CPU, 12/12/2026 21:29:03 UTC, commit `141a19f`) : 5 entrées E6 ajoutées aux 30 entrées inchangées ; vérifié et publié (`results/freeze.json`, 35 entrées, SHA-256 `509c5c52…dd86`, identique au fichier de Colab) ; `E6_config.json` et `E6_report_checks.json` archivés ; journal à 26 lignes
+- [ ] Décision sur le contrôle d'intégrité du dataset et de `data.py` dans le verrou d'`E6_TEST` (proposition)
 - [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
 **Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 

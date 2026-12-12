@@ -840,5 +840,272 @@
    "cent": "E1-DEIT-s0 (E2-CENT reuses it; counted once)",
    "test_source": "archived test logits only; no model run on the test set in E3"
   }
+ },
+ {
+  "run_id": "E6-E1-R18-s0",
+  "date": "2026-12-12 21:29:03",
+  "commit": "141a19f",
+  "items": {
+   "experiment": "E6",
+   "source_run": "E1-R18-s0",
+   "label": "R18 (E1)",
+   "model": "R18",
+   "method": "gradcam",
+   "checkpoint": "E1-R18-s0/last.pt",
+   "checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "T": 1.0210653384980382,
+   "T_source": "E3-E1-R18-s0 (exact frozen value, not refitted)",
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "src_sha256": {
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+   },
+   "precision": "fp32",
+   "environment": "Colab CPU runtime (no GPU)"
+  }
+ },
+ {
+  "run_id": "E6-E1-DEIT-s0",
+  "date": "2026-12-12 21:29:03",
+  "commit": "141a19f",
+  "items": {
+   "experiment": "E6",
+   "source_run": "E1-DEIT-s0",
+   "label": "DEIT (E1) = CENT",
+   "model": "DEIT",
+   "method": "rollout",
+   "checkpoint": "E1-DEIT-s0/last.pt",
+   "checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "T": 1.2360733963335466,
+   "T_source": "E3-E1-DEIT-s0 (exact frozen value, not refitted)",
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "src_sha256": {
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+   },
+   "precision": "fp32",
+   "environment": "Colab CPU runtime (no GPU)"
+  }
+ },
+ {
+  "run_id": "E6-E2-DIR05-s0",
+  "date": "2026-12-12 21:29:03",
+  "commit": "141a19f",
+  "items": {
+   "experiment": "E6",
+   "source_run": "E2-DIR05-s0",
+   "label": "M_FL = M* (E2)",
+   "model": "DEIT",
+   "method": "rollout",
+   "checkpoint": "E2-DIR05-s0/last.pt",
+   "checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "T": 1.0210653384980382,
+   "T_source": "E3-E2-DIR05-s0 (exact frozen value, not refitted)",
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "src_sha256": {
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+   },
+   "precision": "fp32",
+   "environment": "Colab CPU runtime (no GPU)",
+   "tau": {
+    "tau": 0.9968,
+    "threshold_bin": 9968,
+    "bins": 10000,
+    "target_coverage": 0.9,
+    "coverage_obtained": 0.9013394642143143,
+    "n": 10004,
+    "n_accepted": 9017,
+    "n_in_threshold_bin": 18,
+    "rule": "accept iff floor(conf * bins) >= threshold_bin"
+   }
+  }
+ },
+ {
+  "run_id": "E6-E4-FLAT-DIR05-s0",
+  "date": "2026-12-12 21:29:03",
+  "commit": "141a19f",
+  "items": {
+   "experiment": "E6",
+   "source_run": "E4-FLAT-DIR05-s0",
+   "label": "M_FL-AT (E4)",
+   "model": "DEIT",
+   "method": "rollout",
+   "checkpoint": "E4-FLAT-DIR05-s0/last.pt",
+   "checkpoint_sha256": "61620501114a829d12a20a7e188ea65d7e7f5a18184a9bb59d50b68c3569e8b2",
+   "T": 0.6169639700766778,
+   "T_source": "E3-E4-FLAT-DIR05-s0 (exact frozen value, not refitted)",
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "src_sha256": {
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+   },
+   "precision": "fp32",
+   "environment": "Colab CPU runtime (no GPU)",
+   "reporting_rule": "no calibration metric (ECE, NLL, Brier, AURC, coverage) is computed from E6 outputs; its intact-sample accuracy is an E6 reference on a balanced 900-image sample, not an E3/E4 metric"
+  }
+ },
+ {
+  "run_id": "E6-decision",
+  "date": "2026-12-12 21:29:03",
+  "commit": "141a19f",
+  "items": {
+   "experiment": "E6",
+   "variants": [
+    "E6-E1-R18-s0",
+    "E6-E1-DEIT-s0",
+    "E6-E2-DIR05-s0",
+    "E6-E4-FLAT-DIR05-s0"
+   ],
+   "m_star": "E2-DIR05-s0",
+   "config": {
+    "precision": "fp32",
+    "environment": "cpu (Colab CPU runtime); any GPU use needs separate approval",
+    "gradcam": {
+     "layer": "backbone.layer4",
+     "grid": [
+      7,
+      7
+     ],
+     "class": "initially predicted (argmax of logits)",
+     "score": "logit of the target class",
+     "weights": "spatial mean of gradients",
+     "relu": true
+    },
+    "attention": {
+     "method": "explicit softmax(QK^T/sqrt(d_h)) from qkv (src.models.manual_attention)",
+     "fused_attention": "disabled",
+     "parity_tolerance": 1e-05,
+     "layers": 12,
+     "heads": 3,
+     "rows": "CLS query -> 196 patches"
+    },
+    "rollout": {
+     "head_fusion": "mean",
+     "alpha": 0.5,
+     "identity": true,
+     "row_renormalisation": true,
+     "order": "R = A_12 ... A_1 (float64)",
+     "readout": "CLS row without the CLS column",
+     "grid": [
+      14,
+      14
+     ]
+    },
+    "entropy": {
+     "distribution": "CLS row restricted to the 196 patches, renormalised",
+     "unit": "nats",
+     "normalised": "divided by log(196)",
+     "also_reported": [
+      "full 197-token row entropy",
+      "CLS->CLS mass"
+     ]
+    },
+    "upsampling": "bilinear, align_corners=False, to 64x64 (7x7 Grad-CAM, 14x14 rollout)",
+    "deletion": {
+     "fractions": [
+      0.1,
+      0.25,
+      0.5
+     ],
+     "k_pixels": [
+      410,
+      1024,
+      2048
+     ],
+     "unit": "pixel position (3 channels together) on the 64x64 input",
+     "fill": "mean colour of the intact image",
+     "guided_order": "descending upsampled relevance; ties by a fixed random permutation per image (stream 2)",
+     "random_draws": 5,
+     "random_orders": "permutation per (image, draw), stream 3, shared by all models, nested",
+     "score": "drop of softmax(z/T)[target], target fixed = prediction on the intact image",
+     "also": "accuracy after deletion (argmax vs true label)",
+     "methods": {
+      "R18": "Grad-CAM",
+      "DeiT": "rollout (raw attention is analysed, not used for deletion)"
+     }
+    },
+    "sample": {
+     "size": 900,
+     "per_class": 100,
+     "rule": "rng(0).choice without replacement, class by class 0..8, sorted within class",
+     "same_images_for_all_variants": true
+    },
+    "sanity": {
+     "n": 100,
+     "subset": "first 100 positions of default_rng([0, 1]).permutation(900), sorted",
+     "randomisation": "same architecture rebuilt with timm default initialisation (pretrained=False: no pretrained weights), torch.manual_seed(0), new object; all parameters re-initialised; BatchNorm statistics reset",
+     "target": "same image and same target class as the trained model (Grad-CAM); rollout is class-agnostic",
+     "metric": "Spearman (average ranks) on the native grid (primary) and on 64x64; NaN if a map is constant or non-finite, excluded and counted",
+     "reported": "signed Spearman: mean, median, 95 % CI; mean |Spearman| (per-image absolute values) with 95 % CI and median; counts of constant trained maps, constant randomised maps, non-finite randomised maps, undefined correlations and usable pairs"
+    },
+    "plate": {
+     "n": 18,
+     "rule": "per class, in sample order: (1) first M* error, else first flagged correct (tau of M*), else first image; (2) first correct and accepted image, else next unchosen image; same 18 images for all variants",
+     "source": "archived E2 test logits of M* and frozen T, tau of M* (E3)",
+     "selection_basis": "M* correctness and acceptance only; the maps are never used to choose images"
+    },
+    "aggregation": {
+     "unit": "image (50 patients, ids unavailable: not independent)",
+     "bootstrap": {
+      "n": 1000,
+      "seed": 0,
+      "ci": "95 % percentile"
+     },
+     "random_control": "mean over the 5 draws per image, then paired with the guided value of the same image",
+     "H6c_resampling": "images are resampled with their whole 12-layer entropy profile (one per-image Spearman per image)",
+     "interpretation": "CIs describe patch-level sampling variability only; they do not measure patient-level uncertainty"
+    },
+    "reading_rules": {
+     "H6a": "per variant (4 variants): supported if the 95 % CI lower bound of the paired (guided - random) drop at 25 % is > 0",
+     "H6b": "per variant (4 variants): supported if at least 80 of the 100 correlations are usable and the 95 % CI upper bound of the mean |Spearman| (native grid, trained vs randomised) is strictly < 0.5; 'insufficient_pairs' (not demonstrated) if fewer usable correlations; the signed Spearman is reported as well",
+     "H6b_threshold_note": "0.5 is an operational threshold fixed a priori for this project, not a universal norm",
+     "H6c": "per DeiT variant (DEIT, M_FL, M_FL-AT; not R18): supported if the 95 % CI upper bound of the mean per-image Spearman(layer index, head-mean entropy) is < 0",
+     "exploratory": "M_FL vs M_FL-AT and DEIT vs M_FL: paired difference of the 25 % effect and per-image map Spearman; CIs only, no verdict"
+    },
+    "reporting_rules": {
+     "M_FL-AT": "no calibration metric (ECE, NLL, Brier, AURC, coverage) is computed from E6 outputs; its intact-sample accuracy is an E6 reference on a balanced 900-image sample, not an E3/E4 metric"
+    }
+   },
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "src_sha256": {
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+   },
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "plate_source": {
+    "file": "E2_test_logits.npz",
+    "sha256": "938f471a1b279c0cfe7df56842f218f664a4a92de478b4bdebe30bd3ee55b4e3",
+    "key": "E2-DIR05-s0",
+    "T": 1.0210653384980382,
+    "tau": {
+     "tau": 0.9968,
+     "threshold_bin": 9968,
+     "bins": 10000,
+     "target_coverage": 0.9,
+     "coverage_obtained": 0.9013394642143143,
+     "n": 10004,
+     "n_accepted": 9017,
+     "n_in_threshold_bin": 18,
+     "rule": "accept iff floor(conf * bins) >= threshold_bin"
+    }
+   },
+   "comparisons": [
+    "DEIT (CENT) - M_FL",
+    "M_FL - M_FL-AT"
+   ],
+   "indices": "computed from the test labels in E6_TEST with the frozen rules, saved in E6/E6_TEST_indices.json, checked on resume",
+   "test_read_in_report": false
+  }
  }
 ]

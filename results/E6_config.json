@@ -1,0 +1,112 @@
+{
+ "config": {
+  "precision": "fp32",
+  "environment": "cpu (Colab CPU runtime); any GPU use needs separate approval",
+  "gradcam": {
+   "layer": "backbone.layer4",
+   "grid": [
+    7,
+    7
+   ],
+   "class": "initially predicted (argmax of logits)",
+   "score": "logit of the target class",
+   "weights": "spatial mean of gradients",
+   "relu": true
+  },
+  "attention": {
+   "method": "explicit softmax(QK^T/sqrt(d_h)) from qkv (src.models.manual_attention)",
+   "fused_attention": "disabled",
+   "parity_tolerance": 1e-05,
+   "layers": 12,
+   "heads": 3,
+   "rows": "CLS query -> 196 patches"
+  },
+  "rollout": {
+   "head_fusion": "mean",
+   "alpha": 0.5,
+   "identity": true,
+   "row_renormalisation": true,
+   "order": "R = A_12 ... A_1 (float64)",
+   "readout": "CLS row without the CLS column",
+   "grid": [
+    14,
+    14
+   ]
+  },
+  "entropy": {
+   "distribution": "CLS row restricted to the 196 patches, renormalised",
+   "unit": "nats",
+   "normalised": "divided by log(196)",
+   "also_reported": [
+    "full 197-token row entropy",
+    "CLS->CLS mass"
+   ]
+  },
+  "upsampling": "bilinear, align_corners=False, to 64x64 (7x7 Grad-CAM, 14x14 rollout)",
+  "deletion": {
+   "fractions": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "k_pixels": [
+    410,
+    1024,
+    2048
+   ],
+   "unit": "pixel position (3 channels together) on the 64x64 input",
+   "fill": "mean colour of the intact image",
+   "guided_order": "descending upsampled relevance; ties by a fixed random permutation per image (stream 2)",
+   "random_draws": 5,
+   "random_orders": "permutation per (image, draw), stream 3, shared by all models, nested",
+   "score": "drop of softmax(z/T)[target], target fixed = prediction on the intact image",
+   "also": "accuracy after deletion (argmax vs true label)",
+   "methods": {
+    "R18": "Grad-CAM",
+    "DeiT": "rollout (raw attention is analysed, not used for deletion)"
+   }
+  },
+  "sample": {
+   "size": 900,
+   "per_class": 100,
+   "rule": "rng(0).choice without replacement, class by class 0..8, sorted within class",
+   "same_images_for_all_variants": true
+  },
+  "sanity": {
+   "n": 100,
+   "subset": "first 100 positions of default_rng([0, 1]).permutation(900), sorted",
+   "randomisation": "same architecture rebuilt with timm default initialisation (pretrained=False: no pretrained weights), torch.manual_seed(0), new object; all parameters re-initialised; BatchNorm statistics reset",
+   "target": "same image and same target class as the trained model (Grad-CAM); rollout is class-agnostic",
+   "metric": "Spearman (average ranks) on the native grid (primary) and on 64x64; NaN if a map is constant or non-finite, excluded and counted",
+   "reported": "signed Spearman: mean, median, 95 % CI; mean |Spearman| (per-image absolute values) with 95 % CI and median; counts of constant trained maps, constant randomised maps, non-finite randomised maps, undefined correlations and usable pairs"
+  },
+  "plate": {
+   "n": 18,
+   "rule": "per class, in sample order: (1) first M* error, else first flagged correct (tau of M*), else first image; (2) first correct and accepted image, else next unchosen image; same 18 images for all variants",
+   "source": "archived E2 test logits of M* and frozen T, tau of M* (E3)",
+   "selection_basis": "M* correctness and acceptance only; the maps are never used to choose images"
+  },
+  "aggregation": {
+   "unit": "image (50 patients, ids unavailable: not independent)",
+   "bootstrap": {
+    "n": 1000,
+    "seed": 0,
+    "ci": "95 % percentile"
+   },
+   "random_control": "mean over the 5 draws per image, then paired with the guided value of the same image",
+   "H6c_resampling": "images are resampled with their whole 12-layer entropy profile (one per-image Spearman per image)",
+   "interpretation": "CIs describe patch-level sampling variability only; they do not measure patient-level uncertainty"
+  },
+  "reading_rules": {
+   "H6a": "per variant (4 variants): supported if the 95 % CI lower bound of the paired (guided - random) drop at 25 % is > 0",
+   "H6b": "per variant (4 variants): supported if at least 80 of the 100 correlations are usable and the 95 % CI upper bound of the mean |Spearman| (native grid, trained vs randomised) is strictly < 0.5; 'insufficient_pairs' (not demonstrated) if fewer usable correlations; the signed Spearman is reported as well",
+   "H6b_threshold_note": "0.5 is an operational threshold fixed a priori for this project, not a universal norm",
+   "H6c": "per DeiT variant (DEIT, M_FL, M_FL-AT; not R18): supported if the 95 % CI upper bound of the mean per-image Spearman(layer index, head-mean entropy) is < 0",
+   "exploratory": "M_FL vs M_FL-AT and DEIT vs M_FL: paired difference of the 25 % effect and per-image map Spearman; CIs only, no verdict"
+  },
+  "reporting_rules": {
+   "M_FL-AT": "no calibration metric (ECE, NLL, Brier, AURC, coverage) is computed from E6 outputs; its intact-sample accuracy is an E6 reference on a balanced 900-image sample, not an E3/E4 metric"
+  }
+ },
+ "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326"
+}

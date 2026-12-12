@@ -1,0 +1,41 @@
+{
+ "date": "2026-12-12 21:29:03",
+ "commit": "141a19fc0c9c68985a4ff68b1fe8f42cb5c4b504",
+ "env": {
+  "python": "3.13.18",
+  "torch": "2.14.1+cpu",
+  "timm": "1.0.31",
+  "numpy": "2.4.6",
+  "scipy": "1.16.3",
+  "cpu_count": 2,
+  "torch_threads": 1,
+  "processor": "x86_64",
+  "ram_gb": 12.7,
+  "colab": true,
+  "device": "cpu",
+  "precision": "fp32"
+ },
+ "src_sha256": {
+  "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+  "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+  "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+  "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+  "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+ },
+ "validation_checks": {
+  "E6-E1-R18-s0": {
+   "n_constant": 0,
+   "n_nonfinite": 0
+  },
+  "E6-E1-DEIT-s0": {
+   "parity_max_abs": 0.0
+  },
+  "E6-E2-DIR05-s0": {
+   "parity_max_abs": 0.0
+  },
+  "E6-E4-FLAT-DIR05-s0": {
+   "parity_max_abs": 0.0
+  }
+ },
+ "test_read": false
+}
