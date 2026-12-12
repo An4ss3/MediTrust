@@ -445,6 +445,22 @@ def test_run_variant_refuses_tampered_stage(tiny_env):
     assert "E6-TINY" not in logged_runs(kw["log_path"])
 
 
+def test_run_variant_refuses_missing_stage_file(tiny_env):
+    kw, tmp = tiny_env
+
+    def stop_at_sanity(name):
+        if name == "sanity":
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        ex.run_variant("E6-TINY", **{**kw, "stage_hook": stop_at_sanity})
+    (tmp / "out" / "E6-TINY" / "maps.npz").unlink()          # recorded in the manifest, then lost
+    called = []
+    with pytest.raises(FileNotFoundError):
+        ex.run_variant("E6-TINY", **{**kw, "stage_hook": called.append})
+    assert called == [] and "E6-TINY" not in logged_runs(kw["log_path"])
+
+
 def test_run_variant_saved_but_not_logged_is_logged_once(tiny_env):
     kw, tmp = tiny_env
     res = ex.run_variant("E6-TINY", **{**kw, "locked": False})   # simulates a crash between save and log
