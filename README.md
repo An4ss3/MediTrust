@@ -8,7 +8,23 @@ Academic research prototype, course *Intelligence Artificielle Avancée*, ENSA F
 
 ## Status
 
-Phase 1 (environment and data pipeline). No model has been trained yet. Progress is tracked in [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+Phases 1–5 are complete (13/12/2026). Every test-set evaluation was run once, after its decisions were frozen on
+validation and published: the freeze register `results/freeze.json` has 36 entries and the test log
+`results/test_log.csv` has 30 rows, one per evaluated run. Detailed results, limits and evidence are in
+[`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md). Main test results (PathMNIST, 7,180 images from unseen patients;
+one seed per variant unless stated; confidence intervals are image-level, not patient-level):
+
+| Experiment | Result |
+|---|---|
+| E1 — CNN vs ViT (3 seeds) | macro-F1 0.942 for DeiT-Tiny vs 0.910 for ResNet-18; DeiT-Tiny chosen on validation before testing |
+| E2 — federated learning (FedAvg, 4 simulated clients, 3 seeds) | macro-F1 0.947 (IID) and 0.949 (non-IID) vs 0.942 centralised and 0.898 for local-only training |
+| E4 — adversarial robustness (PGD-10, ε = 4/255) | federated model 0% accuracy, federated adversarially trained model 64% at a lower clean macro-F1 (0.847 vs 0.953); final model M* = federated non-IID model `E2-DIR05-s0` (rule fixed on validation) |
+| E3 — calibration and abstention (M*) | ECE 0.0212 → 0.0206 after temperature scaling; at the frozen threshold, coverage 79.35% with 99.19% accuracy on accepted images |
+| E6 — explanations (900 test images) | deletion test: guided deletion beats random deletion only for the adversarially trained model (paired effect +0.113); weight-randomisation sanity check passed for the three ViTs, not conclusive for ResNet-18 (73/100 usable pairs); attention entropy decreases with depth for the three ViTs |
+
+Next step: Phase 6, E5 (ONNX FP32 and INT8 inference on CPU), not run yet. No INT8 result exists so far. The federated
+setting is simulated (no formal privacy guarantee), robustness is empirical (no certification), and nothing here is
+clinically validated.
 
 ## Documentation (French)
 
@@ -23,7 +39,7 @@ Phase 1 (environment and data pipeline). No model has been trained yet. Progress
 
 ```
 docs/        specification documents
-src/         reusable code (data.py so far)
+src/         reusable code (data, models, training, federated, robustness, calibration, explain)
 notebooks/   thin Colab notebooks calling src/
 tests/       pytest tests
 results/     small versioned results (partitions, metrics, figures)
