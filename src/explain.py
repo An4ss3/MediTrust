@@ -76,7 +76,51 @@ def upsample(maps: np.ndarray, size: int = IMG) -> np.ndarray:
 
 
 def calibrated_probs(logits: torch.Tensor, T: float) -> np.ndarray:
-    return torch.softmax(logits.double() / T, dim=1).numpy()
+    return torch.softmax(logits.detach().cpu().double() / T, dim=1).numpy()   # always on CPU, float64
+
+
+def model_device(model) -> torch.device:
+    return next(model.parameters()).device
+
+
+def device_label(device) -> str:
+    """'cpu', or 'cuda:<GPU name>' (recorded in the manifest identity: a run never mixes devices)."""
+    device = torch.device(device)
+    return "cpu" if device.type == "cpu" else f"cuda:{torch.cuda.get_device_name(device)}"
+
+
+def cuda_fp32_settings() -> dict:
+    """Strict FP32 on CUDA for E6 (no AMP, no TF32, deterministic cuDNN). `use_deterministic_algorithms` is in
+    warn-only mode because the CUDA backward of AdaptiveAvgPool2d (R18 Grad-CAM) has no deterministic flag; run-to-run
+    identity is checked empirically by the GPU benchmark. Set CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts."""
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.set_float32_matmul_precision("highest")
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(True, warn_only=True)
+    return fp32_state()
+
+
+def fp32_state() -> dict:
+    return {"matmul_allow_tf32": torch.backends.cuda.matmul.allow_tf32, "cudnn_allow_tf32": torch.backends.cudnn.allow_tf32,
+            "float32_matmul_precision": torch.get_float32_matmul_precision(), "cudnn_benchmark": torch.backends.cudnn.benchmark,
+            "cudnn_deterministic": torch.backends.cudnn.deterministic,
+            "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
+            "cublas_workspace_config": os.environ.get("CUBLAS_WORKSPACE_CONFIG")}
+
+
+def check_fp32(device) -> None:
+    """Refuse a CUDA run unless TF32 is off, matmul precision is 'highest', cuDNN is deterministic and AMP is off."""
+    if torch.device(device).type != "cuda":
+        return
+    s = fp32_state()
+    bad = [k for k, ok in (("matmul_allow_tf32", not s["matmul_allow_tf32"]), ("cudnn_allow_tf32", not s["cudnn_allow_tf32"]),
+                           ("float32_matmul_precision", s["float32_matmul_precision"] == "highest"),
+                           ("cudnn_deterministic", s["cudnn_deterministic"]), ("cudnn_benchmark", not s["cudnn_benchmark"]),
+                           ("autocast", not torch.is_autocast_enabled("cuda"))) if not ok]
+    if bad:
+        raise RuntimeError(f"CUDA run refused: not strict FP32 ({bad}); call cuda_fp32_settings() first")
 
 
 # --------------------------------------------------------------------------- #
@@ -86,25 +130,26 @@ def calibrated_probs(logits: torch.Tensor, T: float) -> np.ndarray:
 def gradcam(model, x: torch.Tensor, target=None) -> dict:
     """Grad-CAM on `backbone.layer4` for the given (or predicted) class. x: float B x 3 x 64 x 64."""
     layer = model.backbone.layer4
+    dev = model_device(model)
     store = {}
     handle = layer.register_forward_hook(lambda m, i, o: store.__setitem__("a", o))
     was_training = model.training
     model.eval()
     try:
         with torch.enable_grad():
-            logits = model(x.detach().float().requires_grad_(True))  # graph exists even with frozen parameters
+            logits = model(x.detach().float().to(dev).requires_grad_(True))  # graph exists even with frozen parameters
             act = store["a"]
-            tgt = logits.argmax(1) if target is None else torch.as_tensor(target, dtype=torch.long)
+            tgt = logits.argmax(1) if target is None else torch.as_tensor(np.asarray(target), dtype=torch.long, device=dev)
             score = logits.gather(1, tgt[:, None]).sum()  # images are independent in eval mode
             (grad,) = torch.autograd.grad(score, act)     # parameter gradients are not touched
     finally:
         handle.remove()
         model.train(was_training)
-    cam = F.relu((grad.mean((2, 3), keepdim=True) * act).sum(1)).detach().double().numpy()
+    cam = F.relu((grad.mean((2, 3), keepdim=True) * act).sum(1)).detach().cpu().double().numpy()
     nonfinite = ~np.isfinite(cam)
     n_nonfinite = nonfinite.reshape(len(cam), -1).sum(1)
     cam[nonfinite] = 0.0
-    return {"maps": cam, "target": tgt.numpy(), "logits": logits.detach(), "n_nonfinite": n_nonfinite,
+    return {"maps": cam, "target": tgt.cpu().numpy(), "logits": logits.detach().cpu(), "n_nonfinite": n_nonfinite,
             "constant": np.ptp(cam.reshape(len(cam), -1), axis=1) == 0}
 
 
@@ -131,6 +176,7 @@ def attention_analysis(model, x: torch.Tensor, keep_full: bool = False) -> dict:
     set_fused_attention(model, False)
     mods = attention_modules(model)
     n_prefix = model.backbone.num_prefix_tokens
+    dev = model_device(model)
     state = {"R": None, "parity": 0.0, "rows": [], "full": []}
 
     def hook(module, inputs, output):
@@ -140,7 +186,7 @@ def attention_analysis(model, x: torch.Tensor, keep_full: bool = False) -> dict:
         if keep_full:
             state["full"].append(w.double().clone())
         a = w.double().mean(1)
-        a = ROLLOUT_ALPHA * a + (1 - ROLLOUT_ALPHA) * torch.eye(a.shape[-1], dtype=torch.float64)
+        a = ROLLOUT_ALPHA * a + (1 - ROLLOUT_ALPHA) * torch.eye(a.shape[-1], dtype=torch.float64, device=a.device)
         a = a / a.sum(-1, keepdim=True)
         state["R"] = a if state["R"] is None else a @ state["R"]
 
@@ -149,17 +195,17 @@ def attention_analysis(model, x: torch.Tensor, keep_full: bool = False) -> dict:
     model.eval()
     try:
         with torch.no_grad():
-            logits = model(x.float())
+            logits = model(x.float().to(dev))
     finally:
         for h in handles:
             h.remove()
         model.train(was_training)
     grid = model.backbone.patch_embed.grid_size
-    roll = state["R"][:, 0, n_prefix:].numpy().reshape(len(x), *grid)
-    out = {"logits": logits, "cls_rows": torch.stack(state["rows"], 1).numpy(), "rollout": roll,
+    roll = state["R"][:, 0, n_prefix:].cpu().numpy().reshape(len(x), *grid)
+    out = {"logits": logits.cpu(), "cls_rows": torch.stack(state["rows"], 1).cpu().numpy(), "rollout": roll,
            "parity_max_abs": state["parity"], "n_prefix": n_prefix}
     if keep_full:
-        out["full"] = [f.numpy() for f in state["full"]]
+        out["full"] = [f.cpu().numpy() for f in state["full"]]
     return out
 
 
@@ -217,10 +263,12 @@ def delete_pixels(x: torch.Tensor, positions: np.ndarray) -> torch.Tensor:
 
 
 def _forward_logits(model, x: torch.Tensor, batch_size: int) -> torch.Tensor:
+    """Logits on CPU; the (CPU-built) batch is moved to the model device."""
+    dev = model_device(model)
     outs = []
     with torch.no_grad():
         for i in range(0, len(x), batch_size):
-            outs.append(model(x[i:i + batch_size].float()))
+            outs.append(model(x[i:i + batch_size].float().to(dev)).cpu())
     return torch.cat(outs)
 
 
@@ -250,11 +298,12 @@ def deletion_scores(model, x: torch.Tensor, maps64: np.ndarray, targets: np.ndar
 # Sanity check, correlations, statistics
 # --------------------------------------------------------------------------- #
 
-def randomized_copy(name: str, seed: int = RANDOMIZATION_TORCH_SEED):
-    """Fully randomised model: the same architecture rebuilt with timm's default initialisation (new object)."""
+def randomized_copy(name: str, seed: int = RANDOMIZATION_TORCH_SEED, device="cpu"):
+    """Fully randomised model: the same architecture rebuilt with timm's default initialisation (new object), always
+    built on CPU (same weights on every device), then moved to `device`."""
     with torch.random.fork_rng(devices=[]):  # the global RNG state of the session is left unchanged
         torch.manual_seed(seed)
-        return build_model(name, pretrained=False).eval()
+        return build_model(name, pretrained=False).eval().to(device)
 
 
 def state_sha256(model) -> str:
@@ -398,9 +447,11 @@ def run_variant(run_id: str, spec: dict, model, T: float, images_u8: np.ndarray,
     man_path, res_path = d / "manifest.json", d / "result.json"
     sample = np.asarray(sample, dtype=np.int64)
     sample_sha = hashlib.sha256(sample.tobytes()).hexdigest()
+    device = model_device(model)
+    check_fp32(device)
     ident = {"run_id": run_id, "config_sha256": config_sha256, "checkpoint_sha256": checkpoint_sha256, "T": T,
              "sample_sha256": sample_sha, "sanity_positions": [int(p) for p in sanity_pos],
-             "plate_positions": [int(p) for p in plate_pos], "method": spec["method"]}
+             "plate_positions": [int(p) for p in plate_pos], "method": spec["method"], "device": device_label(device)}
     man = json.load(open(man_path, encoding="utf-8")) if man_path.exists() else None
     if man is not None:
         bad = {k: (man["ident"].get(k), v) for k, v in ident.items() if man["ident"].get(k) != v}
@@ -456,7 +507,7 @@ def run_variant(run_id: str, spec: dict, model, T: float, images_u8: np.ndarray,
     dele = stage("deletion", lambda: deletion_scores(model, x, maps64, maps["target"], y, sample, T, batch_size))
 
     def sanity_fn():
-        rnd = randomized_copy(spec["model"])
+        rnd = randomized_copy(spec["model"], device=device)
         xs = x[sanity_pos]
         if spec["method"] == "gradcam":
             g = gradcam(rnd, xs, target=maps["target"][sanity_pos])   # same images, same target class
@@ -617,3 +668,107 @@ E6_CONFIG = {
 
 def config_sha256(config: dict = None) -> str:
     return hashlib.sha256(json.dumps(config or E6_CONFIG, sort_keys=True).encode()).hexdigest()
+
+
+# --------------------------------------------------------------------------- #
+# GPU benchmark (validation only): tolerances fixed before the benchmark, CPU vs GPU comparison of saved stages.
+# Not part of E6_CONFIG (the scientific configuration and its frozen hash are unchanged).
+# --------------------------------------------------------------------------- #
+
+E6_GPU_TOLERANCES = {
+    "targets_identical": True,                 # predicted class of every image (maps stage)
+    "p0_target_max_abs": 1e-4,                 # calibrated probability of the target on the intact image
+    "correct0_identical": True,
+    "maps_rel_max_abs": {"gradcam": 1e-3, "rollout": 1e-4},   # max |GPU - CPU| / max |CPU map|, per image
+    "maps_spearman_min": 0.999,                # per image, non-constant maps
+    "constant_flags_identical": True,
+    "entropy_max_abs": 1e-4,                   # nats, every image x layer x head (and normalised, full-row entropy)
+    "cls_self_mass_max_abs": 1e-5,
+    "cls_rows_plate_max_abs": 1e-5,
+    "parity_max_abs": 1e-5,                    # frozen T1 criterion, on the GPU itself
+    "random_p_max_abs": 1e-3,                  # same masked images on both devices
+    "random_correct_identical": True,
+    "guided_mask_jaccard_min": 0.98,           # deleted set from the GPU map vs the CPU map, every image and fraction
+    "guided_p_max_abs": 1e-2,
+    "guided_correct_max_mismatch": 1,          # images, per fraction
+    "mean_drop_max_abs": 1e-3,                 # guided, random and paired mean drops, every fraction
+    "sanity_random_weights_identical": True,   # state hash of the randomised copy on both devices
+    "sanity_spearman_max_abs": 1e-2,           # per image, defined correlations, native grid and 64x64
+    "sanity_undefined_identical": True,
+    "gpu_repeat_bitwise_identical": True,      # two GPU runs: every saved stage array identical
+}
+
+
+def _rel(a, b):
+    scale = np.abs(a).reshape(len(a), -1).max(1)
+    diff = np.abs(a - b).reshape(len(a), -1).max(1)
+    return np.where(scale > 0, diff / np.where(scale > 0, scale, 1), diff)
+
+
+def compare_runs(ref: dict, other: dict, method: str, tol: dict = None) -> dict:
+    """Compare two runs of one variant (dicts with the loaded 'maps', 'deletion', 'sanity' stage arrays, the reference
+    on CPU). Returns every measured quantity, its tolerance and a pass flag; `passed` is True only if all checks pass."""
+    tol = tol or E6_GPU_TOLERANCES
+    m0, m1, d0, d1, s0, s1 = ref["maps"], other["maps"], ref["deletion"], other["deletion"], ref["sanity"], other["sanity"]
+    checks = {}
+
+    def add(name, value, ok, limit):
+        checks[name] = {"value": value, "tolerance": limit, "pass": bool(ok)}
+
+    add("targets_identical", int((m0["target"] != m1["target"]).sum()), np.array_equal(m0["target"], m1["target"]), 0)
+    v = float(np.abs(m0["p0_target"] - m1["p0_target"]).max()); add("p0_target_max_abs", v, v <= tol["p0_target_max_abs"], tol["p0_target_max_abs"])
+    add("correct0_identical", int((m0["correct0"] != m1["correct0"]).sum()), np.array_equal(m0["correct0"], m1["correct0"]), 0)
+    v = float(_rel(m0["maps_native"], m1["maps_native"]).max()); lim = tol["maps_rel_max_abs"][method]
+    add("maps_rel_max_abs", v, v <= lim, lim)
+    ok_maps = ~(m0["constant"] | m1["constant"])
+    rho = [spearman(a, b) for a, b, k in zip(m0["maps_native"], m1["maps_native"], ok_maps) if k]
+    v = float(np.nanmin(rho)) if len(rho) else None
+    add("maps_spearman_min", v, v is None or v >= tol["maps_spearman_min"], tol["maps_spearman_min"])
+    add("constant_flags_identical", int((m0["constant"] != m1["constant"]).sum()), np.array_equal(m0["constant"], m1["constant"]), 0)
+    if "entropy" in m0:
+        v = float(max(np.abs(m0[k] - m1[k]).max() for k in ("entropy", "entropy_norm", "entropy_full_row")))
+        add("entropy_max_abs", v, v <= tol["entropy_max_abs"], tol["entropy_max_abs"])
+        v = float(np.abs(m0["cls_self_mass"] - m1["cls_self_mass"]).max()); add("cls_self_mass_max_abs", v, v <= tol["cls_self_mass_max_abs"], tol["cls_self_mass_max_abs"])
+        v = float(np.abs(m0["cls_rows_plate"] - m1["cls_rows_plate"]).max()); add("cls_rows_plate_max_abs", v, v <= tol["cls_rows_plate_max_abs"], tol["cls_rows_plate_max_abs"])
+        v = float(m1["parity_max_abs"]); add("parity_max_abs", v, v < tol["parity_max_abs"], tol["parity_max_abs"])
+    v = float(np.abs(d0["random_p"] - d1["random_p"]).max()); add("random_p_max_abs", v, v <= tol["random_p_max_abs"], tol["random_p_max_abs"])
+    add("random_correct_identical", int((d0["random_correct"] != d1["random_correct"]).sum()), np.array_equal(d0["random_correct"], d1["random_correct"]), 0)
+    g0, g1 = upsample(m0["maps_native"]), upsample(m1["maps_native"])
+    ids = other.get("image_ids", np.arange(len(g0)))
+    jac = []
+    for i in range(len(g0)):
+        o0, o1 = guided_order(g0[i], ids[i]), guided_order(g1[i], ids[i])
+        for f in FRACTIONS:
+            k = k_pixels(f)
+            a, b = set(o0[:k].tolist()), set(o1[:k].tolist())
+            jac.append(len(a & b) / len(a | b))
+    v = float(min(jac)); add("guided_mask_jaccard_min", v, v >= tol["guided_mask_jaccard_min"], tol["guided_mask_jaccard_min"])
+    v = float(np.abs(d0["guided_p"] - d1["guided_p"]).max()); add("guided_p_max_abs", v, v <= tol["guided_p_max_abs"], tol["guided_p_max_abs"])
+    v = int((d0["guided_correct"] != d1["guided_correct"]).sum(1).max()); add("guided_correct_max_mismatch", v, v <= tol["guided_correct_max_mismatch"], tol["guided_correct_max_mismatch"])
+    drops = []
+    for j in range(len(FRACTIONS)):
+        g_a, g_b = m0["p0_target"] - d0["guided_p"][j], m1["p0_target"] - d1["guided_p"][j]
+        r_a, r_b = (m0["p0_target"][None] - d0["random_p"][j]).mean(0), (m1["p0_target"][None] - d1["random_p"][j]).mean(0)
+        drops += [abs(g_a.mean() - g_b.mean()), abs(r_a.mean() - r_b.mean()), abs((g_a - r_a).mean() - (g_b - r_b).mean())]
+    v = float(max(drops)); add("mean_drop_max_abs", v, v <= tol["mean_drop_max_abs"], tol["mean_drop_max_abs"])
+    if "random_weights_sha256" in ref and "random_weights_sha256" in other:
+        same = ref["random_weights_sha256"] == other["random_weights_sha256"]
+        add("sanity_random_weights_identical", int(not same), same, 0)
+    v = 0.0
+    for key in ("spearman_native", "spearman_64"):
+        a, b = s0[key], s1[key]
+        both = np.isfinite(a) & np.isfinite(b)
+        if both.any():
+            v = max(v, float(np.abs(a[both] - b[both]).max()))
+    add("sanity_spearman_max_abs", v, v <= tol["sanity_spearman_max_abs"], tol["sanity_spearman_max_abs"])
+    same = np.array_equal(np.isnan(s0["spearman_native"]), np.isnan(s1["spearman_native"]))
+    add("sanity_undefined_identical", int((np.isnan(s0["spearman_native"]) != np.isnan(s1["spearman_native"])).sum()), same, 0)
+    return {"checks": checks, "passed": all(c["pass"] for c in checks.values())}
+
+
+def stages_bitwise_identical(a: dict, b: dict) -> dict:
+    """Run-to-run identity of two runs on the same device: every array of every stage, bit for bit."""
+    diff = [f"{st}.{k}" for st in ("maps", "deletion", "sanity") for k in sorted(set(a[st]) | set(b[st]))
+            if k not in a[st] or k not in b[st] or a[st][k].shape != b[st][k].shape
+            or a[st][k].tobytes() != b[st][k].tobytes()]
+    return {"identical": not diff, "differing_arrays": diff}

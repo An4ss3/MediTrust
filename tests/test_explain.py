@@ -331,7 +331,7 @@ SPEC = {"method": "gradcam", "model": "TINY", "source_run": "E1-R18-s0"}
 
 @pytest.fixture
 def tiny_env(tmp_path, monkeypatch):
-    monkeypatch.setattr(ex, "randomized_copy", lambda name, seed=0: Tiny(seed=99).eval())
+    monkeypatch.setattr(ex, "randomized_copy", lambda name, seed=0, device="cpu": Tiny(seed=99).eval().to(device))
     ckpt = tmp_path / "last.pt"
     ckpt.write_bytes(b"frozen checkpoint")
     sha = sha256_file(ckpt)
@@ -499,3 +499,95 @@ def test_paired_comparison_and_config():
     assert out["effect_difference"]["mean"] == pytest.approx(0.0) and out["map_spearman"]["mean"] == pytest.approx(1.0)
     assert ex.config_sha256() == ex.config_sha256(json.loads(json.dumps(ex.E6_CONFIG)))
     assert ex.E6_CONFIG["deletion"]["k_pixels"] == [410, 1024, 2048]
+
+
+# --------------------------------------------------------------------------- #
+# Device handling and the CPU/GPU comparison (CUDA tests run on the Colab T4 only)
+# --------------------------------------------------------------------------- #
+
+def _stages(run_dir):
+    out = {}
+    for s in ("maps", "deletion", "sanity"):
+        with np.load(run_dir / f"{s}.npz") as z:
+            out[s] = {k: z[k] for k in z.files}
+    return out
+
+
+def _tiny_run(tmp_path, name, device="cpu", seed=1):
+    torch.manual_seed(seed)
+    model = build_model(name, pretrained=False).eval().to(device)
+    method = "gradcam" if name == "R18" else "rollout"
+    ex.run_variant(f"E6-{name}", {"method": method, "model": name, "source_run": name}, model, 1.1, _images(6),
+                   np.arange(6) % 9, np.arange(6), np.array([0, 2, 4]), np.array([1, 3]), tmp_path, "abc",
+                   ex.config_sha256(), "x" * 64, locked=False)
+    return _stages(tmp_path / f"E6-{name}"), method
+
+
+def test_device_label_fp32_check_and_tolerances_outside_config():
+    assert ex.device_label("cpu") == "cpu"
+    ex.check_fp32("cpu")                                          # no-op on CPU
+    assert ex.config_sha256() == "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326"  # frozen E6_CONFIG
+    assert "E6_GPU_TOLERANCES" not in json.dumps(ex.E6_CONFIG)
+    assert ex.E6_GPU_TOLERANCES["gpu_repeat_bitwise_identical"] and ex.E6_GPU_TOLERANCES["parity_max_abs"] == 1e-5
+
+
+def test_manifest_records_device(tiny_env):
+    kw, tmp = tiny_env
+    ex.run_variant("E6-TINY", **{**kw, "locked": False})
+    man = json.load(open(tmp / "out" / "E6-TINY" / "manifest.json", encoding="utf-8"))
+    assert man["ident"]["device"] == "cpu"
+
+
+@pytest.mark.parametrize("name", ["R18", "DEIT"])
+def test_compare_runs_identical_and_perturbed(tmp_path, name):
+    ref, method = _tiny_run(tmp_path / "a", name)
+    same, _ = _tiny_run(tmp_path / "b", name)
+    assert ex.stages_bitwise_identical(ref, same)["identical"]
+    out = ex.compare_runs(ref, same, method)
+    assert out["passed"] and all(c["pass"] for c in out["checks"].values())
+    if method == "rollout":
+        assert {"entropy_max_abs", "parity_max_abs", "cls_rows_plate_max_abs"} <= set(out["checks"])
+    bad = {s: {k: v.copy() for k, v in d.items()} for s, d in same.items()}
+    bad["deletion"]["random_p"] = bad["deletion"]["random_p"] + 2e-3          # beyond 1e-3
+    bad["maps"]["target"] = (bad["maps"]["target"] + 1) % 9
+    res = ex.compare_runs(ref, bad, method)
+    assert not res["passed"]
+    assert not res["checks"]["random_p_max_abs"]["pass"] and not res["checks"]["targets_identical"]["pass"]
+    assert res["checks"]["p0_target_max_abs"]["pass"]
+    diff = ex.stages_bitwise_identical(ref, bad)
+    assert not diff["identical"] and "deletion.random_p" in diff["differing_arrays"]
+
+
+cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available (runs on the Colab T4)")
+
+
+@cuda
+def test_cuda_fp32_settings_and_refusal():
+    s = ex.cuda_fp32_settings()
+    assert not s["matmul_allow_tf32"] and not s["cudnn_allow_tf32"] and s["cudnn_deterministic"] and not s["cudnn_benchmark"]
+    ex.check_fp32("cuda")
+    torch.backends.cudnn.allow_tf32 = True
+    with pytest.raises(RuntimeError):
+        ex.check_fp32("cuda")
+    ex.cuda_fp32_settings()
+
+
+@cuda
+def test_cuda_randomized_copy_has_cpu_weights():
+    cpu = ex.randomized_copy("R18")
+    gpu = ex.randomized_copy("R18", device="cuda")
+    assert ex.model_device(gpu).type == "cuda" and ex.state_sha256(cpu) == ex.state_sha256(gpu)
+
+
+@cuda
+@pytest.mark.parametrize("name", ["R18", "DEIT"])
+def test_cuda_run_matches_cpu_within_tolerance_and_repeats(tmp_path, name):
+    ex.cuda_fp32_settings()
+    ref, method = _tiny_run(tmp_path / "cpu", name)
+    g1, _ = _tiny_run(tmp_path / "g1", name, device="cuda")
+    g2, _ = _tiny_run(tmp_path / "g2", name, device="cuda")
+    out = ex.compare_runs(ref, g1, method)
+    assert out["passed"], {k: v for k, v in out["checks"].items() if not v["pass"]}
+    assert ex.stages_bitwise_identical(g1, g2)["identical"]
+    man = json.load(open(tmp_path / "g1" / f"E6-{name}" / "manifest.json", encoding="utf-8"))
+    assert man["ident"]["device"].startswith("cuda:")
