@@ -185,10 +185,13 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 6 — Optimisation Edge (E5)
 
 **Objectif :** comparer FP32 et INT8 à conditions égales.
-**Statut : PROCHAINE PHASE, en planification (plan E5 soumis le 13/12/2026, non approuvé ; aucune implémentation).** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
+**Statut : EN COURS — plan approuvé le 13/12/2026 ; implémentation CPU testée, aucune exécution réelle.** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
 **Dépendances :** Phase 5 (M*, T).
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
+- [x] Plan E5 approuvé (13/12/2026) : M* dynamique seulement, matrice R18/DEIT × {statique, dynamique}, 8 évaluations ONNX, Colab CPU pour les métriques, PC local pour la latence, identifiants `E5-<run>-<méthode>`
+- [x] `src/edge.py`, `tests/test_edge.py` (27 tests), `notebooks/06_edge.ipynb` (`E5_PILOT` par défaut, `E5_REPORT`, `E5_BENCHMARK`, `E5_TEST`), exécution à blanc synthétique (verrous, incompatibilité, interruption, reprise)
+- [ ] `E5_PILOT` sur Colab CPU (après approbation)
 - [ ] Export ONNX de M* et test de parité (CR7)
 - [ ] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1
 - [ ] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés
