@@ -190,7 +190,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
 - [x] Plan E5 approuvé (13/12/2026) : M* dynamique seulement, matrice R18/DEIT × {statique, dynamique}, 8 évaluations ONNX, Colab CPU pour les métriques, PC local pour la latence, identifiants `E5-<run>-<méthode>`
-- [x] `src/edge.py`, `tests/test_edge.py` (27 tests), `notebooks/06_edge.ipynb` (`E5_PILOT` par défaut, `E5_REPORT`, `E5_BENCHMARK`, `E5_TEST`), exécution à blanc synthétique (verrous, incompatibilité, interruption, reprise)
+- [x] `src/edge.py`, `tests/test_edge.py` (26 tests), `notebooks/06_edge.ipynb` (`E5_PILOT` par défaut, `E5_REPORT`, `E5_BENCHMARK`, `E5_TEST`), exécution à blanc synthétique (verrous, incompatibilité, interruption, reprise)
 - [ ] `E5_PILOT` sur Colab CPU (après approbation)
 - [ ] Export ONNX de M* et test de parité (CR7)
 - [ ] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1
