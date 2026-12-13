@@ -166,8 +166,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Verrou d'intégrité d'`E6_TEST` renforcé (12/12/2026) : gel et `E6_report_checks.json` ancrés au commit `f5a44a0`, `data.py`, MD5 du dataset, classement de l'état sauvegardé avant toute lecture du test ; exécution à blanc et 106 tests réussis ; gel inchangé
 - [x] Préparation du passage au GPU T4 FP32 (13/12/2026) : `src/explain.py` compatible CUDA (sorties CPU identiques au code gelé), tolérances fixées avant le benchmark, modes `GPU_BENCH` et `E6_AMEND`, verrou étendu à l'amendement ; exécution à blanc et tests
 - [x] Empreintes de `explain.py` vérifiées (`d1e09ccf…` = gel ; `52cbc299…` était une erreur de rapport due à une copie CRLF) ; décisions du benchmark approuvées (tolérances, T4 seule en FP32 strict, `warn_only` avec répétabilité bit à bit) ; avertissements enregistrés par `GPU_BENCH`
-- [ ] `GPU_BENCH` sur Colab T4 (validation, autorisé le 13/12/2026) et vérification
-- [ ] `E6_AMEND` (après approbation) et publication de l'amendement `E6-amendment-1` (gel à 36 entrées, les 35 premières inchangées)
+- [x] `GPU_BENCH` sur Colab T4 (13/12/2026, commit `2741aef`, validation) : 72 contrôles réussis, deux exécutions GPU identiques bit à bit, aucun avertissement ; CPU 59,4 s, GPU 4,1 s (×14,4) ; projection `E6_TEST` T4 177 s ; validé par Anasse ; `E6_AMEND` autorisé
+- [ ] `E6_AMEND` (Colab T4, autorisé) et publication de l'amendement `E6-amendment-1` (gel à 36 entrées, les 35 premières inchangées) et du benchmark
+- [ ] Commit d'ancrage du notebook (commit, SHA-256 du gel amendé et du benchmark)
 - [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
 **Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 
