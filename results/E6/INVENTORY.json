@@ -1,0 +1,164 @@
+{
+ "description": "Inventory of the E6_TEST outputs (Colab Tesla T4, commit c2d013533d637cd81d7756988f95bcd04a6864a5, 13/12/2026). The complete E6 folder stays on Google Drive (MyDrive/MediTrust/results/E6/); the stage arrays (.npz) are not versioned in Git, their SHA-256 are listed here and in each manifest.json.",
+ "drive_folder": "MyDrive/MediTrust/results/E6/",
+ "download_archive": {
+  "file": "E6-20261213T154344Z-1-001.zip",
+  "sha256": "d8193086fe9db1e9ba6f5488a3bda051daacaffe6057ca9b91d42af74647904d"
+ },
+ "figures_archive": {
+  "file": "drive-download-20261213T154453Z-1-001.zip",
+  "sha256": "70e30a456e4c4b8474f015300aaa4d001ac520fb31cdc624837589e73e402c99"
+ },
+ "files": [
+  {
+   "path": "E6/E6_TEST_indices.json",
+   "bytes": 9484,
+   "sha256": "bbbcded22b763d97870bb77a1b24df83be492f1ca084f60b0c75d668aaa1d463",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E1-R18-s0/maps.npz",
+   "bytes": 186767,
+   "sha256": "015c06686db4e52c409a90285849c7879e9bf71d410c8085fa93662e22fad06e",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-R18-s0/deletion.npz",
+   "bytes": 116029,
+   "sha256": "8e85baa0a9066aa46ee6356cf02adf8eb0664a758d16dd1c92f67ad833514c3d",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-R18-s0/sanity.npz",
+   "bytes": 15614,
+   "sha256": "0e319053f77e1b5aaaf8602cf5cadfce828a6d777ca718f1eefc5c26a83f93e6",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-R18-s0/manifest.json",
+   "bytes": 2069,
+   "sha256": "8deb527e29cdd7d576d47e4fd4fa1bddf9e7b58de2d954f6fdf045c8d8f27608",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E1-R18-s0/result.json",
+   "bytes": 3230,
+   "sha256": "a7c086b2115c0bc8ce37a021070df7fa569f10395998f2b32d76e79caf4d2e11",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E1-DEIT-s0/maps.npz",
+   "bytes": 2701307,
+   "sha256": "163fef06dd5ee9ba7c1f182e0d951b0d6be09884d5f6b5881829a09f10fe3f02",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-DEIT-s0/deletion.npz",
+   "bytes": 120150,
+   "sha256": "57389f3d43a33f6880057855a53bb37624865d93512b2364efbf818290a99ea1",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-DEIT-s0/sanity.npz",
+   "bytes": 140063,
+   "sha256": "b9676c47fa6553ab4219ccefbcc47dd61c7c9cfc59f094538f19dee7192a5653",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E1-DEIT-s0/manifest.json",
+   "bytes": 2064,
+   "sha256": "f19c5435796624c1af8fe9d10e209560d7fb64740743b9fd61bbee64ab501c01",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E1-DEIT-s0/result.json",
+   "bytes": 8982,
+   "sha256": "272e2195e619086141e219813a189abf4a50abcb54bf415c2c24781656c1bdf0",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E2-DIR05-s0/maps.npz",
+   "bytes": 2704228,
+   "sha256": "30741edb6ee02b8a219f621a93a5b2a360b53422ce1c885e710b4627a400802c",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E2-DIR05-s0/deletion.npz",
+   "bytes": 120431,
+   "sha256": "e2528b160de15ae59b2d9aca1c8a34de47aeed28b5216d76fcb4f49ce6ab5b01",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E2-DIR05-s0/sanity.npz",
+   "bytes": 140053,
+   "sha256": "e113ae928913535b1397d6a50bb9d4755e3b60809bb0f75343e97b4ee8b6759b",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E2-DIR05-s0/manifest.json",
+   "bytes": 2070,
+   "sha256": "01102bf7994253c4b954e9ccc1121201ab96f2c10d4368c69b8e173b4f2ba2fb",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E2-DIR05-s0/result.json",
+   "bytes": 8988,
+   "sha256": "00f381ce5afc4b960693024514573150bd0f8aceb5b779b9a399ae680db7bace",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E4-FLAT-DIR05-s0/maps.npz",
+   "bytes": 2697196,
+   "sha256": "e3cc6f03e4868cef14e38466b7585038707b8fb436fe5798bd3c7bf06be99ef3",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E4-FLAT-DIR05-s0/deletion.npz",
+   "bytes": 121469,
+   "sha256": "5b69c40b8662de39bd70f0efe9369977c9aaed81fc042d864d0c0858e709dce8",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E4-FLAT-DIR05-s0/sanity.npz",
+   "bytes": 140062,
+   "sha256": "129a0a1da7145d448b0ceb17180192609b3a30411b5ccffc1bbfa466a870693d",
+   "versioned_in_git": false
+  },
+  {
+   "path": "E6/E6-E4-FLAT-DIR05-s0/manifest.json",
+   "bytes": 2076,
+   "sha256": "634d50b00f0f7b7e04bc9547e7a5d4170a32a23691998721f8d02f7fbba0f9e2",
+   "versioned_in_git": true
+  },
+  {
+   "path": "E6/E6-E4-FLAT-DIR05-s0/result.json",
+   "bytes": 8976,
+   "sha256": "16a3cf12d40eb84577f3ed2d43572b4d987bd9112f3c0ce1a2de787b9a8a2ce0",
+   "versioned_in_git": true
+  }
+ ],
+ "top_level": {
+  "E6_test_summary.json": "15dcb26ff07fb05060f56d115ec60d608bbf728863be848bd22a2fdeedac47ff",
+  "E6_deletion_table.csv": {
+   "drive_crlf": "d5f19d6d433c551e3316ed020d8b37cf288cdab0d5fa8705ec6feda3eb3f7891",
+   "git_lf": "239e9952806c38773a7c742f02c1c97a7aa6f837fb73e926b247955c6e709991"
+  },
+  "test_log.csv": {
+   "drive_crlf": "69a1e9e75585f4320322d870c9da2aff4be3a64daf5a94fc4ffdfa7359f4af46",
+   "git_lf": "69e6c91b3f7b36ee062c03d41b3d9e0160003bcf75d14636f9fb4a1650d50d36"
+  },
+  "figures": {
+   "E6_test_MFL_vs_MFLAT.png": "8d42dd60276b6aeb448c77b84ec80bd43d87afa73aabd4375d0330630996cb82",
+   "E6_test_attention_heads_E6-E1-DEIT-s0.png": "29b1007a754651bed201797d43ac570fd610f1b8b4d5c771aaee4be48ff6c15d",
+   "E6_test_attention_heads_E6-E2-DIR05-s0.png": "5de14a0ea5235356c86c97670ff6437c02de072c794872123e57c3067032bca8",
+   "E6_test_attention_heads_E6-E4-FLAT-DIR05-s0.png": "c8617d355ad84e50c71ba8cf294aed722b18fa4d6f53d399305090c0096576bb",
+   "E6_test_deletion_accuracy.png": "5834469512872d47cc17afa7ffb3d667aca3d49903a7cd52e9e3782794896d5b",
+   "E6_test_deletion_curves.png": "e6518954ebb9f72e1ed58ec991cfd5ef518fad07b97f0a5fb8a3683cfcc09a10",
+   "E6_test_entropy_depth.png": "ec09aa02c70cdf33f93467c96c37fd604c8cd8e594dbac8739164742f27433c9",
+   "E6_test_plate.png": "e1bbf54deb49d631e8f5095ea59cb9d6689b9b6bed6b6a33cb83504cc3db9ad9",
+   "E6_test_sanity.png": "a40c6c71cab30ff99353e167c3d2535f38bb92641d17c7114463280dd5a1be36"
+  }
+ },
+ "line_endings": "CSV files are written by Python's csv module with CRLF; .gitattributes (* text=auto eol=lf) stores them with LF in Git, as for every previous test_log.csv; content is otherwise identical",
+ "not_available": "output of the test cell of the E6_TEST session (not transmitted; E6_TEST is not rerun to obtain it)"
+}

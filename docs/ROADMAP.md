@@ -144,7 +144,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 
 ## Phase 5 — Calibration, explicabilité et attention (E3, E6)
 
-**Statut : E3 TERMINÉE le 09/12/2026 ; E6 implémentée sur CPU le 10/12/2026 (aucune exécution Colab). La Phase 5 reste ouverte tant qu'E6 n'est pas close.**
+**Statut : TERMINÉE le 13/12/2026** (E3 close le 09/12/2026 ; E6 close le 13/12/2026 : gel `141a19f`, amendement T4 FP32 `ba5fc68`, `E6_TEST` unique au commit `c2d0135` ; CR8 satisfait ; preuves `results/freeze.json` (36 entrées), `results/test_log.csv` (30 lignes), `results/E6_test_summary.json`, `results/E6/`).
 **Objectif :** rendre la confiance exploitable et évaluer les explications.
 **Dépendances :** Phase 4 terminée ; M* = `E2-DIR05-s0` (gelé) ; logits test gelés `E1_test_logits.npz` (SHA-256 `07e5313f…`) et `E2_test_logits.npz` (Drive).
 
@@ -169,23 +169,23 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] `GPU_BENCH` sur Colab T4 (13/12/2026, commit `2741aef`, validation) : 72 contrôles réussis, deux exécutions GPU identiques bit à bit, aucun avertissement ; CPU 59,4 s, GPU 4,1 s (×14,4) ; projection `E6_TEST` T4 177 s ; validé par Anasse ; `E6_AMEND` autorisé
 - [x] `E6_AMEND` (Colab T4, 13/12/2026 14:15:58 UTC, commit `73720d9`, 45 tests réussis dont 4 CUDA, pilote 580.82.07) ; gel à 36 entrées (`9a891663…`, les 35 premières inchangées) et benchmark (`4e8911ae…`) publiés sans modification
 - [x] Amendement publié (`ba5fc68`) et ancré dans le notebook (commit, SHA-256 du gel amendé et du benchmark) ; réglages d'exécution vérifiés égaux à ceux du benchmark (`warn_only` compris)
-- [ ] `E6_TEST` (après approbation), vérification, clôture d'E6 et de la Phase 5
+- [x] `E6_TEST` (Colab T4, 13/12/2026 15:37–15:39, commit `c2d0135`) : une exécution par variante, 4 lignes de journal ; vérifié à partir des fichiers archivés (manifestes, empreintes, indices, planche, statistiques recalculées) ; H6a confirmée pour M_FL-AT seulement ; H6b confirmée pour les trois ViT, `insufficient_pairs` pour R18 (73/100) ; H6c confirmée pour les trois ViT ; E6 et la Phase 5 closes
 **Livrables :** `src/calibration.py`, `src/explain.py`, `notebooks/05_calibration.ipynb`, `notebooks/05b_explain.ipynb`, résultats E3 et E6 dans `results/` (fichiers par variante sur Drive, `MyDrive/MediTrust/results/E6/`), `calibration.json`.
 
 - [x] Temperature scaling (grille de T, protocole E3), ECE, NLL, Brier, reliability diagrams, risk-coverage et AURC pour toutes les variantes, sur la validation
 - [x] Seuil τ (D7) sur la validation de M*
-- [ ] Grad-CAM, attention par tête, rollout, entropie
+- [x] Grad-CAM, attention par tête, rollout, entropie
 - [x] Gel de T et τ, puis évaluation test d'E3
-- [ ] Gel des paramètres E6 (protocole, §7.2), puis évaluation test d'E6
-- [ ] Test de suppression et sanity check de randomisation
-- [ ] Planches qualitatives et rédaction des limites interprétatives (consolidation finale : résolution des planches et lisibilité du graphique du sanity check, sans modifier les données)
+- [x] Gel des paramètres E6 (protocole, §7.2), puis évaluation test d'E6
+- [x] Test de suppression et sanity check de randomisation
+- [x] Planches qualitatives et rédaction des limites interprétatives (`PROJECT_STATUS.md`) ; reste pour le rapport final : résolution des planches et lisibilité du graphique du sanity check, sans modifier les données
 
 **Validation :** tableaux E3 (validation et test, avant et après) ; tableau E6 chiffré ; T, τ et paramètres E6 gelés avant leurs évaluations test.
 
 ## Phase 6 — Optimisation Edge (E5)
 
 **Objectif :** comparer FP32 et INT8 à conditions égales.
-**Statut :** maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
+**Statut : PROCHAINE PHASE, en planification (plan E5 soumis le 13/12/2026, non approuvé ; aucune implémentation).** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
 **Dépendances :** Phase 5 (M*, T).
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
