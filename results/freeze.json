@@ -1107,5 +1107,150 @@
    "indices": "computed from the test labels in E6_TEST with the frozen rules, saved in E6/E6_TEST_indices.json, checked on resume",
    "test_read_in_report": false
   }
+ },
+ {
+  "run_id": "E6-amendment-1",
+  "date": "2026-12-13 14:15:58",
+  "commit": "73720d9",
+  "items": {
+   "experiment": "E6",
+   "type": "amendment of the execution environment (no scientific change)",
+   "amends": [
+    "E6-E1-R18-s0",
+    "E6-E1-DEIT-s0",
+    "E6-E2-DIR05-s0",
+    "E6-E4-FLAT-DIR05-s0",
+    "E6-decision"
+   ],
+   "original_freeze": {
+    "commit": "f5a44a0b2176da3edfb86d8877b79708b2622419",
+    "sha256": "509c5c52f8be1775c8269e6bfbd3c23beafaa790d314da660e119cfc7538dd86",
+    "n_entries": 35
+   },
+   "config_sha256": "7c1d4e10df9211fb284c93e1771e8123ae2969766ddb5bacd77037295d9d4326",
+   "scientific_change": false,
+   "unchanged": [
+    "variants, checkpoints and their SHA-256",
+    "M*, T, tau",
+    "900, 100 and 18 images and their rules",
+    "fractions 10/25/50 %, 5 random controls, fill",
+    "seeds and streams",
+    "H6a, H6b (80 pairs, 0.5), H6c",
+    "statistics and bootstrap",
+    "E6_CONFIG (same SHA-256)",
+    "dataset MD5 and src/data.py"
+   ],
+   "supersedes": {
+    "environment": {
+     "from": "Colab CPU runtime (no GPU)",
+     "to": "Colab GPU runtime (T4), strict FP32"
+    },
+    "E6_CONFIG.environment": {
+     "from": "cpu (Colab CPU runtime); any GPU use needs separate approval",
+     "to": "as above; this amendment is the separate approval"
+    },
+    "src_sha256": {
+     "from": {
+      "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+      "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+      "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+      "explain.py": "d1e09ccfbba86106c7e688d9f73c8271488c2dad16e6cf58145f6402fd11cfec"
+     },
+     "to": {
+      "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+      "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+      "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+      "explain.py": "9f092ae155d1e5e2010e6a3cf5021345b702868d05b679fed8ae4a9eda7fcfcf"
+     }
+    }
+   },
+   "execution": {
+    "device": "cuda",
+    "gpu_name_contains": "T4",
+    "precision": "fp32",
+    "amp": false,
+    "tf32": false,
+    "settings": {
+     "matmul_allow_tf32": false,
+     "cudnn_allow_tf32": false,
+     "float32_matmul_precision": "highest",
+     "cudnn_benchmark": false,
+     "cudnn_deterministic": true,
+     "deterministic_algorithms": true,
+     "cublas_workspace_config": ":4096:8"
+    },
+    "batch_size": 32,
+    "cpu_side": "images, masks, random orders, tie-breaks, calibrated softmax (float64) and statistics on CPU",
+    "one_device_per_run": "the device is part of each manifest identity; a run is never resumed on another device"
+   },
+   "code_change": "src/explain.py made device-aware (inputs moved to the model device, outputs returned to CPU, randomised copy built on CPU then moved, strict FP32 guard); CPU outputs bit-identical to the frozen code",
+   "benchmark": {
+    "file": "E6_gpu_benchmark.json",
+    "sha256": "4e8911aef16de226d81cb64f6cfaa9ae550985961c51ca367d79a4d2b488082a",
+    "commit": "2741aef520c678115a50cce535edf6fe7768601a",
+    "date": "2026-12-13 13:34:20",
+    "verdict": "passed",
+    "tolerances": {
+     "targets_identical": true,
+     "p0_target_max_abs": 0.0001,
+     "correct0_identical": true,
+     "maps_rel_max_abs": {
+      "gradcam": 0.001,
+      "rollout": 0.0001
+     },
+     "maps_spearman_min": 0.999,
+     "constant_flags_identical": true,
+     "entropy_max_abs": 0.0001,
+     "cls_self_mass_max_abs": 1e-05,
+     "cls_rows_plate_max_abs": 1e-05,
+     "parity_max_abs": 1e-05,
+     "random_p_max_abs": 0.001,
+     "random_correct_identical": true,
+     "guided_mask_jaccard_min": 0.98,
+     "guided_p_max_abs": 0.01,
+     "guided_correct_max_mismatch": 1,
+     "mean_drop_max_abs": 0.001,
+     "sanity_random_weights_identical": true,
+     "sanity_spearman_max_abs": 0.01,
+     "sanity_undefined_identical": true,
+     "gpu_repeat_bitwise_identical": true
+    },
+    "n_checks": 72,
+    "environment": {
+     "gpu_name": "Tesla T4",
+     "cuda": "13.0",
+     "cudnn": 92900,
+     "torch": "2.14.1+cu130",
+     "timm": "1.0.31",
+     "numpy": "2.4.6",
+     "scipy": "1.16.3",
+     "python": "3.13.18"
+    },
+    "driver_note": "the GPU driver version was not recorded by GPU_BENCH (its repeatability note mentions it by mistake); it is recorded below from the amendment session",
+    "timing_validation_measured_seconds": {
+     "cpu": 59.41173587399999,
+     "gpu1": 4.138391713999681,
+     "gpu2": 3.2593834209999386
+    },
+    "projection_E6_TEST_seconds": {
+     "cpu": 2873.9746001499993,
+     "gpu": 177.3336527666705,
+     "note": "linear estimate from 18 validation images, model loading, data loading and figures excluded"
+    },
+    "gpu_memory_max_mb": {
+     "allocated": 546.14892578125,
+     "reserved": 650.0
+    }
+   },
+   "amendment_session": {
+    "commit": "73720d9b11aaf95355367e86a34caf6421641963",
+    "gpu_name": "Tesla T4",
+    "gpu_driver": "580.82.07",
+    "cuda": "13.0",
+    "torch": "2.14.1+cu130",
+    "tests": "45 passed, 2 warnings in 59.44s"
+   },
+   "test_read_in_amendment": false
+  }
  }
 ]
