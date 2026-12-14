@@ -250,3 +250,77 @@ def test_run_test_variant_saved_not_logged(test_env):
     calls = []
     again = E.run_test_variant("E5-X-fp32", **{**kw, "hook": calls.append})
     assert calls == [] and again == json.loads(json.dumps(res)) and [r["run_id"] for r in _rows(kw["log_path"])] == ["E5-X-fp32"]
+
+
+# --------------------------------------------------------------------------- #
+# Memory-saving paths: identical results
+# --------------------------------------------------------------------------- #
+
+def test_read_npz_member_rows_identical(tmp_path):
+    a = np.random.default_rng(0).integers(0, 256, (37, 4, 4, 3), dtype=np.uint8)
+    y = np.arange(37, dtype=np.int64)
+    for compressed in (True, False):
+        p = tmp_path / f"d{compressed}.npz"
+        (np.savez_compressed if compressed else np.savez)(p, train_images=a, train_labels=y)
+        rows = np.array([0, 3, 4, 20, 36])
+        assert np.array_equal(E.read_npz_member(p, "train_images", rows, chunk_rows=4), a[rows])
+        assert np.array_equal(E.read_npz_member(p, "train_images"), a)
+        assert np.array_equal(E.read_npz_member(p, "train_labels"), y)
+        assert E.npz_member_shape(p, "train_images")[0] == (37, 4, 4, 3)
+        with pytest.raises(ValueError):
+            E.read_npz_member(p, "train_images", np.array([3, 1]))
+
+
+def _digest(path):
+    import hashlib
+    import onnx
+    m = onnx.load(str(path))
+    return hashlib.sha256(repr((sorted((i.name, onnx.numpy_helper.to_array(i).tobytes()) for i in m.graph.initializer),
+                                [(n.op_type, list(n.input)) for n in m.graph.node])).encode()).hexdigest()
+
+
+def test_percentile_low_memory_identical_to_onnxruntime(exported):
+    from onnxruntime.quantization import CalibrationDataReader, CalibrationMethod, QuantFormat, QuantType, quantize_static
+    name, model, raw, pre, io, d = exported
+
+    class R(E.CalibrationReader, CalibrationDataReader):
+        pass
+
+    cal = _images(24, 7)
+    stock = d / "stock_pct.onnx"
+    quantize_static(str(pre), str(stock), R(cal, np.arange(24), batch=8), quant_format=QuantFormat.QDQ,
+                    activation_type=QuantType.QInt8, weight_type=QuantType.QInt8, per_channel=True, reduce_range=False,
+                    calibrate_method=CalibrationMethod.Percentile, op_types_to_quantize=E.STATIC_OPS,
+                    extra_options={"CalibPercentile": E.PERCENTILE})
+    low = d / "low_pct.onnx"
+    E.quantize(pre, low, "static", cal, np.arange(24), calibration="Percentile")
+    x = _images(5, 8)
+    assert _digest(stock) == _digest(low) and np.array_equal(E.onnx_logits(stock, x, 1), E.onnx_logits(low, x, 1))
+
+
+def test_quantize_isolated_identical_and_guarded(exported):
+    name, model, raw, pre, io, d = exported
+    cal = _images(16, 9)
+    a, b = d / "in.onnx", d / "iso.onnx"
+    E.quantize(pre, a, "static", cal, np.arange(16))
+    r = E.quantize_isolated(pre, b, "static", cal, np.arange(16), min_available_gb=0.05)
+    assert _digest(a) == _digest(b) and r["memory"]["child_peak_rss_gb"] > 0
+    with pytest.raises(MemoryError):
+        E.quantize_isolated(pre, d / "never.onnx", "static", cal, np.arange(16), limit_gb=0.01)
+
+
+def test_mem_report_and_guard():
+    r = E.mem_report("test", echo=False)
+    assert r["rss_gb"] > 0 and r["total_gb"] > 0 and r["available_gb"] > 0
+    with pytest.raises(MemoryError):
+        E.mem_guard("test", limit_gb=0.0)
+
+
+def test_onnx_batch_dimension_dynamic_and_tracer_warning_harmless(exported):
+    """The TracerWarning of the DeiT export comes from timm's patch-embedding size check (H == 224), always true
+    after the internal Resize; the batch dimension stays dynamic: FP32 logits are identical for batch 1, 2, 7, 64."""
+    name, model, raw, pre, io, d = exported
+    x = _images(64, 10)
+    ref = E.onnx_logits(pre, x, 64)
+    for b in (1, 2, 7):
+        assert np.array_equal(E.onnx_logits(pre, x, b), ref)

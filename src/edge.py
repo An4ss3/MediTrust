@@ -208,10 +208,19 @@ def quantize(pre_path, out_path, method: str, calib_images_u8=None, calib_idx=No
         class _R(CalibrationReader, CalibrationDataReader):
             pass
         extra = {"CalibPercentile": PERCENTILE} if calibration == "Percentile" else {}
-        quantize_static(str(pre_path), str(out_path), _R(calib_images_u8, calib_idx), quant_format=QuantFormat.QDQ,
+        reader = _R(calib_images_u8, calib_idx)
+        cache = None
+        if calibration == "Percentile":
+            # identical ranges to ONNX Runtime's Percentile calibrater, without keeping every intermediate tensor of the
+            # 512 images in memory (see percentile_tensors_range); passed through ONNX Runtime's calibration cache
+            import tempfile
+            from onnxruntime.quantization.calibrate import save_tensors_data
+            cache = Path(tempfile.mkdtemp(prefix="e5_cache_")) / "percentile.json"
+            save_tensors_data(percentile_tensors_range(pre_path, reader, PERCENTILE, STATIC_OPS), cache)
+        quantize_static(str(pre_path), str(out_path), None if cache else reader, quant_format=QuantFormat.QDQ,
                         activation_type=QuantType.QInt8, weight_type=QuantType.QInt8, per_channel=True, reduce_range=False,
                         calibrate_method=getattr(CalibrationMethod, calibration), op_types_to_quantize=STATIC_OPS,
-                        extra_options=extra)
+                        extra_options=extra, **({"calibration_cache_path": str(cache)} if cache else {}))
         params = {"format": "QDQ", "activation_type": "QInt8", "weight_type": "QInt8", "per_channel": True,
                   "reduce_range": False, "calibration": calibration, "op_types": STATIC_OPS,
                   "percentile": PERCENTILE if calibration == "Percentile" else None}
@@ -280,8 +289,9 @@ def onnx_logits(path, images_u8, batch: int = EVAL_BATCH, threads: int = 0) -> n
                            for i in range(0, len(images_u8), batch)]).astype(np.float32)
 
 
-def torch_logits(model, images_u8, batch: int = EVAL_BATCH) -> np.ndarray:
-    """PyTorch FP32 reference on CPU (eval, no AMP), same [0, 1] input as the ONNX contract."""
+def torch_logits(model, images_u8, batch: int = 64) -> np.ndarray:
+    """PyTorch FP32 reference on CPU (eval, no AMP), same [0, 1] input as the ONNX contract (batch 64: CR7 reference,
+    PyTorch outputs are batch-invariant within about 1e-7)."""
     from src.evaluate import predict
 
     return predict(model.eval().float().cpu(), images_u8, batch_size=batch, device="cpu", amp=False)
@@ -587,3 +597,215 @@ E5_CONFIG = {
 
 def config_sha256(config: dict = None) -> str:
     return hashlib.sha256(json.dumps(config or E5_CONFIG, sort_keys=True).encode()).hexdigest()
+
+
+# --------------------------------------------------------------------------- #
+# Memory: instrumentation, budget, streaming reads, low-memory calibration, isolated quantization
+# (technical only: no effect on data, indices, methods or parameters)
+# --------------------------------------------------------------------------- #
+
+MEM_LIMIT_GB = 9.5         # stop before the process tree uses more than this (Colab CPU runtime: 12.67 GB)
+MIN_AVAILABLE_GB = 1.5     # stop when the system has less than this available
+TORCH_BATCH = 64           # PyTorch FP32 reference batch for CR7 (PyTorch is batch-invariant within ~1e-7)
+
+
+def _cgroup_limit_gb():
+    for p in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            v = open(p).read().strip()
+            if v.isdigit() and int(v) < 1 << 60:
+                return int(v) / 2**30
+        except OSError:
+            pass
+    return None
+
+
+def mem_report(label: str = "", child_pids=(), echo: bool = True) -> dict:
+    """RSS of this process and of the given children, process peak, system available and total memory, cgroup
+    limit of the runtime. Printed immediately (flush) so that it is visible even if the runtime crashes later."""
+    import psutil
+
+    p = psutil.Process()
+    rss = p.memory_info().rss / 2**30
+    kids = 0.0
+    for pid in child_pids:
+        try:
+            c = psutil.Process(pid)
+            kids += sum(q.memory_info().rss for q in [c, *c.children(recursive=True)]) / 2**30
+        except psutil.Error:
+            pass
+    vm = psutil.virtual_memory()
+    try:
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20      # Linux: kB
+    except ImportError:
+        peak = getattr(p.memory_info(), "peak_wset", 0) / 2**30                   # Windows
+    rep = {"label": label, "rss_gb": round(rss, 3), "children_rss_gb": round(kids, 3), "peak_rss_gb": round(peak, 3),
+           "available_gb": round(vm.available / 2**30, 3), "total_gb": round(vm.total / 2**30, 3), "cgroup_limit_gb": _cgroup_limit_gb()}
+    if echo:
+        print(f"[mem] {label:42} rss {rss:5.2f} GB | children {kids:5.2f} GB | peak {peak:5.2f} GB | available "
+              f"{rep['available_gb']:5.2f} / {rep['total_gb']:5.2f} GB", flush=True)
+    return rep
+
+
+def mem_guard(label: str, limit_gb: float = MEM_LIMIT_GB, min_available_gb: float = MIN_AVAILABLE_GB) -> dict:
+    """Preventive stop before a heavy step."""
+    r = mem_report(label)
+    if r["rss_gb"] + r["children_rss_gb"] > limit_gb or r["available_gb"] < min_available_gb:
+        raise MemoryError(f"memory budget exceeded before '{label}': {r}")
+    return r
+
+
+def read_npz_member(path, member: str, rows=None, chunk_rows: int = 2048) -> np.ndarray:
+    """Read one array of an .npz file by streaming its zip member (compressed or not), keeping only the requested
+    sorted unique row indices (all rows if None). Never decompresses the other members, never holds the full array
+    when rows are given. Result identical to np.load(path)[member][rows]."""
+    import zipfile
+    from numpy.lib import format as npf
+
+    name = member if member.endswith(".npy") else member + ".npy"
+    with zipfile.ZipFile(path) as z, z.open(name) as f:
+        version = npf.read_magic(f)
+        shape, fortran, dtype = (npf.read_array_header_1_0 if version == (1, 0) else npf.read_array_header_2_0)(f)
+        if fortran or dtype.hasobject:
+            raise ValueError(f"{member}: unsupported layout")
+        row_shape, n = shape[1:], shape[0]
+        row_bytes = int(np.prod(row_shape, dtype=np.int64)) * dtype.itemsize
+        if rows is None:
+            out = np.frombuffer(f.read(n * row_bytes), dtype=dtype).reshape(shape).copy()
+            return out
+        rows = np.asarray(rows, dtype=np.int64)
+        if len(rows) and (np.any(np.diff(rows) <= 0) or rows[0] < 0 or rows[-1] >= n):
+            raise ValueError("rows must be sorted, unique and within range")
+        out = np.empty((len(rows), *row_shape), dtype=dtype)
+        k, start = 0, 0
+        while start < n and k < len(rows):
+            stop = min(start + chunk_rows, n)
+            buf = np.frombuffer(f.read((stop - start) * row_bytes), dtype=dtype).reshape((stop - start, *row_shape))
+            j = np.searchsorted(rows, stop)
+            out[k:j] = buf[rows[k:j] - start]
+            k, start = j, stop
+        return out
+
+
+def npz_member_shape(path, member: str):
+    import zipfile
+    from numpy.lib import format as npf
+
+    with zipfile.ZipFile(path) as z, z.open(member if member.endswith(".npy") else member + ".npy") as f:
+        version = npf.read_magic(f)
+        return (npf.read_array_header_1_0 if version == (1, 0) else npf.read_array_header_2_0)(f)
+
+
+def percentile_tensors_range(pre_path, reader, percentile: float = PERCENTILE, op_types=None, work_dir=None):
+    """Exact, low-memory equivalent of ONNX Runtime's Percentile calibration (quantize_static, CalibrationMethod.
+    Percentile: symmetric, 2048 bins, histogram of absolute values). The stock calibrater keeps the full intermediate
+    tensors of every calibration batch in memory and builds each histogram once over all values. Here: pass 1 computes
+    the same global minima and maxima batch by batch; pass 2 adds per-batch histograms built on the same global range
+    and bin count, which gives identical counts and edges (np.histogram counts each value independently). The result
+    is the same TensorsData; quantize() then uses it through ONNX Runtime's calibration cache."""
+    import tempfile
+    from onnxruntime.quantization.calibrate import CalibrationMethod, HistogramCollector, PercentileCalibrater, TensorsData
+
+    with tempfile.TemporaryDirectory(prefix="e5_pct_", dir=work_dir) as d:
+        cal = PercentileCalibrater(Path(pre_path), op_types or STATIC_OPS, os.path.join(d, "augmented.onnx"),
+                                   symmetric=True, num_bins=2048, percentile=percentile)
+        cal.augment_graph()
+        cal.create_inference_session()
+        sess, names = cal.infer_session, [o.name for o in cal.infer_session.get_outputs()]
+        wanted = [n for n in names if n in cal.tensors_to_calibrate]
+        stats = {}
+        reader.rewind()
+        while (feed := reader.get_next()) is not None:                       # pass 1: global extrema
+            for n, a in zip(names, sess.run(None, feed)):
+                if n not in cal.tensors_to_calibrate:
+                    continue
+                a = a.reshape(-1)
+                ab = np.absolute(a)
+                cur = (np.nanmin(a), np.nanmax(a), ab.min(), ab.max()) if a.size else None
+                if cur is None:
+                    continue
+                if n not in stats:
+                    stats[n] = list(cur)
+                else:
+                    s = stats[n]
+                    s[0], s[1], s[2], s[3] = min(s[0], cur[0]), max(s[1], cur[1]), min(s[2], cur[2]), max(s[3], cur[3])
+        hists = {}
+        reader.rewind()
+        while (feed := reader.get_next()) is not None:                       # pass 2: histograms on the global range
+            for n, a in zip(names, sess.run(None, feed)):
+                if n not in stats:
+                    continue
+                h, e = np.histogram(np.absolute(a.reshape(-1)), bins=2048, range=(stats[n][2], stats[n][3]))
+                if n in hists:
+                    hists[n][0] += h
+                else:
+                    hists[n] = [h, e.astype(a.dtype)]
+        del sess, cal
+        col = HistogramCollector(method="percentile", symmetric=True, num_bins=2048, num_quantized_bins=2048,
+                                 percentile=percentile, scenario="same")
+        col.histogram_dict = {n: (hists[n][0], hists[n][1], stats[n][0], stats[n][1]) for n in wanted if n in hists}
+        return TensorsData(CalibrationMethod.Percentile, col.compute_collection_result())
+
+
+def _quantize_child(spec_path: str) -> None:
+    """Entry point of the isolated quantization subprocess (python -m src.edge --quantize-child spec.json)."""
+    spec = json.load(open(spec_path, encoding="utf-8"))
+    imgs = np.load(spec["calib_npy"]) if spec.get("calib_npy") else None
+    idx = np.arange(len(imgs)) if imgs is not None else None
+    r = quantize(spec["pre"], spec["out"], spec["method"], imgs, idx, calibration=spec.get("calibration", "MinMax"))
+    json.dump(r, open(spec["result"], "w", encoding="utf-8"))
+
+
+def quantize_isolated(pre_path, out_path, method: str, calib_images_u8=None, calib_idx=None, calibration: str = "MinMax",
+                      limit_gb: float = MEM_LIMIT_GB, min_available_gb: float = MIN_AVAILABLE_GB, poll_s: float = 0.25) -> dict:
+    """Run quantize() in a subprocess (same function, same inputs: the selected calibration images are written as an
+    uint8 .npy file and read back unchanged), watch the memory of the process tree, kill the child and raise
+    MemoryError before the runtime crashes. Returns quantize()'s result plus the measured peaks."""
+    import psutil
+    import tempfile
+
+    d = tempfile.mkdtemp(prefix="e5_q_")
+    spec = {"pre": str(pre_path), "out": str(out_path), "method": method, "calibration": calibration,
+            "result": os.path.join(d, "result.json"), "calib_npy": None}
+    if method == "static":
+        spec["calib_npy"] = os.path.join(d, "calib.npy")
+        np.save(spec["calib_npy"], np.ascontiguousarray(np.asarray(calib_images_u8)[np.asarray(calib_idx)]))
+    json.dump(spec, open(os.path.join(d, "spec.json"), "w", encoding="utf-8"))
+    parent = psutil.Process()
+    child = subprocess.Popen([sys.executable, "-m", "src.edge", "--quantize-child", os.path.join(d, "spec.json")],
+                             cwd=str(Path(__file__).resolve().parents[1]), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    peak_child = peak_tree = 0.0
+    killed = None
+    t0 = time.perf_counter()
+    mem_report(f"quantize {method}/{calibration}: start", (child.pid,))
+    last_print = t0
+    while child.poll() is None:
+        try:
+            c = psutil.Process(child.pid)
+            crss = c.memory_info().rss + sum(k.memory_info().rss for k in c.children(recursive=True))
+        except psutil.Error:
+            crss = 0
+        tree = (parent.memory_info().rss + crss) / 2**30
+        peak_child, peak_tree = max(peak_child, crss / 2**30), max(peak_tree, tree)
+        avail = psutil.virtual_memory().available / 2**30
+        if tree > limit_gb or avail < min_available_gb:
+            killed = f"process tree {tree:.2f} GB (limit {limit_gb}) or available {avail:.2f} GB (minimum {min_available_gb})"
+            child.kill()
+            break
+        if time.perf_counter() - last_print > 10:
+            mem_report(f"quantize {method}/{calibration}: running", (child.pid,)); last_print = time.perf_counter()
+        time.sleep(poll_s)
+    out = child.communicate()[0]
+    mem_report(f"quantize {method}/{calibration}: end (child peak {peak_child:.2f} GB)")
+    if killed:
+        raise MemoryError(f"quantization stopped before a crash: {killed}")
+    if child.returncode != 0:
+        raise RuntimeError(f"quantization subprocess failed (code {child.returncode}): {out[-2000:]}")
+    r = json.load(open(spec["result"], encoding="utf-8"))
+    r["memory"] = {"child_peak_rss_gb": peak_child, "tree_peak_rss_gb": peak_tree, "seconds": time.perf_counter() - t0}
+    return r
+
+
+if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--quantize-child":
+    _quantize_child(sys.argv[2])
