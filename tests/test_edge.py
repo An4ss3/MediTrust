@@ -324,3 +324,256 @@ def test_onnx_batch_dimension_dynamic_and_tracer_warning_harmless(exported):
     ref = E.onnx_logits(pre, x, 64)
     for b in (1, 2, 7):
         assert np.array_equal(E.onnx_logits(pre, x, b), ref)
+
+
+# --------------------------------------------------------------------------- #
+# Strategy B: T4 reference, CPU lock, resumable pipeline, diagnostics, projection
+# --------------------------------------------------------------------------- #
+
+TAU = {"tau": 0.9968, "threshold_bin": 9968, "bins": 10000}
+
+
+def test_onnx_logits_timing_and_threads_identical(exported):
+    name, model, raw, pre, io, d = exported
+    x = _images(9, 11)
+    t = {}
+    z0 = E.onnx_logits(pre, x, 4, 0, timing=t)
+    assert set(t) == {"session_s", "inference_s", "n", "batch", "threads"} and t["n"] == 9 and t["batch"] == 4
+    for th in (1, 2):
+        assert np.array_equal(E.onnx_logits(pre, x, 4, th), z0)                    # intra-op threads: bit-identical
+
+
+def test_run_test_variant_eval_settings_recorded_and_checked(test_env):
+    kw, tmp = test_env
+    with pytest.raises(KeyboardInterrupt):
+        E.run_test_variant("E5-X-fp32", **{**kw, "eval_batch": 1, "eval_threads": 1,
+                                           "hook": lambda s: (_ for _ in ()).throw(KeyboardInterrupt) if s == "metrics" else None})
+    man = json.load(open(tmp / "out" / "E5-X-fp32" / "manifest.json", encoding="utf-8"))
+    assert man["ident"]["eval_batch"] == 1 and man["ident"]["eval_threads"] == 1
+    with pytest.raises(PermissionError):
+        E.run_test_variant("E5-X-fp32", **kw)                                       # other batch / threads: refused
+
+
+def test_strict_fp32_state_and_refusal(monkeypatch):
+    monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    try:
+        s = E.cuda_strict_fp32()
+        assert all(s[k] == v for k, v in E.STRICT_FP32_STATE.items()) and s["amp"] is False
+        E.check_strict_fp32()
+        torch.backends.cuda.matmul.allow_tf32 = True
+        with pytest.raises(RuntimeError):
+            E.check_strict_fp32()
+        torch.backends.cuda.matmul.allow_tf32 = False
+        monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG")
+        with pytest.raises(RuntimeError):
+            E.check_strict_fp32()
+    finally:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.use_deterministic_algorithms(False)
+        torch.backends.cudnn.deterministic = False
+
+
+def test_gpu_cpu_check_criterion():
+    a = np.random.default_rng(0).normal(size=(10, 9)).astype(np.float32)
+    assert E.gpu_cpu_check(a, a.copy())["passed"]
+    b = a.copy(); b[3, 0] += 1e-4                                                    # strictly below 1e-4 required
+    r = E.gpu_cpu_check(a, b)
+    assert not r["passed"] and r["worst_row"] == 3
+    c = a.copy(); c[5] = 0; c[5, (a[5].argmax() + 1) % 9] = 1
+    assert E.gpu_cpu_check(a, c)["n_argmax_disagreements"] >= 1 and not E.gpu_cpu_check(a, c)["passed"]
+
+
+def test_torch_ref_save_load_and_tamper(tmp_path):
+    z = np.random.default_rng(1).normal(size=(12, 9)).astype(np.float32)
+    y, idx = np.arange(12) % 9, np.arange(12)
+    meta = {"source_checkpoint_sha256": "c" * 64, "numerics_strict": E.STRICT_FP32_STATE, "batch": 64}
+    E.save_torch_ref(tmp_path, "S", z, y, idx, {**meta, "seconds_synchronised": 1.5})
+    got, man, mh = E.load_torch_ref(tmp_path, "S", y, idx, meta)
+    assert np.array_equal(got, z) and man["n"] == 12 and mh == E.file_sha256(tmp_path / "S" / "manifest.json")
+    for bad in ({"labels": (y + 1) % 9}, {"indices": idx[::-1].copy()}):
+        with pytest.raises(PermissionError):
+            E.load_torch_ref(tmp_path, "S", bad.get("labels", y), bad.get("indices", idx), meta)
+    with pytest.raises(PermissionError):
+        E.load_torch_ref(tmp_path, "S", y, idx, {**meta, "batch": 32})               # provenance differs
+    with pytest.raises(PermissionError):
+        E.load_torch_ref(tmp_path, "OTHER", y, idx, meta)                             # missing
+    p = tmp_path / "S" / "logits.npz"
+    np.savez_compressed(p, logits=z + 1, labels=y, indices=idx)
+    with pytest.raises(PermissionError):
+        E.load_torch_ref(tmp_path, "S", y, idx, meta)                                 # modified file
+
+
+def test_cpu_lock_and_attempts_log(tmp_path):
+    env = E.cpu_report()
+    lock = E.cpu_lock(env)
+    assert lock["eval_batch"] == E.EVAL_BATCH and lock["eval_intra_op_num_threads"] == E.EVAL_THREADS
+    assert lock["providers"] == ["CPUExecutionProvider"] and lock["onnxruntime"] == E.ORT_VERSION
+    log = tmp_path / "attempts.jsonl"
+    E.check_cpu_lock(lock, E.cpu_lock(env), log, "E5_TEST", "colab-cpu")
+    other = json.loads(json.dumps(env))
+    other["cpuid_flags"] = {**other["cpuid_flags"], "avx512_vnni": not other["cpuid_flags"].get("avx512_vnni")}
+    with pytest.raises(PermissionError, match="CPU lock"):
+        E.check_cpu_lock(lock, E.cpu_lock(other), log, "E5_TEST", "colab-cpu")
+    with pytest.raises(PermissionError):
+        E.check_cpu_lock(lock, E.cpu_lock(env, eval_batch=1), log)                   # scientific batch is locked too
+    lines = [json.loads(line) for line in open(log, encoding="utf-8")]
+    assert [x["compatible"] for x in lines] == [True, False, False] and lines[1]["differences"][0]["field"] == "cpuid_flags"
+
+
+def test_step_store_resume_context_and_tamper(tmp_path):
+    st = E.StepStore(tmp_path / "state", {"a": 1}, base=tmp_path)
+    calls = []
+
+    def make():
+        calls.append(1)
+        p = tmp_path / "f.bin"; p.write_bytes(b"abc")
+        return [p], {"x": (1, 2)}
+
+    e = st.run("k", make)
+    assert e["data"] == {"x": [1, 2]} and list(e["files"]) == ["f.bin"]
+    st2 = E.StepStore(tmp_path / "state", {"a": 1}, base=tmp_path)
+    assert st2.run("k", make) == e and calls == [1] and st2.resumed == ["k"]
+    with pytest.raises(PermissionError):
+        E.StepStore(tmp_path / "state", {"a": 2}, base=tmp_path)                      # other context: no resume
+    (tmp_path / "f.bin").write_bytes(b"abd")
+    with pytest.raises(PermissionError):
+        E.StepStore(tmp_path / "state", {"a": 1}, base=tmp_path).run("k", make)        # modified file: stop
+    (tmp_path / "f.bin").unlink()
+    with pytest.raises(PermissionError):
+        E.StepStore(tmp_path / "state", {"a": 1}, base=tmp_path).get("k")              # missing file: stop
+
+
+def _pipeline_inputs():
+    torch.manual_seed(3)
+    m = build_model("R18", pretrained=False).eval()
+    variants = [("E5-S1-fp32", "S1", "R18", "fp32"), ("E5-S1-static", "S1", "R18", "static"), ("E5-S1-dynamic", "S1", "R18", "dynamic")]
+    sources = {"S1": {"path": "-", "sha256": "s" * 64, "model": "R18", "T": 1.3, "tau": None}}
+    return m, variants, sources, _images(10, 21), np.arange(10) % 9, _images(8, 22)
+
+
+def test_build_and_validate_resume_identical(tmp_path, monkeypatch):
+    m, variants, sources, x, y, cal = _pipeline_inputs()
+    monkeypatch.setattr(E, "STATIC_LOSS_THRESHOLD", -1.0)                           # force the Percentile path
+    kw = dict(load_model=lambda s: m, variants=variants)
+
+    def run(d, hook=None, ctx=None):
+        st = E.StepStore(d / "state", ctx or {"c": 1}, base=d)
+        return E.build_and_validate(sources, x, y, cal, d / "onnx", st, hook=hook, **kw), st
+
+    (ra, ta), sa = run(tmp_path / "A")
+    assert ra["E5-S1-static"]["static_choice"]["percentile_tried"] and ra["E5-S1-fp32"]["parity"]["passed"]
+
+    def stop(key):
+        if key == "int8_val:E5-S1-static:Percentile":
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path / "B", stop)
+    (rb, tb), sb = run(tmp_path / "B")
+    assert {"export:S1", "torch_cpu:S1", "fp32_val:S1", "quant:E5-S1-static:MinMax", "int8_val:E5-S1-static:MinMax",
+            "quant:E5-S1-static:Percentile"} <= set(sb.resumed)
+    assert sb.computed[0] == "int8_val:E5-S1-static:Percentile" and "export:S1" not in sb.computed
+    assert tb == {k: v for k, v in tb.items()} and tb["S1/export"] == json.load(open(tmp_path / "B" / "state" / "state.json"))["steps"]["export:S1"]["seconds"]
+    for v in ra:
+        assert np.array_equal(ra[v]["val_logits"], rb[v]["val_logits"]), v
+        assert ra[v]["val_metrics"] == rb[v]["val_metrics"] and ra[v]["compatible"] == rb[v]["compatible"]
+    assert ra["E5-S1-static"]["static_choice"] == rb["E5-S1-static"]["static_choice"]
+    (rc, _), sc = run(tmp_path / "B")                                               # complete: nothing recomputed
+    assert sc.computed == [] and all(np.array_equal(rc[v]["val_logits"], rb[v]["val_logits"]) for v in rb)
+    final = tmp_path / "B" / "onnx" / "E5-S1-static.onnx"
+    final.write_bytes(final.read_bytes() + b"x")
+    with pytest.raises(PermissionError):
+        run(tmp_path / "B")                                                          # modified final file: stop
+    with pytest.raises(PermissionError):
+        run(tmp_path / "B", ctx={"c": 2})                                            # other context: refused
+
+
+def test_build_and_validate_failure_recorded_not_retried(tmp_path, monkeypatch):
+    m, variants, sources, x, y, cal = _pipeline_inputs()
+    real, calls = E.quantize_isolated, []
+
+    def q(pre, out, method, *a, **k):
+        calls.append(method)
+        if method == "dynamic":
+            raise RuntimeError("simulated failure")
+        return real(pre, out, method, *a, **{**k, "min_available_gb": 0.05})
+
+    monkeypatch.setattr(E, "quantize_isolated", q)
+    st = E.StepStore(tmp_path / "state", {}, base=tmp_path)
+    rec, _ = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx", st, lambda s: m, variants=variants)
+    assert not rec["E5-S1-dynamic"]["compatible"] and "simulated" in rec["E5-S1-dynamic"]["diagnostic"] and rec["E5-S1-static"]["compatible"]
+    n = len(calls)
+    st2 = E.StepStore(tmp_path / "state", {}, base=tmp_path)
+    rec2, _ = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx", st2, lambda s: m, variants=variants)
+    assert len(calls) == n and rec2["E5-S1-dynamic"]["diagnostic"] == rec["E5-S1-dynamic"]["diagnostic"] and st2.computed == []
+
+
+def test_build_and_validate_uses_given_reference(tmp_path):
+    m, variants, sources, x, y, cal = _pipeline_inputs()
+    ref = E.torch_logits(m, x)
+    st = E.StepStore(tmp_path / "state", {}, base=tmp_path)
+    rec, timing = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx", st, lambda s: m, torch_ref={"S1": ref},
+                                       variants=variants[:1])
+    assert rec["E5-S1-fp32"]["parity"]["passed"] and "S1/torch_val" not in timing and "torch_cpu:S1" not in st.computed
+    st2 = E.StepStore(tmp_path / "state2", {}, base=tmp_path)
+    bad = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx2", st2, lambda s: m, torch_ref={"S1": ref + 0.01},
+                               variants=variants)[0]
+    assert not bad["E5-S1-fp32"]["parity"]["passed"] and not bad["E5-S1-dynamic"]["compatible"]   # CR7 failure stops the variants
+
+
+def test_batch_diagnostic_counts_changes():
+    rng = np.random.default_rng(5)
+    y = np.arange(40) % 9
+    za = rng.normal(size=(40, 9)).astype(np.float32)
+    za[np.arange(40), y] += 9.0                                                      # confident and correct
+    zb = za.copy()
+    zb[0] = za[0]; zb[0, (y[0] + 1) % 9] += 20.0                                     # one prediction change
+    zb[1, y[1]] -= 3.0                                                               # one confidence drop
+    r = E.batch_diagnostic(za, zb, y, 1.0, TAU)
+    assert not r["bit_identical"] and r["n_prediction_changes"] == 1 and r["prediction_changes"][0]["row"] == 0
+    assert r["argmax_agreement"] == pytest.approx(39 / 40) and r["logit_abs_diff"]["max"] == pytest.approx(20.0, abs=1e-5)
+    assert r["n_accept_flag_changes"] >= 1 and {c["row"] for c in r["accept_flag_changes"]} <= {0, 1}
+    assert set(r["metrics"]) == {"batch_1", "batch_256"} and set(r["selective"]) == {"batch_1", "batch_256"}
+    same = E.batch_diagnostic(za, za.copy(), y, 1.0)
+    assert same["bit_identical"] and same["n_prediction_changes"] == 0 and "selective" not in same
+    assert E.threads_equivalence(za, za.copy())["bit_identical"]
+
+
+def test_project_costs_fixed_and_proportional():
+    p = E.project_costs({"a": 0.01, "b": 0.02}, {"a": 1.0, "b": 2.0}, {"s": 5.0}, {"b": 50.0},
+                        {"variant": "b", "quantize_s": 60.0, "per_image_s": 0.02, "session_s": 2.0},
+                        bench_s=100.0, torch_ref_s=300.0, n_val=1000, n_test=500)
+    assert p["E5_REPORT_cpu"] == {"fixed_s": 58.0, "proportional_s": 30.0, "total_s": 88.0}
+    assert p["E5_TEST"] == {"fixed_s": 3.0, "proportional_s": 15.0, "total_s": 18.0}
+    assert p["E5_REPORT_percentile_conditional_s"] == pytest.approx(82.0)
+    assert p["total_without_percentile_s"] == pytest.approx(88 + 18 + 100 + 300)
+    assert p["total_with_percentile_s"] == pytest.approx(88 + 18 + 100 + 300 + 82)
+
+
+def test_config_strategy_b_fields():
+    c = E.E5_CONFIG
+    assert c["evaluation"]["batch"] == E.EVAL_BATCH and c["evaluation"]["intra_op_num_threads"] == E.EVAL_THREADS
+    assert c["torch_reference"]["gpu_cpu_check"]["max_abs_logit_diff_below"] == 1e-4 and c["torch_reference"]["batch"] == 64
+    assert c["parity_CR7"]["max_abs_logit_diff_below"] == 1e-3 and c["parity_CR7"]["argmax_agreement"] == 1.0
+    assert c["static"]["reduce_range"] is False and c["static"]["calibration"] == "MinMax"   # quantization unchanged
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available")
+@pytest.mark.parametrize("name", ["R18", "DEIT"])
+def test_torch_reference_cuda_matches_cpu(name, monkeypatch):
+    """Strict FP32 on CUDA against PyTorch CPU on random weights (local GPU: indicative; the T4 check is the criterion)."""
+    monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    try:
+        E.cuda_strict_fp32()
+        torch.manual_seed(0)
+        m = build_model(name, pretrained=False).eval()
+        x = _images(70, 30)
+        zc, _ = E.timed_torch_logits(m, x, "cpu")
+        zg, _ = E.timed_torch_logits(m, x, "cuda")
+        zg2, _ = E.timed_torch_logits(m, x, "cuda")
+        r = E.gpu_cpu_check(zc, zg)
+        print(name, r["max_abs_logit_diff"], np.array_equal(zg, zg2))
+        assert r["passed"], r
+    finally:
+        torch.use_deterministic_algorithms(False)
+        torch.backends.cudnn.deterministic = False

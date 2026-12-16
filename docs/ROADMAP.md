@@ -192,7 +192,11 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Plan E5 approuvé (13/12/2026) : M* dynamique seulement, matrice R18/DEIT × {statique, dynamique}, 8 évaluations ONNX, Colab CPU pour les métriques, PC local pour la latence, identifiants `E5-<run>-<méthode>`
 - [x] `src/edge.py`, `tests/test_edge.py` (26 tests, 34 après le correctif mémoire), `notebooks/06_edge.ipynb` (`E5_PILOT` par défaut, `E5_REPORT`, `E5_BENCHMARK`, `E5_TEST`), exécution à blanc synthétique (verrous, incompatibilité, interruption, reprise)
 - [x] Premier `E5_PILOT` (Colab CPU, `9006ae0`) : arrêt par saturation de la RAM ; cause (calibration ONNX Runtime gardant toutes les activations, train complet en mémoire) corrigée sans changement de configuration : Percentile exact à mémoire bornée, quantification isolée et surveillée, lecture en flux, instrumentation mémoire
-- [ ] `E5_PILOT` relancé sur Colab CPU (après approbation)
+- [x] `E5_PILOT` relancé sur Colab CPU (`346ba98`, 503 s, pic 4,0 Go), archivé dans `results/E5_pilot.json` (SHA-256 `812080a7…e3c`)
+- [x] Stratégie B approuvée et implémentée (14/12/2026) : référence PyTorch de CR7 sur T4 en FP32 strict, critère T4/CPU (accord 100 %, écart < 1e-4), verrou CPU, `E5_REPORT` reprenable, projection corrigée (coûts fixes et proportionnels séparés)
+- [ ] `E5_CPU_DIAG` (Colab CPU) et `E5_TORCH_CHECK` (Colab T4) sur validation
+- [ ] Décision : lot et threads de l'évaluation scientifique
+- [ ] `E5_TORCH_REF` sur T4 (après approbation)
 - [ ] Export ONNX de M* et test de parité (CR7)
 - [ ] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1
 - [ ] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés

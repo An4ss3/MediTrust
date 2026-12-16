@@ -22,7 +22,8 @@ one seed per variant unless stated; confidence intervals are image-level, not pa
 | E3 — calibration and abstention (M*) | ECE 0.0212 → 0.0206 after temperature scaling; at the frozen threshold, coverage 79.35% with 99.19% accuracy on accepted images |
 | E6 — explanations (900 test images) | deletion test: guided deletion beats random deletion only for the adversarially trained model (paired effect +0.113); weight-randomisation sanity check passed for the three ViTs, not conclusive for ResNet-18 (73/100 usable pairs); attention entropy decreases with depth for the three ViTs |
 
-Next step: Phase 6, E5 (ONNX FP32 and INT8 inference on CPU), not run yet. No INT8 result exists so far. The federated
+Current step: Phase 6, E5 (ONNX FP32 and INT8 inference on CPU). The validation pilot has run on the Colab CPU; no
+INT8 result is frozen and the test set has not been read. The federated
 setting is simulated (no formal privacy guarantee), robustness is empirical (no certification), and nothing here is
 clinically validated.
 

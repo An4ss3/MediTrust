@@ -199,12 +199,12 @@ Contrôle d'équité : même initialisation, même optimiseur, même lr et même
 | Hypothèses | H5a : l'INT8 réduit la taille du fichier d'environ 3–4× (poids 32 → 8 bits, hors surcoûts). H5b : la perte de macro-F1 de test est < 1 point pour `R18` en statique. H5c : le gain de latence dépend de l'architecture et du CPU, et peut être nul sans VNNI. H5d : l'accord des prédictions FP32/INT8 est > 99 %. |
 | Modèles (post-hoc) | M* (principal) ; matrice de compatibilité : `R18` et `DEIT` d'E1 (seed 0) × {statique, dynamique} |
 | Procédure | export ONNX (opset récent, Resize inclus, batch dynamique) → prétraitement ONNX Runtime (`quant_pre_process`) → quantification. Statique : 512 images du **train** stratifiées (graine 0), MinMax ; si la perte en validation dépasse 1 point, essai de Percentile, choix sur la validation. Dynamique : poids INT8 |
-| Parité | ONNX FP32 vs PyTorch sur la validation : accord argmax 100 %, écart max des logits < 1e-3 |
+| Parité | ONNX FP32 (ONNX Runtime, Colab CPU) vs PyTorch FP32 sur la validation : accord argmax 100 %, écart max des logits < 1e-3. Référence PyTorch calculée sur Colab T4 en FP32 strict (stratégie B, approuvée le 14/12/2026, avant tout gel E5), après un contrôle T4/CPU sur 180 images de validation : accord 100 % et écart < 1e-4 pour chaque modèle |
 | Conditions de mesure | même machine, même version d'ONNX Runtime, CPUExecutionProvider ; batch 1 ; `intra_op_num_threads` ∈ {1, défaut} ; 50 itérations de chauffe puis 500 mesures ; médiane et p95 ; journalisation du modèle de CPU et des drapeaux (AVX2, AVX-512, VNNI) ; deux plateformes : runtime CPU Colab et PC local |
 | Métriques | taille (Mo) ; latence p50/p95 ; accuracy, macro-F1, AUROC sur le test ; ECE avec T_FP32 puis avec T_INT8 réajusté sur la validation ; accord FP32/INT8 ; couverture au seuil τ |
 | Artefacts | `results/E5/*.json`, tableau de compatibilité, `final_fp32.onnx`, `final_int8.onnx` (Drive) |
 | Critères de réussite | CR7 ; mesures FP32 et INT8 dans des conditions identiques ; échecs de quantification documentés le cas échéant |
-| Calcul | CPU uniquement |
+| Calcul | Colab CPU pour toutes les étapes ONNX et toutes les métriques ; Colab T4 pour la seule référence PyTorch de CR7 ; verrou CPU figé par `E5_REPORT` et vérifié avant le test |
 
 ---
 

@@ -41,7 +41,11 @@ PARITY_MAX_ABS = 1e-3                 # CR7
 BENCH_WARMUP, BENCH_RUNS, BENCH_THREADS = 50, 500, (1, 0)   # 0 = ONNX Runtime default
 BENCH_N_IMAGES, BENCH_SEED_STREAM = 50, (0, 5)
 N_BOOT, BOOT_SEED = 1000, 0
-EVAL_BATCH = 256
+EVAL_BATCH = 256                      # scientific ONNX evaluation (validation and test): batch size
+EVAL_THREADS = 0                      # scientific ONNX evaluation: intra_op_num_threads (0 = ONNX Runtime default)
+TORCH_BATCH = 64                      # PyTorch FP32 reference of CR7 (CPU or T4)
+GPU_REF_MAX_ABS = 1e-4                # PyTorch T4 / CPU equivalence on the 180 pilot images (with 100 % argmax agreement)
+TORCH_REF_GPU = "Tesla T4"
 M_STAR = "E2-DIR05-s0"
 
 VARIANTS = [  # (E5 id, source run, model, method)
@@ -283,18 +287,29 @@ def make_session(path, threads: int = 0):
     return s
 
 
-def onnx_logits(path, images_u8, batch: int = EVAL_BATCH, threads: int = 0) -> np.ndarray:
+def onnx_logits(path, images_u8, batch: int = EVAL_BATCH, threads: int = EVAL_THREADS, timing: dict | None = None) -> np.ndarray:
+    """ONNX Runtime logits in fixed order. `timing` (optional dict) receives the session creation time and the
+    inference time (input conversion included) separately."""
+    t0 = time.perf_counter()
     s = make_session(path, threads)
-    return np.concatenate([s.run([OUTPUT_NAME], {INPUT_NAME: to_input(images_u8[i:i + batch])})[0]
-                           for i in range(0, len(images_u8), batch)]).astype(np.float32)
+    t1 = time.perf_counter()
+    z = np.concatenate([s.run([OUTPUT_NAME], {INPUT_NAME: to_input(images_u8[i:i + batch])})[0]
+                        for i in range(0, len(images_u8), batch)]).astype(np.float32)
+    if timing is not None:
+        timing.update({"session_s": t1 - t0, "inference_s": time.perf_counter() - t1, "n": int(len(images_u8)),
+                       "batch": int(batch), "threads": int(threads)})
+    return z
 
 
-def torch_logits(model, images_u8, batch: int = 64) -> np.ndarray:
-    """PyTorch FP32 reference on CPU (eval, no AMP), same [0, 1] input as the ONNX contract (batch 64: CR7 reference,
-    PyTorch outputs are batch-invariant within about 1e-7)."""
+def torch_logits(model, images_u8, batch: int = TORCH_BATCH, device: str = "cpu") -> np.ndarray:
+    """PyTorch FP32 reference (eval, no AMP), same [0, 1] input as the ONNX contract, batch 64. On CUDA, strict FP32
+    is required (cuda_strict_fp32: no TF32, deterministic cuDNN) and checked before the first batch."""
+    import torch
     from src.evaluate import predict
 
-    return predict(model.eval().float().cpu(), images_u8, batch_size=batch, device="cpu", amp=False)
+    if torch.device(device).type == "cuda":
+        check_strict_fp32()
+    return predict(model.eval().float().to(device), images_u8, batch_size=batch, device=device, amp=False)
 
 
 def parity(reference: np.ndarray, other: np.ndarray, max_abs: float = PARITY_MAX_ABS) -> dict:
@@ -386,6 +401,10 @@ def _cpuid_flags() -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+PROC_FLAGS = ("avx2", "avx512f", "avx512_vnni", "avx_vnni", "fma", "f16c", "avx512bw", "avx512vl", "avx512_bf16",
+              "amx_tile", "amx_int8", "amx_bf16")     # /proc/cpuinfo flags that change ONNX Runtime's CPU kernels
+
+
 def cpu_report() -> dict:
     """CPU model, OS, RAM, physical and logical cores, and instruction-set flags (AVX2, AVX-512F, AVX-VNNI and
     AVX512-VNNI kept separate), from /proc/cpuinfo on Linux and from CPUID on every x86 platform."""
@@ -394,6 +413,8 @@ def cpu_report() -> dict:
 
     rep = {"platform": platform.platform(), "machine": platform.machine(), "python": platform.python_version(),
            "logical_cores": os.cpu_count(), "onnxruntime": ort.__version__, "onnx": onnx.__version__,
+           "onnxruntime_build": ort.get_build_info() if hasattr(ort, "get_build_info") else None,
+           "onnxruntime_device": ort.get_device(), "onnxruntime_available_providers": ort.get_available_providers(),
            "numpy": np.__version__, "cpuid_flags": _cpuid_flags()}
     try:
         import cpuinfo
@@ -405,7 +426,11 @@ def cpu_report() -> dict:
     if sys.platform.startswith("linux"):
         txt = open("/proc/cpuinfo").read()
         flags = set(next((l.split(":", 1)[1].split() for l in txt.splitlines() if l.startswith("flags")), []))
-        rep["proc_cpuinfo_flags"] = {k: k in flags for k in ("avx2", "avx512f", "avx512_vnni", "avx_vnni")}
+        rep["proc_cpuinfo_flags"] = {k: k in flags for k in PROC_FLAGS}
+        first = next((b for b in txt.split("\n\n") if "processor" in b), "")
+        kv0 = {k.strip(): v.strip() for k, _, v in (l.partition(":") for l in first.splitlines()) if _}
+        rep["cpu_family_model"] = f"{kv0.get('vendor_id')} family {kv0.get('cpu family')} model {kv0.get('model')}"
+        rep["cpu_stepping"] = kv0.get("stepping")
         cores = set()
         for blk in txt.split("\n\n"):
             kv = {k.strip(): v.strip() for k, _, v in (l.partition(":") for l in blk.splitlines()) if _}
@@ -474,12 +499,13 @@ def _atomic_npz(path: Path, **arrays) -> str:
 
 
 def run_test_variant(run_id: str, onnx_path, frozen: dict, images_u8, labels, out_dir, commit: str, platform_label: str,
-                     freeze_path, log_path, locked: bool = True, hook=None) -> dict:
+                     freeze_path, log_path, locked: bool = True, hook=None, eval_batch: int = EVAL_BATCH,
+                     eval_threads: int = EVAL_THREADS) -> dict:
     """E5_TEST for one variant: lock (frozen run, ONNX SHA-256 = freeze, not yet logged), ONNX Runtime logits on the
     test set saved atomically with the labels, metrics with the frozen temperatures (and tau for M*), result saved,
     then exactly one log line (accuracy, macro-F1, AUROC, ONNX SHA-256). Resume: a logged run with a valid saved result
     is returned as is; logged without result: refused; saved but not logged: logged once; a saved logits file whose
-    hash differs from its manifest is refused."""
+    hash differs from its manifest is refused. eval_batch / eval_threads: the frozen scientific settings (CPU lock)."""
     from src.evaluate import append_test_log, check_test_access, logged_runs
 
     d = Path(out_dir) / run_id
@@ -487,7 +513,8 @@ def run_test_variant(run_id: str, onnx_path, frozen: dict, images_u8, labels, ou
     man_p, res_p, lg_p = d / "manifest.json", d / "result.json", d / "logits.npz"
     ident = {"run_id": run_id, "onnx_sha256": frozen["onnx_sha256"], "config_sha256": frozen["config_sha256"],
              "T_fp32": frozen["T_fp32"], "T_int8": frozen.get("T_int8"), "platform": platform_label,
-             "labels_sha256": array_sha256(np.asarray(labels, np.int64))}
+             "labels_sha256": array_sha256(np.asarray(labels, np.int64)), "eval_batch": int(eval_batch),
+             "eval_threads": int(eval_threads)}
     man = json.load(open(man_p, encoding="utf-8")) if man_p.exists() else None
     if man is not None:
         bad = [k for k, v in ident.items() if man["ident"].get(k) != v]
@@ -514,7 +541,7 @@ def run_test_variant(run_id: str, onnx_path, frozen: dict, images_u8, labels, ou
             if hook:
                 hook("logits")
             t0 = time.perf_counter()
-            z = onnx_logits(onnx_path, images_u8)
+            z = onnx_logits(onnx_path, images_u8, eval_batch, eval_threads)
             man["logits_sha256"] = _atomic_npz(lg_p, logits=z, labels=np.asarray(labels, np.int64))
             man["logits_seconds"] = time.perf_counter() - t0
             _atomic_json(man_p, man)
@@ -546,6 +573,7 @@ E5_CONFIG = {
     "m_star": M_STAR, "m_star_methods": ["fp32", "dynamic"],
     "ids": "E5-<run>-<fp32|static|dynamic>; the platform is recorded in each run's metadata (precision of the protocol format E5-<model>-<method>-<platform>)",
     "platforms": {"scientific_metrics": "Colab CPU runtime only (validation and test, E5_TEST once per variant)",
+                  "torch_reference": "Colab Tesla T4 runtime: PyTorch FP32 reference of CR7 only (E5_TORCH_CHECK, then E5_TORCH_REF); no ONNX step on GPU",
                   "latency": "Colab CPU runtime and local PC (same ONNX files, same images, same order)",
                   "local_pc": "technical tests and latency only; E5_TEST is never repeated on the PC"},
     "export": {"opset": OPSET, "exporter": "TorchScript (torch.onnx.export, dynamo=False)", "dynamic_batch": True,
@@ -565,9 +593,27 @@ E5_CONFIG = {
                 "fp32_kept": "LayerNorm, Softmax and every other operator",
                 "reporting": "number and types of quantized operators, INT8 weight elements and their share; ResNet-18 dynamic flagged when only the classifier is quantized"},
     "incompatibility": "a variant that fails technically on validation keeps its diagnostic, is declared incompatible and is not evaluated on the test",
-    "parity_CR7": {"reference": "PyTorch FP32 on CPU (eval, no AMP)", "compared": "pre-processed ONNX FP32 graph (the deployed one)",
+    "parity_CR7": {"reference": f"PyTorch FP32 on the Colab {TORCH_REF_GPU} (strict FP32, batch {TORCH_BATCH}), generated by E5_TORCH_REF after E5_TORCH_CHECK passed, verified by E5_REPORT (SHA-256 and provenance)",
+                   "compared": "pre-processed ONNX FP32 graph (the deployed one), ONNX Runtime on the Colab CPU",
                    "images": "the 10,004 validation images", "argmax_agreement": 1.0, "max_abs_logit_diff_below": PARITY_MAX_ABS,
                    "on_failure": "the variant stops; investigation on validation only, before any freeze publication"},
+    "torch_reference": {
+        "device": f"Colab {TORCH_REF_GPU} only", "batch": TORCH_BATCH,
+        "numerics": "FP32 strict: AMP off, TF32 off (matmul and cuDNN), float32 matmul precision 'highest', cuDNN deterministic, cuDNN benchmark off, deterministic algorithms (warn only), CUBLAS_WORKSPACE_CONFIG=:4096:8",
+        "inputs": "same frozen checkpoints (SHA-256 against the freeze), same uint8 images, same [0, 1] input, same order as the CPU reference",
+        "gpu_cpu_check": {"images": "the 180 pilot validation images (20 per class, default_rng([0, 6]), indices SHA-256 of the archived pilot)",
+                          "models": "the three source runs", "argmax_agreement": 1.0, "max_abs_logit_diff_below": GPU_REF_MAX_ABS,
+                          "on_failure": "stop with a diagnostic; no full reference is generated"},
+        "full": "the 10,004 validation images, one atomic .npz per source run (logits, labels, indices) and a SHA-256 manifest (checkpoint, code, configuration, numerics, GPU check, timings)",
+        "checked_by_report": "manifests, file and array SHA-256, labels and indices equal to the validation split, checkpoint SHA-256 against the freeze, same code and configuration, GPU check passed"},
+    "evaluation": {"batch": EVAL_BATCH, "intra_op_num_threads": EVAL_THREADS, "inter_op_num_threads": 1,
+                   "provider": "CPUExecutionProvider", "scope": "every ONNX Runtime evaluation of validation and test (latency: see 'latency')"},
+    "cpu_lock": {"frozen_by": "E5_REPORT (E5-decision)",
+                 "fields": "CPU model, vendor/family/model, CPUID flags (AVX2, AVX-512F, AVX-VNNI, AVX512-VNNI) and kernel-relevant /proc/cpuinfo flags, logical and physical cores, ONNX Runtime version and build, CPUExecutionProvider, session options, evaluation batch and threads",
+                 "checked_by": "E5_TEST (before the first test read) and E5_BENCHMARK on the Colab CPU runtime; a resumed E5_REPORT (state context)",
+                 "local_pc": "E5_BENCHMARK allowed on the local PC with its own hardware metadata (no lock)",
+                 "on_mismatch": "stop; every attempt is logged (E5_cpu_lock_attempts.jsonl); new runtime and retry; no override; if no compatible CPU can be obtained, decision by the supervisors before any test read"},
+    "resume": "E5_REPORT is resumable: each completed step (export, FP32 logits, quantization, INT8 logits, final file) saved atomically with its SHA-256; a resumed run checks the context and every saved file and recomputes nothing completed",
     "temperatures": {"fp32": "exact frozen E3 values (R18, DEIT, M*), not refitted",
                      "int8": "T_INT8 fitted independently per compatible INT8 variant on validation, E3 grid geomspace(0.25, 8, 400) and NLL objective",
                      "tau": "tau(M*) = 0.9968 frozen (E3), never refitted for INT8"},
@@ -591,7 +637,7 @@ E5_CONFIG = {
                 "summary": "median, p95, FP32/INT8 speed-up", "cpu_report": "CPU, OS, RAM, physical and logical cores, AVX2, AVX-512F, AVX-VNNI and AVX512-VNNI (separately)",
                 "local_pc": "on mains power, performance mode, no affinity imposed, background load minimised",
                 "claim": "no benchmark on real embedded hardware"},
-    "compute": "CPU only (0 GPU hour)",
+    "compute": f"Colab CPU for every ONNX step and metric; Colab {TORCH_REF_GPU} for the PyTorch FP32 reference of CR7 only",
 }
 
 
@@ -606,7 +652,6 @@ def config_sha256(config: dict = None) -> str:
 
 MEM_LIMIT_GB = 9.5         # stop before the process tree uses more than this (Colab CPU runtime: 12.67 GB)
 MIN_AVAILABLE_GB = 1.5     # stop when the system has less than this available
-TORCH_BATCH = 64           # PyTorch FP32 reference batch for CR7 (PyTorch is batch-invariant within ~1e-7)
 
 
 def _cgroup_limit_gb():
@@ -806,6 +851,464 @@ def quantize_isolated(pre_path, out_path, method: str, calib_images_u8=None, cal
     r["memory"] = {"child_peak_rss_gb": peak_child, "tree_peak_rss_gb": peak_tree, "seconds": time.perf_counter() - t0}
     return r
 
+
+# --------------------------------------------------------------------------- #
+# Strategy B (approved 14/12/2026): PyTorch FP32 reference on the Colab T4, CPU lock, resumable E5_REPORT,
+# batch / threads diagnostics, cost projection (technical; data, indices, methods and criteria unchanged)
+# --------------------------------------------------------------------------- #
+
+STRICT_FP32_STATE = {"matmul_allow_tf32": False, "cudnn_allow_tf32": False, "float32_matmul_precision": "highest",
+                     "cudnn_benchmark": False, "cudnn_deterministic": True, "deterministic_algorithms": True,
+                     "autocast_cuda": False}
+
+
+def cuda_strict_fp32() -> dict:
+    """Strict FP32 for the PyTorch reference on CUDA (same settings as E6-amendment-1). AMP is never used
+    (predict(amp=False)). Set CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts."""
+    import torch
+
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.set_float32_matmul_precision("highest")
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(True, warn_only=True)
+    return torch_numeric_state()
+
+
+def torch_numeric_state() -> dict:
+    import torch
+
+    return {"matmul_allow_tf32": torch.backends.cuda.matmul.allow_tf32, "cudnn_allow_tf32": torch.backends.cudnn.allow_tf32,
+            "float32_matmul_precision": torch.get_float32_matmul_precision(), "cudnn_benchmark": torch.backends.cudnn.benchmark,
+            "cudnn_deterministic": torch.backends.cudnn.deterministic,
+            "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
+            "deterministic_warn_only": torch.is_deterministic_algorithms_warn_only_enabled(),
+            "autocast_cuda": torch.is_autocast_enabled("cuda"), "amp": False,
+            "cublas_workspace_config": os.environ.get("CUBLAS_WORKSPACE_CONFIG")}
+
+
+def check_strict_fp32() -> dict:
+    """Refuse a CUDA reference unless every strict FP32 setting is in place."""
+    s = torch_numeric_state()
+    bad = {k: s.get(k) for k, v in STRICT_FP32_STATE.items() if s.get(k) != v}
+    if s.get("cublas_workspace_config") not in (":4096:8", ":16:8"):
+        bad["cublas_workspace_config"] = s.get("cublas_workspace_config")
+    if bad:
+        raise RuntimeError(f"CUDA reference refused: not strict FP32 {bad}; call cuda_strict_fp32() first")
+    return s
+
+
+def torch_env() -> dict:
+    """PyTorch, CUDA, cuDNN, GPU name, compute capability, memory and driver (for the reference metadata)."""
+    import torch
+
+    env = {"torch": torch.__version__, "cuda_available": torch.cuda.is_available(), "cuda_runtime": torch.version.cuda,
+           "cudnn": torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None}
+    if env["cuda_available"]:
+        p = torch.cuda.get_device_properties(0)
+        env.update({"gpu_name": p.name, "gpu_capability": f"{p.major}.{p.minor}", "gpu_memory_gb": round(p.total_memory / 2**30, 2),
+                    "gpu_count": torch.cuda.device_count()})
+        try:
+            q = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], capture_output=True,
+                               text=True, timeout=60)
+            env["driver"] = q.stdout.strip().splitlines()[0] if q.returncode == 0 and q.stdout.strip() else None
+        except (OSError, subprocess.SubprocessError):
+            env["driver"] = None
+    return env
+
+
+def timed_torch_logits(model, images_u8, device: str = "cpu", batch: int = TORCH_BATCH):
+    """torch_logits with a synchronised wall-clock time (model moved to the device before timing)."""
+    import torch
+
+    cuda = torch.device(device).type == "cuda"
+    model = model.eval().float().to(device)
+    if cuda:
+        torch.cuda.synchronize()
+    t0 = time.perf_counter()
+    z = torch_logits(model, images_u8, batch, device)
+    if cuda:
+        torch.cuda.synchronize()
+    return z, time.perf_counter() - t0
+
+
+def gpu_cpu_check(cpu_logits, gpu_logits, max_abs: float = GPU_REF_MAX_ABS) -> dict:
+    """Approved criterion: argmax agreement 100 % and max |logit difference| strictly below 1e-4."""
+    r = parity(cpu_logits, gpu_logits, max_abs)
+    d = np.abs(np.asarray(cpu_logits, np.float64) - np.asarray(gpu_logits, np.float64))
+    r.update({"mean_abs_logit_diff": float(d.mean()), "worst_row": int(d.max(1).argmax()),
+              "n_argmax_disagreements": int((np.asarray(cpu_logits).argmax(1) != np.asarray(gpu_logits).argmax(1)).sum()),
+              "criterion": f"argmax agreement 1.0 and max |diff| < {max_abs:g}"})
+    return r
+
+
+def save_torch_ref(ref_dir, src: str, logits, labels, indices, meta: dict) -> dict:
+    """One source run: logits, labels and indices in one atomic .npz, then its manifest (written last: a manifest
+    implies a complete file)."""
+    d = Path(ref_dir) / src
+    d.mkdir(parents=True, exist_ok=True)
+    arr = {"logits": np.asarray(logits, np.float32), "labels": np.asarray(labels, np.int64), "indices": np.asarray(indices, np.int64)}
+    man = {**json.loads(json.dumps(meta, default=float)), "source_run": src, "n": int(len(arr["labels"])),
+           **{f"{k}_sha256": array_sha256(v) for k, v in arr.items()}}
+    man["npz_sha256"] = _atomic_npz(d / "logits.npz", **arr)
+    man["manifest_written"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    _atomic_json(d / "manifest.json", man)
+    return man
+
+
+def load_torch_ref(ref_dir, src: str, labels, indices, expect: dict):
+    """Verified reference logits of one source run: manifest present, .npz SHA-256, array SHA-256, labels and indices
+    equal to the given ones, and every expected metadata value equal. Returns (logits, manifest, manifest SHA-256)."""
+    d = Path(ref_dir) / src
+    mp, zp = d / "manifest.json", d / "logits.npz"
+    if not mp.exists() or not zp.exists():
+        raise PermissionError(f"{src}: PyTorch reference missing ({mp})")
+    man = json.load(open(mp, encoding="utf-8"))
+    if file_sha256(zp) != man.get("npz_sha256"):
+        raise PermissionError(f"{src}: reference file modified (SHA-256 differs from its manifest)")
+    with np.load(zp) as f:
+        z, y, idx = f["logits"], f["labels"], f["indices"]
+    for k, v in (("logits", z), ("labels", y), ("indices", idx)):
+        if array_sha256(v) != man.get(f"{k}_sha256"):
+            raise PermissionError(f"{src}: reference {k} differ from the manifest")
+    if not (np.array_equal(y, np.asarray(labels, np.int64)) and np.array_equal(idx, np.asarray(indices, np.int64))):
+        raise PermissionError(f"{src}: reference labels or indices differ from the validation split")
+    bad = [k for k, v in json.loads(json.dumps(expect, default=float)).items() if man.get(k) != v]
+    if bad or man.get("source_run") != src:
+        raise PermissionError(f"{src}: reference provenance differs: {bad or ['source_run']}")
+    return z, man, file_sha256(mp)
+
+
+CPU_LOCK_ENV_FIELDS = ("cpu_model", "cpu_family_model", "cpuid_flags", "proc_cpuinfo_flags", "logical_cores", "physical_cores",
+                       "machine", "onnxruntime", "onnxruntime_build")
+
+
+def cpu_lock(env: dict, eval_batch: int = EVAL_BATCH, eval_threads: int = EVAL_THREADS) -> dict:
+    """Hardware and runtime characteristics that change ONNX Runtime's CPU kernels, plus the scientific settings."""
+    lock = {k: env.get(k) for k in CPU_LOCK_ENV_FIELDS}
+    lock.update({"providers": ["CPUExecutionProvider"], "session_options": SESSION_OPTIONS,
+                 "eval_batch": int(eval_batch), "eval_intra_op_num_threads": int(eval_threads)})
+    return json.loads(json.dumps(lock))
+
+
+def cpu_lock_differences(frozen: dict, current: dict) -> list:
+    return [{"field": k, "frozen": frozen.get(k), "current": current.get(k)}
+            for k in sorted(set(frozen) | set(current)) if frozen.get(k) != current.get(k)]
+
+
+def check_cpu_lock(frozen: dict, current: dict, attempts_log=None, mode: str = "", platform_label: str = "") -> None:
+    """Every check is appended to the attempts log (JSON lines), then any difference stops the run. No override."""
+    diff = cpu_lock_differences(frozen, current)
+    if attempts_log is not None:
+        Path(attempts_log).parent.mkdir(parents=True, exist_ok=True)
+        with open(attempts_log, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M:%S"), "mode": mode, "platform": platform_label,
+                                "compatible": not diff, "differences": diff, "cpu_model": current.get("cpu_model"),
+                                "cpu_family_model": current.get("cpu_family_model")}) + "\n")
+    if diff:
+        raise PermissionError(
+            f"CPU lock: this runtime differs from the CPU frozen by E5_REPORT: {diff}. Nothing was read. Procedure: "
+            "Runtime > Disconnect and delete runtime, reconnect (new VM) and rerun; every attempt is logged in "
+            "E5_cpu_lock_attempts.jsonl. If no compatible CPU can be obtained, stop and send that log: any other "
+            "choice needs an explicit decision before the test is read.")
+
+
+class StepStore:
+    """Resumable record of completed steps (state.json, atomic). Each step keeps the SHA-256 of its files and its
+    JSON data. Opening a store saved in another context (configuration, code, CPU, data, references) is refused;
+    a recorded file that is missing or modified stops the run (never recomputed silently); a step not recorded is
+    (re)computed. Paths are stored relative to `base`."""
+
+    def __init__(self, root, context: dict, base=None):
+        self.root = Path(root)
+        self.base = Path(base) if base is not None else self.root.parent
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.path = self.root / "state.json"
+        ctx = json.loads(json.dumps(context, default=str))
+        self.resumed, self.computed = [], []
+        if self.path.exists():
+            st = json.load(open(self.path, encoding="utf-8"))
+            diff = sorted(k for k in set(st["context"]) | set(ctx) if st["context"].get(k) != ctx.get(k))
+            if diff:
+                raise PermissionError(f"saved state {self.path} comes from another context (differs: {diff}): no resume. "
+                                      "Restore the same context, or decide explicitly to start a new state folder.")
+            self.state = st
+        else:
+            self.state = {"context": ctx, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "steps": {}}
+            _atomic_json(self.path, self.state)
+
+    def rel(self, p) -> str:
+        return Path(os.path.relpath(Path(p), self.base)).as_posix()
+
+    def file(self, entry: dict, i: int = 0) -> Path:
+        return self.base / list(entry["files"])[i]
+
+    def get(self, key: str):
+        e = self.state["steps"].get(key)
+        if e is None:
+            return None
+        for rel, h in e["files"].items():
+            p = self.base / rel
+            if not p.exists() or file_sha256(p) != h:
+                raise PermissionError(f"{key}: saved file {rel} missing or modified: stop (no silent recomputation)")
+        return e
+
+    def put(self, key: str, files, data: dict, seconds: float) -> dict:
+        e = {"files": {self.rel(p): file_sha256(p) for p in files}, "data": json.loads(json.dumps(data, default=float)),
+             "seconds": float(seconds), "date": time.strftime("%Y-%m-%d %H:%M:%S")}
+        self.state["steps"][key] = e
+        _atomic_json(self.path, self.state)
+        return e
+
+    def run(self, key: str, fn, hook=None) -> dict:
+        e = self.get(key)
+        if e is not None:
+            self.resumed.append(key)
+            return e
+        if hook:
+            hook(key)
+        t0 = time.perf_counter()
+        files, data = fn()
+        self.computed.append(key)
+        return self.put(key, files, data, time.perf_counter() - t0)
+
+
+def _npz_logits(path) -> np.ndarray:
+    with np.load(path) as f:
+        return f["logits"]
+
+
+def build_and_validate(sources: dict, val_x, val_y, calib_x, onnx_dir, store: StepStore, load_model, torch_ref=None,
+                       variants=VARIANTS, hook=None, eval_batch: int = EVAL_BATCH, eval_threads: int = EVAL_THREADS):
+    """The E5 validation pipeline, resumable step by step: export -> pre-process -> CR7 parity on every given
+    validation image -> INT8 variants (static: MinMax, Percentile only by the frozen rule) -> validation logits,
+    metrics, T_INT8, graph description. sources: {run: {path, sha256, model, T, tau}}; load_model(source) -> CPU model;
+    calib_x: the 512 selected train images (uint8, in calibration order); torch_ref: {run: verified reference logits}
+    or None (PyTorch FP32 on this CPU). Final ONNX files go to onnx_dir; intermediate files to store.root/work.
+    A technical failure of a variant is recorded (diagnostic kept, never retried silently); a missing or modified
+    saved file stops the run. Returns (records, timings)."""
+    import gc
+    import shutil
+    from src.calibration import fit_temperature
+    from src.evaluate import exact_metrics
+
+    onnx_dir = Path(onnx_dir)
+    onnx_dir.mkdir(parents=True, exist_ok=True)
+    work = store.root / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    var = {v[0]: dict(zip(("id", "source_run", "model", "method"), v)) for v in variants}
+    pos = np.arange(len(calib_x))
+    rec, timing = {}, {}
+    for src in dict.fromkeys(v[1] for v in variants):
+        s = sources[src]
+        is_m = src == M_STAR
+        holder = {}
+
+        def get_model():
+            if "m" not in holder:
+                mem_guard(f"{src}: before loading the checkpoint")
+                holder["m"] = load_model(s)
+            return holder["m"]
+
+        pre = onnx_dir / f"E5-{src}-fp32.onnx"
+
+        def do_export():
+            raw = work / f"{src}-raw.onnx"
+            io = export_fp32(get_model(), raw, pre)
+            os.remove(raw)
+            mem_report(f"{src}: after export and pre-process")
+            return [pre], {"io": io}
+
+        e_exp = store.run(f"export:{src}", do_export, hook)
+        timing[f"{src}/export"] = e_exp["seconds"]
+        if torch_ref is None:
+            def do_torch():
+                p = work / f"torch-cpu-{src}.npz"
+                _atomic_npz(p, logits=torch_logits(get_model(), val_x))
+                return [p], {"device": "cpu", "batch": TORCH_BATCH}
+
+            e_t = store.run(f"torch_cpu:{src}", do_torch, hook)
+            zt = _npz_logits(store.file(e_t))
+            timing[f"{src}/torch_val"] = e_t["seconds"]
+        else:
+            zt = np.asarray(torch_ref[src], np.float32)
+        if len(zt) != len(val_y):
+            raise ValueError(f"{src}: reference has {len(zt)} rows for {len(val_y)} validation images")
+        holder.clear()
+        gc.collect()
+        mem_report(f"{src}: PyTorch model released")
+
+        def do_fp32():
+            mem_guard(f"{src}: before ONNX FP32 inference")
+            p, t = work / f"E5-{src}-fp32-val.npz", {}
+            _atomic_npz(p, logits=onnx_logits(pre, val_x, eval_batch, eval_threads, timing=t))
+            gc.collect()
+            mem_report(f"{src}: after ONNX FP32 inference, session released")
+            return [p], t
+
+        e32 = store.run(f"fp32_val:{src}", do_fp32, hook)
+        z32 = _npz_logits(store.file(e32))
+        timing[f"{src}/fp32_val"] = e32["seconds"]
+        par = parity(zt, z32)
+        fid = f"E5-{src}-fp32"
+        f1_32 = exact_metrics(z32, val_y)["macro_f1"]
+        rec[fid] = {**var[fid], "onnx": pre.name, "files": model_files_sha256(pre), "io": e_exp["data"]["io"], "parity": par,
+                    "graph": graph_info(pre), "T_fp32": s["T"], "tau": s["tau"] if is_m else None,
+                    "source_checkpoint_sha256": s["sha256"], "val_logits": z32, "eval_timing": e32["data"],
+                    "val_metrics": classification_metrics(z32, val_y, s["T"], None, s["tau"] if is_m else None),
+                    "compatible": par["passed"], "diagnostic": None if par["passed"] else "CR7 parity failed: variant stopped"}
+        for vid in [v for v in var if var[v]["source_run"] == src and var[v]["method"] != "fp32"]:
+            method = var[vid]["method"]
+            r = {**var[vid], "fp32_reference": fid}
+            if not par["passed"]:
+                rec[vid] = {**r, "compatible": False, "diagnostic": "FP32 reference failed CR7: not quantized"}
+                continue
+            failed = store.get(f"failed:{vid}")
+            if failed is not None:
+                store.resumed.append(f"failed:{vid}")
+                rec[vid] = {**r, "compatible": False, "diagnostic": failed["data"]["diagnostic"]}
+                continue
+            try:
+                def candidate(cal):
+                    tag = cal or "dynamic"
+
+                    def do_q():
+                        mem_guard(f"{vid}: before quantization ({tag})")
+                        q = work / f"{vid}-{tag}.onnx"
+                        qi = quantize_isolated(pre, q, method, calib_x, pos, calibration=cal or "MinMax")
+                        return [q], qi
+
+                    qe = store.run(f"quant:{vid}:{tag}", do_q, hook)
+                    q = store.file(qe)
+
+                    def do_v():
+                        mem_guard(f"{vid}: before INT8 inference ({tag})")
+                        p, t = work / f"{vid}-{tag}-val.npz", {}
+                        _atomic_npz(p, logits=onnx_logits(q, val_x, eval_batch, eval_threads, timing=t))
+                        gc.collect()
+                        mem_report(f"{vid}: after INT8 inference ({tag}), session released")
+                        return [p], t
+
+                    ze = store.run(f"int8_val:{vid}:{tag}", do_v, hook)
+                    timing[f"{vid}/quantize_{tag}"], timing[f"{vid}/int8_val_{tag}"] = qe["seconds"], ze["seconds"]
+                    return q, qe, _npz_logits(store.file(ze)), ze
+
+                q, qe, zq, ze = candidate("MinMax" if method == "static" else None)
+                if method == "static":
+                    tries = {"MinMax": exact_metrics(zq, val_y)["macro_f1"]}
+                    choice = choose_static(f1_32, tries["MinMax"])
+                    if choice.get("needs") == "Percentile":
+                        cp = candidate("Percentile")
+                        tries["Percentile"] = exact_metrics(cp[2], val_y)["macro_f1"]
+                        choice = choose_static(f1_32, tries["MinMax"], tries["Percentile"])
+                        if choice["chosen"] == "Percentile":
+                            q, qe, zq, ze = cp
+                    r["static_choice"], r["static_tries_val_macro_f1"] = choice, tries
+                final = onnx_dir / f"{vid}.onnx"
+
+                def do_final():
+                    tmp = final.with_name(final.name + ".tmp")
+                    shutil.copyfile(q, tmp)
+                    os.replace(tmp, final)
+                    return [final], {"from": store.rel(q), "from_sha256": file_sha256(q)}
+
+                fe = store.run(f"final:{vid}", do_final, hook)
+                if fe["data"]["from"] != store.rel(q) or file_sha256(final) != fe["data"]["from_sha256"]:
+                    raise PermissionError(f"{vid}: final ONNX file does not come from the chosen candidate")
+                Tq = fit_temperature([zq.astype(np.float64)], [val_y])
+                info = graph_info(final, fp32_reference=pre)
+                ok = bool(np.isfinite(zq).all())
+                r.update({"onnx": final.name, "files": model_files_sha256(final), "quantization": qe["data"], "graph": info,
+                          "coverage_note": dynamic_coverage_note(info) if method == "dynamic" else None,
+                          "T_fp32": s["T"], "T_int8": Tq["T"], "T_int8_fit": Tq, "tau": s["tau"] if is_m else None,
+                          "source_checkpoint_sha256": s["sha256"], "val_logits": zq, "eval_timing": ze["data"], "compatible": ok,
+                          "diagnostic": None if ok else "non-finite validation logits",
+                          "val_metrics": classification_metrics(zq, val_y, s["T"], Tq["T"], s["tau"] if is_m else None),
+                          "val_paired": paired_bootstrap(val_y, z32, zq), "size_ratio": os.path.getsize(pre) / os.path.getsize(final)})
+                if is_m:
+                    r["val_selective"] = {"T_fp32": selective_detail(zq, val_y, s["T"], s["tau"]),
+                                          "T_int8": selective_detail(zq, val_y, Tq["T"], s["tau"])}
+            except PermissionError:
+                raise
+            except Exception as e:  # noqa: BLE001 - technical failure: diagnostic kept, variant declared incompatible
+                diag = f"{type(e).__name__}: {e}"
+                store.put(f"failed:{vid}", [], {"diagnostic": diag}, 0.0)
+                r = {**var[vid], "fp32_reference": fid, "compatible": False, "diagnostic": diag}
+            rec[vid] = r
+        gc.collect()
+        mem_report(f"{src}: done")
+    return rec, timing
+
+
+def jsonable(rec: dict) -> dict:
+    return {k: {kk: vv for kk, vv in v.items() if kk != "val_logits"} for k, v in rec.items()}
+
+
+def batch_diagnostic(z_a, z_b, labels, T: float, tau: dict | None = None, names=("batch_1", "batch_256")) -> dict:
+    """Effect of the evaluation batch size alone (same images, same graph, same temperature T for both): prediction
+    agreement and changes, logit and probability differences, accuracy, macro-F1, AUROC and calibration (ECE, NLL,
+    Brier) per batch size, temperature refitted per batch size (descriptive), and for M* the selective metrics at tau
+    with every image whose accept / flag decision changes."""
+    from src.calibration import accepted, calibrated_confidence, fit_temperature
+    from src.evaluate import softmax
+
+    y = np.asarray(labels).reshape(-1)
+    za, zb = np.asarray(z_a, np.float32), np.asarray(z_b, np.float32)
+    d = np.abs(za.astype(np.float64) - zb)
+    pa, pb = softmax(za.astype(np.float64) / T), softmax(zb.astype(np.float64) / T)
+    ya, yb = za.argmax(1), zb.argmax(1)
+    ch = np.flatnonzero(ya != yb)
+    a, b = names
+    out = {"n": int(len(y)), "temperature": float(T), "bit_identical": bool(np.array_equal(za, zb)),
+           "argmax_agreement": float((ya == yb).mean()), "n_prediction_changes": int(len(ch)),
+           "prediction_changes": [{"row": int(i), "label": int(y[i]), a: int(ya[i]), b: int(yb[i])} for i in ch],
+           "logit_abs_diff": {"max": float(d.max()), "mean": float(d.mean()), "p99_of_row_max": float(np.percentile(d.max(1), 99))},
+           "prob_abs_diff_max": float(np.abs(pa - pb).max()),
+           "confidence_abs_diff_max": float(np.abs(pa.max(1) - pb.max(1)).max()),
+           "metrics": {a: classification_metrics(za, y, T, None, tau), b: classification_metrics(zb, y, T, None, tau)},
+           "T_refit_descriptive": {a: fit_temperature([za.astype(np.float64)], [y])["T"],
+                                   b: fit_temperature([zb.astype(np.float64)], [y])["T"]}}
+    if tau is not None:
+        ca, cb = calibrated_confidence(za, T), calibrated_confidence(zb, T)
+        acc_a, acc_b = accepted(ca, tau), accepted(cb, tau)
+        sw = np.flatnonzero(acc_a != acc_b)
+        out["selective"] = {a: selective_detail(za, y, T, tau), b: selective_detail(zb, y, T, tau)}
+        out["n_accept_flag_changes"] = int(len(sw))
+        out["accept_flag_changes"] = [{"row": int(i), "label": int(y[i]), f"pred_{a}": int(ya[i]), f"pred_{b}": int(yb[i]),
+                                       f"conf_{a}": float(ca[i]), f"conf_{b}": float(cb[i]), f"accepted_{a}": bool(acc_a[i]),
+                                       f"accepted_{b}": bool(acc_b[i]), f"correct_{a}": bool(ya[i] == y[i]),
+                                       f"correct_{b}": bool(yb[i] == y[i])} for i in sw]
+    return out
+
+
+def threads_equivalence(z_ref, z_other) -> dict:
+    d = np.abs(np.asarray(z_ref, np.float64) - np.asarray(z_other, np.float64))
+    return {"bit_identical": bool(np.array_equal(z_ref, z_other)), "max_abs_logit_diff": float(d.max()),
+            "argmax_agreement": float((np.asarray(z_ref).argmax(1) == np.asarray(z_other).argmax(1)).mean())}
+
+
+def project_costs(per_image_s: dict, session_s: dict, export_s: dict, quantize_s: dict, percentile: dict | None = None,
+                  bench_s: float | None = None, torch_ref_s: float | None = None, n_val: int = 10004, n_test: int = 7180) -> dict:
+    """Cost projection with fixed and proportional parts kept apart. per_image_s / session_s: {variant: seconds} of
+    ONNX inference per image and of session creation (scientific batch and threads); export_s: {source: s};
+    quantize_s: {variant: s} (MinMax or dynamic, fixed: independent of the number of evaluated images);
+    percentile: {"variant", "quantize_s", "per_image_s", "session_s"} (conditional: only if the frozen rule triggers
+    on the full validation); bench_s: E5_BENCHMARK (fixed); torch_ref_s: E5_TORCH_REF on the T4. Excludes data
+    loading, package installation and Colab set-up."""
+    rep_fixed = sum(export_s.values()) + sum(quantize_s.values()) + sum(session_s.values())
+    rep_prop = sum(per_image_s.values()) * n_val
+    test_fixed, test_prop = sum(session_s.values()), sum(per_image_s.values()) * n_test
+    pct = (percentile["quantize_s"] + percentile["session_s"] + percentile["per_image_s"] * n_val) if percentile else 0.0
+    base = rep_fixed + rep_prop + test_fixed + test_prop + (bench_s or 0.0) + (torch_ref_s or 0.0)
+    return {"E5_TORCH_REF_s": torch_ref_s,
+            "E5_REPORT_cpu": {"fixed_s": rep_fixed, "proportional_s": rep_prop, "total_s": rep_fixed + rep_prop},
+            "E5_REPORT_percentile_conditional_s": pct if percentile else None,
+            "E5_TEST": {"fixed_s": test_fixed, "proportional_s": test_prop, "total_s": test_fixed + test_prop},
+            "E5_BENCHMARK_s": bench_s, "total_without_percentile_s": base, "total_with_percentile_s": base + pct,
+            "n_val": n_val, "n_test": n_test,
+            "note": "linear estimate: fixed costs (export, quantization, sessions, benchmark) counted once, inference per "
+                    "image times the number of images; data loading, installation and Colab set-up excluded"}
 
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--quantize-child":
     _quantize_child(sys.argv[2])
