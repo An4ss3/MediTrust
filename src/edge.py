@@ -41,7 +41,7 @@ PARITY_MAX_ABS = 1e-3                 # CR7
 BENCH_WARMUP, BENCH_RUNS, BENCH_THREADS = 50, 500, (1, 0)   # 0 = ONNX Runtime default
 BENCH_N_IMAGES, BENCH_SEED_STREAM = 50, (0, 5)
 N_BOOT, BOOT_SEED = 1000, 0
-EVAL_BATCH = 256                      # scientific ONNX evaluation (validation and test): batch size
+EVAL_BATCH = 1                        # scientific ONNX evaluation (validation and test): batch size (decided 16/12/2026)
 EVAL_THREADS = 0                      # scientific ONNX evaluation: intra_op_num_threads (0 = ONNX Runtime default)
 TORCH_BATCH = 64                      # PyTorch FP32 reference of CR7 (CPU or T4)
 GPU_REF_MAX_ABS = 1e-4                # PyTorch T4 / CPU equivalence on the 180 pilot images (with 100 % argmax agreement)
@@ -605,9 +605,15 @@ E5_CONFIG = {
                           "models": "the three source runs", "argmax_agreement": 1.0, "max_abs_logit_diff_below": GPU_REF_MAX_ABS,
                           "on_failure": "stop with a diagnostic; no full reference is generated"},
         "full": "the 10,004 validation images, one atomic .npz per source run (logits, labels, indices) and a SHA-256 manifest (checkpoint, code, configuration, numerics, GPU check, timings)",
+        "gpu_batch_invariance": "descriptive, in E5_TORCH_CHECK: T4 logits at batch 1 against batch 64 on the 180 images (the reference keeps batch 64)",
         "checked_by_report": "manifests, file and array SHA-256, labels and indices equal to the validation split, checkpoint SHA-256 against the freeze, same code and configuration, GPU check passed"},
     "evaluation": {"batch": EVAL_BATCH, "intra_op_num_threads": EVAL_THREADS, "inter_op_num_threads": 1,
-                   "provider": "CPUExecutionProvider", "scope": "every ONNX Runtime evaluation of validation and test (latency: see 'latency')"},
+                   "provider": "CPUExecutionProvider", "scope": "every ONNX Runtime evaluation of validation and test, for the 8 variants (latency: see 'latency')",
+                   "decision": "batch 1 decided on 16/12/2026 after E5_CPU_DIAG (Colab CPU, the 180 pilot validation images, no test read) and before the E5 freeze: "
+                               "image-by-image use of the Gradio application, and no dependence of dynamic INT8 logits on the batch composition "
+                               "(FP32 and static INT8 were bit-identical between batch 1 and batch 256; intra-op threads 0, 1 and 2 bit-identical); "
+                               "threads 0 (ONNX Runtime default) kept",
+                   "consequences": "CR7, T_INT8 (fitted on the 10,004 validation images), the static Percentile rule and every validation and test metric use batch-1 logits"},
     "cpu_lock": {"frozen_by": "E5_REPORT (E5-decision)",
                  "fields": "CPU model, vendor/family/model, CPUID flags (AVX2, AVX-512F, AVX-VNNI, AVX512-VNNI) and kernel-relevant /proc/cpuinfo flags, logical and physical cores, ONNX Runtime version and build, CPUExecutionProvider, session options, evaluation batch and threads",
                  "checked_by": "E5_TEST (before the first test read) and E5_BENCHMARK on the Colab CPU runtime; a resumed E5_REPORT (state context)",

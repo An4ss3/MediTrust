@@ -204,7 +204,7 @@ Contrôle d'équité : même initialisation, même optimiseur, même lr et même
 | Métriques | taille (Mo) ; latence p50/p95 ; accuracy, macro-F1, AUROC sur le test ; ECE avec T_FP32 puis avec T_INT8 réajusté sur la validation ; accord FP32/INT8 ; couverture au seuil τ |
 | Artefacts | `results/E5/*.json`, tableau de compatibilité, `final_fp32.onnx`, `final_int8.onnx` (Drive) |
 | Critères de réussite | CR7 ; mesures FP32 et INT8 dans des conditions identiques ; échecs de quantification documentés le cas échéant |
-| Calcul | Colab CPU pour toutes les étapes ONNX et toutes les métriques ; Colab T4 pour la seule référence PyTorch de CR7 ; verrou CPU figé par `E5_REPORT` et vérifié avant le test |
+| Calcul | Colab CPU pour toutes les étapes ONNX et toutes les métriques ; Colab T4 pour la seule référence PyTorch de CR7 ; verrou CPU figé par `E5_REPORT` et vérifié avant le test. Évaluation scientifique ONNX (validation et test) en lot 1, threads par défaut d'ONNX Runtime (décision du 16/12/2026, après un diagnostic sur 180 images de validation, avant le gel) |
 
 ---
 

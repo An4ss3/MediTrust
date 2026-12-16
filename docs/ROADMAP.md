@@ -194,8 +194,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Premier `E5_PILOT` (Colab CPU, `9006ae0`) : arrêt par saturation de la RAM ; cause (calibration ONNX Runtime gardant toutes les activations, train complet en mémoire) corrigée sans changement de configuration : Percentile exact à mémoire bornée, quantification isolée et surveillée, lecture en flux, instrumentation mémoire
 - [x] `E5_PILOT` relancé sur Colab CPU (`346ba98`, 503 s, pic 4,0 Go), archivé dans `results/E5_pilot.json` (SHA-256 `812080a7…e3c`)
 - [x] Stratégie B approuvée et implémentée (14/12/2026) : référence PyTorch de CR7 sur T4 en FP32 strict, critère T4/CPU (accord 100 %, écart < 1e-4), verrou CPU, `E5_REPORT` reprenable, projection corrigée (coûts fixes et proportionnels séparés)
-- [ ] `E5_CPU_DIAG` (Colab CPU) et `E5_TORCH_CHECK` (Colab T4) sur validation
-- [ ] Décision : lot et threads de l'évaluation scientifique
+- [x] `E5_CPU_DIAG` (Colab CPU, `dde6a67`, 16/12/2026) vérifié indépendamment et archivé (`results/E5_cpu_diag.json`, SHA-256 `373291a1…598e` ; logits hors Git, `15a3498d…6a01`)
+- [x] Décision (16/12/2026, avant gel) : lot scientifique 1 pour les 8 variantes (validation et test), threads 0 conservés
+- [ ] `E5_TORCH_CHECK` (Colab T4) sur validation
 - [ ] `E5_TORCH_REF` sur T4 (après approbation)
 - [ ] Export ONNX de M* et test de parité (CR7)
 - [ ] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1

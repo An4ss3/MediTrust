@@ -415,7 +415,7 @@ def test_cpu_lock_and_attempts_log(tmp_path):
     with pytest.raises(PermissionError, match="CPU lock"):
         E.check_cpu_lock(lock, E.cpu_lock(other), log, "E5_TEST", "colab-cpu")
     with pytest.raises(PermissionError):
-        E.check_cpu_lock(lock, E.cpu_lock(env, eval_batch=1), log)                   # scientific batch is locked too
+        E.check_cpu_lock(lock, E.cpu_lock(env, eval_batch=256), log)                 # scientific batch is locked too
     lines = [json.loads(line) for line in open(log, encoding="utf-8")]
     assert [x["compatible"] for x in lines] == [True, False, False] and lines[1]["differences"][0]["field"] == "cpuid_flags"
 
@@ -443,6 +443,14 @@ def test_step_store_resume_context_and_tamper(tmp_path):
         E.StepStore(tmp_path / "state", {"a": 1}, base=tmp_path).get("k")              # missing file: stop
 
 
+@pytest.fixture
+def host_ram_independent(monkeypatch):
+    """Pipeline tests must not depend on the free RAM of the host: the memory guards keep running with a 0.05 GB floor."""
+    guard, qi = E.mem_guard, E.quantize_isolated
+    monkeypatch.setattr(E, "mem_guard", lambda label, limit_gb=E.MEM_LIMIT_GB, min_available_gb=0.05: guard(label, limit_gb, 0.05))
+    monkeypatch.setattr(E, "quantize_isolated", lambda *a, **k: qi(*a, **{**k, "min_available_gb": 0.05}))
+
+
 def _pipeline_inputs():
     torch.manual_seed(3)
     m = build_model("R18", pretrained=False).eval()
@@ -451,7 +459,7 @@ def _pipeline_inputs():
     return m, variants, sources, _images(10, 21), np.arange(10) % 9, _images(8, 22)
 
 
-def test_build_and_validate_resume_identical(tmp_path, monkeypatch):
+def test_build_and_validate_resume_identical(tmp_path, monkeypatch, host_ram_independent):
     m, variants, sources, x, y, cal = _pipeline_inputs()
     monkeypatch.setattr(E, "STATIC_LOSS_THRESHOLD", -1.0)                           # force the Percentile path
     kw = dict(load_model=lambda s: m, variants=variants)
@@ -488,7 +496,7 @@ def test_build_and_validate_resume_identical(tmp_path, monkeypatch):
         run(tmp_path / "B", ctx={"c": 2})                                            # other context: refused
 
 
-def test_build_and_validate_failure_recorded_not_retried(tmp_path, monkeypatch):
+def test_build_and_validate_failure_recorded_not_retried(tmp_path, monkeypatch, host_ram_independent):
     m, variants, sources, x, y, cal = _pipeline_inputs()
     real, calls = E.quantize_isolated, []
 
@@ -508,13 +516,14 @@ def test_build_and_validate_failure_recorded_not_retried(tmp_path, monkeypatch):
     assert len(calls) == n and rec2["E5-S1-dynamic"]["diagnostic"] == rec["E5-S1-dynamic"]["diagnostic"] and st2.computed == []
 
 
-def test_build_and_validate_uses_given_reference(tmp_path):
+def test_build_and_validate_uses_given_reference(tmp_path, host_ram_independent):
     m, variants, sources, x, y, cal = _pipeline_inputs()
     ref = E.torch_logits(m, x)
     st = E.StepStore(tmp_path / "state", {}, base=tmp_path)
     rec, timing = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx", st, lambda s: m, torch_ref={"S1": ref},
                                        variants=variants[:1])
     assert rec["E5-S1-fp32"]["parity"]["passed"] and "S1/torch_val" not in timing and "torch_cpu:S1" not in st.computed
+    assert rec["E5-S1-fp32"]["eval_timing"]["batch"] == E.EVAL_BATCH == 1                 # scientific batch by default
     st2 = E.StepStore(tmp_path / "state2", {}, base=tmp_path)
     bad = E.build_and_validate(sources, x, y, cal, tmp_path / "onnx2", st2, lambda s: m, torch_ref={"S1": ref + 0.01},
                                variants=variants)[0]
@@ -552,10 +561,12 @@ def test_project_costs_fixed_and_proportional():
 
 def test_config_strategy_b_fields():
     c = E.E5_CONFIG
-    assert c["evaluation"]["batch"] == E.EVAL_BATCH and c["evaluation"]["intra_op_num_threads"] == E.EVAL_THREADS
+    assert c["evaluation"]["batch"] == E.EVAL_BATCH == 1 and c["evaluation"]["intra_op_num_threads"] == E.EVAL_THREADS == 0
     assert c["torch_reference"]["gpu_cpu_check"]["max_abs_logit_diff_below"] == 1e-4 and c["torch_reference"]["batch"] == 64
     assert c["parity_CR7"]["max_abs_logit_diff_below"] == 1e-3 and c["parity_CR7"]["argmax_agreement"] == 1.0
     assert c["static"]["reduce_range"] is False and c["static"]["calibration"] == "MinMax"   # quantization unchanged
+    assert "16/12/2026" in c["evaluation"]["decision"] and c["latency"]["batch"] == 1 and c["latency"]["runs"] == 500
+    assert c["torch_reference"]["batch"] == E.TORCH_BATCH == 64                                # reference batch unchanged
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available")
@@ -577,3 +588,16 @@ def test_torch_reference_cuda_matches_cpu(name, monkeypatch):
     finally:
         torch.use_deterministic_algorithms(False)
         torch.backends.cudnn.deterministic = False
+
+
+def test_batch1_logits_do_not_depend_on_the_other_images(exported):
+    """Decision of 16/12/2026: with batch 1, the logits of an image do not depend on the other images (dynamic INT8
+    computes its activation scale per batch); the same images in another order give bit-identical logits."""
+    name, model, raw, pre, io, d = exported
+    q = d / "dyn_b1.onnx"
+    E.quantize(pre, q, "dynamic")
+    x = _images(12, 40)
+    perm = np.random.default_rng(1).permutation(12)
+    z = E.onnx_logits(q, x, 1)
+    assert np.array_equal(E.onnx_logits(q, x[perm], 1), z[perm])
+    assert np.array_equal(E.onnx_logits(q, x[3:4], 1)[0], z[3])
