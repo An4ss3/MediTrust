@@ -1,0 +1,202 @@
+{
+ "run_id": "E5-torch-check",
+ "date": "2026-12-17 14:24:02",
+ "commit": "5d181b6c08aca1f7bafaff5306387bde7761bea1",
+ "src_sha256": {
+  "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+  "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+  "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+  "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+  "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+ },
+ "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+ "env": {
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.13.18",
+  "logical_cores": 2,
+  "onnxruntime": "1.32.0",
+  "onnx": "1.23.2",
+  "onnxruntime_build": "ORT Build Info: git-branch=HEAD, git-commit-id=fab30a4, fp8-kv-cache=1, build type=Release",
+  "onnxruntime_device": "CPU",
+  "onnxruntime_available_providers": [
+   "AzureExecutionProvider",
+   "CPUExecutionProvider"
+  ],
+  "numpy": "2.4.6",
+  "cpuid_flags": {
+   "avx2": true,
+   "avx512f": true,
+   "avx512_vnni": false,
+   "avx_vnni": false
+  },
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "py_cpuinfo": "9.0.0",
+  "proc_cpuinfo_flags": {
+   "avx2": true,
+   "avx512f": true,
+   "avx512_vnni": false,
+   "avx_vnni": false,
+   "fma": true,
+   "f16c": true,
+   "avx512bw": true,
+   "avx512vl": true,
+   "avx512_bf16": false,
+   "amx_tile": false,
+   "amx_int8": false,
+   "amx_bf16": false
+  },
+  "cpu_family_model": "GenuineIntel family 6 model 85",
+  "cpu_stepping": "3",
+  "physical_cores": 1,
+  "ram_gb": 12.67,
+  "torch": "2.14.1+cu130",
+  "colab": true,
+  "platform_label": "colab-t4",
+  "torch_env": {
+   "torch": "2.14.1+cu130",
+   "cuda_available": true,
+   "cuda_runtime": "13.0",
+   "cudnn": 92900,
+   "gpu_name": "Tesla T4",
+   "gpu_capability": "7.5",
+   "gpu_memory_gb": 14.56,
+   "gpu_count": 1,
+   "driver": "580.82.07"
+  }
+ },
+ "torch_env": {
+  "torch": "2.14.1+cu130",
+  "cuda_available": true,
+  "cuda_runtime": "13.0",
+  "cudnn": 92900,
+  "gpu_name": "Tesla T4",
+  "gpu_capability": "7.5",
+  "gpu_memory_gb": 14.56,
+  "gpu_count": 1,
+  "driver": "580.82.07"
+ },
+ "numerics": {
+  "matmul_allow_tf32": false,
+  "cudnn_allow_tf32": false,
+  "float32_matmul_precision": "highest",
+  "cudnn_benchmark": false,
+  "cudnn_deterministic": true,
+  "deterministic_algorithms": true,
+  "deterministic_warn_only": true,
+  "autocast_cuda": false,
+  "amp": false,
+  "cublas_workspace_config": ":4096:8"
+ },
+ "device": "cuda",
+ "batch": 64,
+ "n": 180,
+ "val_indices_sha256": "dd30896fe55bda73043843dbaaa90399cb0d84177eebcc2372e95cdfbe4131f6",
+ "pilot_json_sha256": "812080a7b537ce3fe079b1c93dabceec6df9f403924553471cc1d78e58edae3c",
+ "criterion": "argmax agreement 1.0 and max |diff| < 0.0001, per model",
+ "per_source": {
+  "E2-DIR05-s0": {
+   "check": {
+    "n": 180,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 2.9325485229492188e-05,
+    "tolerance": 0.0001,
+    "passed": true,
+    "mean_abs_logit_diff": 2.1546354724301233e-06,
+    "worst_row": 144,
+    "n_argmax_disagreements": 0,
+    "criterion": "argmax agreement 1.0 and max |diff| < 0.0001"
+   },
+   "gpu_repeat_bit_identical": true,
+   "gpu_repeat_max_abs": 0.0,
+   "gpu_batch1_vs_batch64_descriptive": {
+    "bit_identical": false,
+    "max_abs_logit_diff": 7.62939453125e-06,
+    "argmax_agreement": 1.0,
+    "batch1_seconds": 1.696383274000027
+   },
+   "seconds_synchronised": {
+    "cpu": 7.086958396999989,
+    "gpu_first": 0.7338750170000594,
+    "gpu_warm": 0.19780787100000907
+   },
+   "per_image_s": {
+    "cpu": 0.039371991094444385,
+    "gpu_warm": 0.001098932616666717
+   },
+   "source_checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "cpu_logits_sha256": "81cbfd2d8a54f745ed443ced88b6402d12ad5a78c5ac7ee5e8dff33587b8a028",
+   "gpu_logits_sha256": "b72b5c6da320a819978da1cd77cf03705b343313a62df109d0e46381affbca97"
+  },
+  "E1-R18-s0": {
+   "check": {
+    "n": 180,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 3.814697265625e-05,
+    "tolerance": 0.0001,
+    "passed": true,
+    "mean_abs_logit_diff": 4.873331636190414e-06,
+    "worst_row": 12,
+    "n_argmax_disagreements": 0,
+    "criterion": "argmax agreement 1.0 and max |diff| < 0.0001"
+   },
+   "gpu_repeat_bit_identical": true,
+   "gpu_repeat_max_abs": 0.0,
+   "gpu_batch1_vs_batch64_descriptive": {
+    "bit_identical": false,
+    "max_abs_logit_diff": 2.6702880859375e-05,
+    "argmax_agreement": 1.0,
+    "batch1_seconds": 0.7661941080000361
+   },
+   "seconds_synchronised": {
+    "cpu": 9.566887780000002,
+    "gpu_first": 0.22822077399996488,
+    "gpu_warm": 0.16282162299989977
+   },
+   "per_image_s": {
+    "cpu": 0.053149376555555565,
+    "gpu_warm": 0.0009045645722216654
+   },
+   "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "cpu_logits_sha256": "837fab81ced4994286986f5f7267cff37482405b8c0e953736d3e177421a1035",
+   "gpu_logits_sha256": "3d933df96cf2028876796d51b43c8699917f019928432a50ca2b4198720f3d69"
+  },
+  "E1-DEIT-s0": {
+   "check": {
+    "n": 180,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 1.717451959848404e-05,
+    "tolerance": 0.0001,
+    "passed": true,
+    "mean_abs_logit_diff": 2.1505615110566585e-06,
+    "worst_row": 88,
+    "n_argmax_disagreements": 0,
+    "criterion": "argmax agreement 1.0 and max |diff| < 0.0001"
+   },
+   "gpu_repeat_bit_identical": true,
+   "gpu_repeat_max_abs": 0.0,
+   "gpu_batch1_vs_batch64_descriptive": {
+    "bit_identical": false,
+    "max_abs_logit_diff": 5.7220458984375e-06,
+    "argmax_agreement": 1.0,
+    "batch1_seconds": 1.5476797300000271
+   },
+   "seconds_synchronised": {
+    "cpu": 8.403556755999944,
+    "gpu_first": 0.2789076039999827,
+    "gpu_warm": 0.19045995800001947
+   },
+   "per_image_s": {
+    "cpu": 0.046686426422221906,
+    "gpu_warm": 0.0010581108777778859
+   },
+   "source_checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "cpu_logits_sha256": "b7b853b2bc298803be53596b07445cadfb4573d46fb06829f425dd87624287fe",
+   "gpu_logits_sha256": "6711755b53372a7eb11f390cf5471be6bf40f17465dac3b7306a54098ecb8036"
+  }
+ },
+ "passed": true,
+ "logits_npz_sha256": "ab439e14ac0965629c0563ef9a1dc7a10efb0d1ea85b6ba70229347ce48efdc8",
+ "test_read": false,
+ "projection_E5_TORCH_REF_s": 30.62832709892935
+}

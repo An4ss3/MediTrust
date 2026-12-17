@@ -196,7 +196,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Stratégie B approuvée et implémentée (14/12/2026) : référence PyTorch de CR7 sur T4 en FP32 strict, critère T4/CPU (accord 100 %, écart < 1e-4), verrou CPU, `E5_REPORT` reprenable, projection corrigée (coûts fixes et proportionnels séparés)
 - [x] `E5_CPU_DIAG` (Colab CPU, `dde6a67`, 16/12/2026) vérifié indépendamment et archivé (`results/E5_cpu_diag.json`, SHA-256 `373291a1…598e` ; logits hors Git, `15a3498d…6a01`)
 - [x] Décision (16/12/2026, avant gel) : lot scientifique 1 pour les 8 variantes (validation et test), threads 0 conservés
-- [ ] `E5_TORCH_CHECK` (Colab T4) sur validation
+- [x] `E5_TORCH_CHECK` (Colab T4, `5d181b6`, 17/12/2026) vérifié et archivé (`results/E5_torch_check.json`, SHA-256 `68e88f9b…81ed` ; logits hors Git, `ab439e14…efdc8`) : max |Δ| T4/CPU ≤ 3,8·10⁻⁵, répétition identique au bit ; CR7 préliminaire sur 180 images ≤ 9,5·10⁻⁵
 - [ ] `E5_TORCH_REF` sur T4 (après approbation)
 - [ ] Export ONNX de M* et test de parité (CR7)
 - [ ] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1
