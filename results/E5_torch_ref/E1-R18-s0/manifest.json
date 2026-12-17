@@ -1,0 +1,59 @@
+{
+ "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+ "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+ "src_sha256": {
+  "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+  "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+  "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+  "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+  "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+ },
+ "torch_check_sha256": "68e88f9ba09cdf22684a0ef9a2f4453548ef999bf556070258e17b631c8981ed",
+ "gpu_name": "Tesla T4",
+ "device": "cuda",
+ "numerics_strict": {
+  "matmul_allow_tf32": false,
+  "cudnn_allow_tf32": false,
+  "float32_matmul_precision": "highest",
+  "cudnn_benchmark": false,
+  "cudnn_deterministic": true,
+  "deterministic_algorithms": true,
+  "autocast_cuda": false
+ },
+ "batch": 64,
+ "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+ "numerics": {
+  "matmul_allow_tf32": false,
+  "cudnn_allow_tf32": false,
+  "float32_matmul_precision": "highest",
+  "cudnn_benchmark": false,
+  "cudnn_deterministic": true,
+  "deterministic_algorithms": true,
+  "deterministic_warn_only": true,
+  "autocast_cuda": false,
+  "amp": false,
+  "cublas_workspace_config": ":4096:8"
+ },
+ "torch_env": {
+  "torch": "2.14.1+cu130",
+  "cuda_available": true,
+  "cuda_runtime": "13.0",
+  "cudnn": 92900,
+  "gpu_name": "Tesla T4",
+  "gpu_capability": "7.5",
+  "gpu_memory_gb": 14.56,
+  "gpu_count": 1,
+  "driver": "580.82.07"
+ },
+ "commit": "f17eeb313e5d86a193ce263a28395f1051de3790",
+ "seconds_synchronised": 9.324376487999984,
+ "per_image_s": 0.0009320648228708502,
+ "date": "2026-12-17 14:56:03",
+ "source_run": "E1-R18-s0",
+ "n": 10004,
+ "logits_sha256": "b45247e50fad87430b8fc496938a5695ace0b5c44cdbc39351fa6c06ab72d808",
+ "labels_sha256": "277f02bbaafe03c8b8fa4c4a36c4fb85e8994a78e2d1281c8cd66882fd5339a7",
+ "indices_sha256": "0f94d39ff65e89bee5560257a12c3a159becce4ea08c4ba90d2e1959fbbf1b96",
+ "npz_sha256": "a614273a7a00736837a4e5e604322a83cde2519af3beed6deb614fc03cd8fd67",
+ "manifest_written": "2026-12-17 14:56:03"
+}

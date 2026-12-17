@@ -6,7 +6,7 @@
 **PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : TERMINÉE LE 13/12/2026** (E1 02/12, E2 04/12, E4 08/12, E3 09/12, E6 13/12/2026). Prochaine phase : Phase 6 (E5), en planification.
 
 ## Statut
-**PHASE 5 TERMINÉE ; PHASE 6 (E5) EN COURS : PILOTE (14/12), `E5_CPU_DIAG` (16/12) ET `E5_TORCH_CHECK` (17/12/2026) VÉRIFIÉS ; LOT SCIENTIFIQUE 1.** Gel : 36 entrées ; journal : 30 lignes uniques. `E5_TORCH_REF` approuvé (T4) ; `E5_REPORT`, `E5_BENCHMARK` et `E5_TEST` attendent chacun une approbation.
+**PHASE 5 TERMINÉE ; PHASE 6 (E5) EN COURS : PILOTE, `E5_CPU_DIAG`, `E5_TORCH_CHECK` ET `E5_TORCH_REF` VÉRIFIÉS (14 au 17/12/2026) ; LOT SCIENTIFIQUE 1.** Gel : 36 entrées ; journal : 30 lignes uniques. `E5_REPORT` approuvé (Colab CPU) ; `E5_BENCHMARK`, la publication du gel E5 et `E5_TEST` attendent chacun une approbation.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -27,6 +27,12 @@
 `requirements.txt` : bornes inférieures (numpy, matplotlib, pytest, torch, timm, scikit-learn, onnx, onnxruntime). Les versions exactes de chaque run sont enregistrées dans son JSON (`env`).
 
 ## Travail réalisé (avec preuve)
+- **17/12/2026 : `E5_TORCH_REF` vérifié et archivé ; CPU d'`E5_REPORT` décidé ; `E5_REPORT` approuvé** (validation seulement, aucune lecture du test ; gel, journal et checkpoints intacts ; `src/` et `E5_CONFIG` inchangés depuis `5d181b6`).
+  - Exécution : Colab Tesla T4, commit `f17eeb3`, cellule de tests 72 réussis (70 + les 2 tests CUDA), 6 avertissements (mêmes origines qu'au 16/12) ; inférence synchronisée 11,21 s (E2-DIR05-s0), 9,32 s (E1-R18-s0), 11,17 s (E1-DEIT-s0), 31,71 s au total.
+  - Vérification indépendante : archive ZIP intègre (CRC des 8 membres ; SHA-256 du ZIP `a3a7f119…7c6c`) ; manifeste global `5af73d7abdef6ff6963f678d8dddd28cb7a2317ad4b67516e3a995c4a5f2c13b` (préfixe affiché par Colab) ; manifestes par modèle `847eba37…7a58` (E2-DIR05-s0), `2da289e4…7e8d` (E1-R18-s0), `4d0e3f25…40d0` (E1-DEIT-s0), égaux au manifeste global ; `.npz` hors Git (Drive et copie locale) `999f93c7…1c`, `a6142739…fd67`, `28d095b9…4f58`, égaux aux manifestes ; empreintes des tableaux, labels (validation locale, MD5 gelé) et indices (0 à 10 003) vérifiés par `load_torch_ref` ; provenance : contrôle T4 `68e88f9b…81ed`, configuration `28cfc67a…b573`, 5 empreintes de `src/` égales au code actuel, checkpoints égaux au gel et à E3, FP32 strict, Tesla T4, lot 64, aucune lecture du test. Les 4 manifestes sont archivés dans `results/E5_torch_ref/`.
+  - Les 180 images communes avec `E5_TORCH_CHECK` ont des logits **identiques au bit** pour les trois modèles (même lot 64, déterminisme confirmé).
+  - Cohérence avec E1/E2 (métriques de validation d'E3, logits PyTorch de l'époque) : accuracy et macro-F1 identiques pour les trois modèles (E2-DIR05-s0 0,993802 / 0,993639 ; E1-R18-s0 0,998601 / 0,998601 ; E1-DEIT-s0 0,997201 / 0,997168) ; NLL à T = 1 égale à 10⁻⁵ près ; M* au seuil τ avec T_FP32 : 9 018 images acceptées contre 9 017 dans E3 (une image franchit la case du seuil), une erreur acceptée.
+  - **Décision sur le CPU d'`E5_REPORT` (approuvée le 17/12/2026, avant `E5_REPORT`)** : verrou actuel maintenu, sans imposer le modèle 79 du pilote ; le premier CPU Colab attribué au lancement d'`E5_REPORT` est retenu, indépendamment des résultats ; ses caractéristiques sont écrites dans `E5_report_cpu.json` avant toute évaluation, avec leurs différences par rapport au CPU du pilote et d'`E5_CPU_DIAG` ; une reprise doit s'exécuter sur le même CPU, sinon elle s'arrête sans rien évaluer (nouveau runtime, nouvel essai ; si impossible, arrêt et diagnostic) ; lot 1 et threads 0 conservés ; verrou strict pour `E5_TEST` et `E5_BENCHMARK` sur Colab ; aucun changement de plateforme motivé par les résultats ; une incompatibilité technique arrête l'exécution avec un diagnostic. Implémentation : notebook seulement (`src/` et `E5_CONFIG` inchangés, donc les références T4 restent valides).
 - **17/12/2026 : `E5_TORCH_CHECK` réussi sur Colab Tesla T4, vérifié et archivé ; `E5_TORCH_REF` approuvé** (validation seulement : 180 images, aucune lecture du test ; gel, journal et checkpoints intacts ; code inchangé depuis le contrôle).
   - Exécution : commit `5d181b6`, Tesla T4 (capacité 7.5, pilote 580.82.07), torch 2.14.1+cu130, CUDA 13.0, cuDNN 9.29 ; FP32 strict vérifié (TF32 désactivé pour matmul et cuDNN, précision « highest », cuDNN déterministe, benchmark désactivé, algorithmes déterministes, AMP désactivé, `CUBLAS_WORKSPACE_CONFIG=:4096:8`) ; lot 64.
   - Vérification indépendante : `E5_torch_check.json` (SHA-256 `68e88f9ba09cdf22684a0ef9a2f4453548ef999bf556070258e17b631c8981ed`, archivé dans `results/`) ; `check_logits.npz` hors Git (Drive et copie locale, SHA-256 `ab439e14ac0965629c0563ef9a1dc7a10efb0d1ea85b6ba70229347ce48efdc8`, égal à l'empreinte du JSON) ; 5 empreintes de `src/` égales au commit `5d181b6` et au code actuel ; configuration `28cfc67a…b573` ; checkpoints égaux au gel et aux entrées E3 ; indices recalculés (empreinte du pilote, mêmes 180 images que `E5_CPU_DIAG`) et labels égaux au jeu local ; empreintes des tableaux égales au JSON ; critère recalculé.
@@ -294,15 +300,14 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-`E5_TORCH_REF` sur Colab Tesla T4 (10 004 images de validation, commit de code `5d181b6`).
+`E5_REPORT` sur Colab CPU (10 004 images de validation, références T4 vérifiées, gel E5 sur Drive, non publié).
 
 ## Prochaine tâche
-1. Exécutions E5 approuvées une à une : `E5_TORCH_REF` (T4), `E5_REPORT` (Colab CPU, gel), publication et ancrage du gel E5, `E5_BENCHMARK` (Colab CPU et PC local), puis `E5_TEST` (Colab CPU, après approbation explicite).
+1. Exécutions E5 approuvées une à une : `E5_REPORT` (Colab CPU, gel), publication et ancrage du gel E5, `E5_BENCHMARK` (Colab CPU et PC local), puis `E5_TEST` (Colab CPU, après approbation explicite).
 2. Consolidation finale (rapport) : meilleure résolution des planches qualitatives et lisibilité du graphique du sanity check, sans modifier les données.
 3. Ensuite : Phase 7 (application et tableau de bord QR0), Phase 9 (rapport).
 
 ## Décisions en attente
-- **E5, CPU d'`E5_REPORT`** : exiger ou non le même CPU que le pilote et `E5_CPU_DIAG` (Intel famille 6 modèle 79, sans AVX-512), sur lequel le lot 1 a été choisi ; le verrou actuel fige le CPU de la session `E5_REPORT` quel qu'il soit.
 - **D15** : confirmation par l'enseignant que T4 est couvert sans CLIP/VLM. CLIP n'est pas implémenté.
 - **D14** : jour exact du rendu en décembre 2026.
 - **D9 / T13** : go/no-go après la Phase 7 (inchangé).
