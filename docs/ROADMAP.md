@@ -133,11 +133,11 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Preuves versionnées : `results/E4_test_summary.json`, `results/test_log.csv` (fichiers par run sur Drive)
 **Livrables :** `src/robustness.py`, `notebooks/04_robustness.ipynb`, `results/E4/`.
 
-- [ ] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1])
-- [ ] Entraînement `E4-FLAT-DIR05-s0` avec suivi PGD sur la validation
-- [ ] Évaluations sur la validation complète (propre, FGSM, PGD-10 à 2, 4 et 8/255) pour M_FL et M_FL-AT ; contrôles d'alerte FGSM/PGD, et PGD renforcé (50 itérations × 5 départs) en cas d'alerte
-- [ ] Application de la règle D6 (propre et PGD, validation uniquement) et gel de M* **avant** toute évaluation test d'E4
-- [ ] Évaluation test des 4 comparaisons sur la grille ε, contrôles de cohérence
+- [x] FGSM, PGD et FGSM-RS dans l'espace 64×64 [0, 1] ; tests des bornes (‖δ‖∞ ≤ ε, image dans [0, 1]) (réalisé : voir les étapes ci-dessus)
+- [x] Entraînement `E4-FLAT-DIR05-s0` avec suivi PGD sur la validation (réalisé : voir les étapes ci-dessus)
+- [x] Évaluations sur la validation complète (propre, FGSM, PGD-10 à 2, 4 et 8/255) pour M_FL et M_FL-AT ; contrôles d'alerte FGSM/PGD, et PGD renforcé (50 itérations × 5 départs) en cas d'alerte (réalisé : voir les étapes ci-dessus)
+- [x] Application de la règle D6 (propre et PGD, validation uniquement) et gel de M* **avant** toute évaluation test d'E4 (réalisé : voir les étapes ci-dessus)
+- [x] Évaluation test des 4 comparaisons sur la grille ε, contrôles de cohérence (réalisé : voir les étapes ci-dessus)
 
 **Validation :** courbes accuracy/ε ; contrôles de cohérence documentés ; M* gelé avant la première ligne E4 de `test_log.csv`.
 **Point d'approbation :** confirmation de M*.
@@ -185,7 +185,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 6 — Optimisation Edge (E5)
 
 **Objectif :** comparer FP32 et INT8 à conditions égales.
-**Statut : EN COURS — gel E5 publié et banc de latence terminé (18/12/2026) ; il reste `E5_TEST`.** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
+**Statut : TERMINÉE le 18/12/2026** (gel `75db8f0`, ancrage `a54965c`, benchmark `6713a32`, `E5_TEST` unique au commit `9fc590b` ; preuves `results/freeze.json`, `results/test_log.csv`, `results/E5_test_summary.json`, `results/E5_test/`, `results/E5_benchmark/`). Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
 **Dépendances :** Phase 5 (M*, T).
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
@@ -206,7 +206,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés (18/12/2026) : une session Colab (verrou CPU vérifié) et deux sessions locales, archivées dans `results/E5_benchmark/` ; session 2 = référence locale descriptive (désignée après les mesures), session 1 = analyse de sensibilité ; H5c descriptive
 - [x] Recalibration de T pour l'INT8 sur la validation et effet sur τ (descriptif)
 - [x] Gel de la méthode de quantification, de la méthode de calibration et de T_INT8 (gel E5 du 18/12/2026)
-- [ ] Évaluation test (`E5_TEST`, Colab CPU, après autorisation)
+- [x] Évaluation test (`E5_TEST`, Colab CPU, 18/12/2026, une fois par variante) vérifiée et archivée ; H5a soutenue 4/5, H5b non soutenue, H5c descriptive, H5d soutenue 3/5
 
 **Validation :** tableau E5 complet sur les deux plateformes ; parité vérifiée ; gel antérieur à l'évaluation test.
 
