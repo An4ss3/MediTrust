@@ -200,7 +200,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] `E5_TORCH_REF` sur T4 (`f17eeb3`, 17/12/2026, 31,7 s) vérifié ; manifestes archivés dans `results/E5_torch_ref/` (global `5af73d7a…c13b`), logits hors Git ; 180 images communes identiques au bit au contrôle ; accuracy et macro-F1 identiques à E3
 - [x] Décision (17/12/2026) : premier CPU Colab attribué au lancement d'`E5_REPORT` retenu, enregistré avant toute évaluation, verrou strict ensuite
 - [x] `E5_REPORT` sur Colab CPU (`defd3ae`, 17/12/2026, 23 étapes, CPU modèle 79 identique au pilote) vérifié indépendamment ; CR7 sur 10 004 images (écart ≤ 1,74·10⁻⁴) ; sorties de console perdues (limite de traçabilité documentée)
-- [x] Gel E5 publié (18/12/2026) : 45 entrées, SHA-256 `8ff7b6d6…9596`, 36 entrées antérieures inchangées
+- [x] Gel E5 publié (18/12/2026, `75db8f0`) : 45 entrées, SHA-256 `8ff7b6d6…9596`, 36 entrées antérieures inchangées ; ancré dans le notebook 06
 - [x] Export ONNX de M* et test de parité (CR7)
 - [x] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1 (8 variantes compatibles)
 - [ ] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés
