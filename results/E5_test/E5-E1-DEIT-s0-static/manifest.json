@@ -1,0 +1,19 @@
+{
+ "ident": {
+  "run_id": "E5-E1-DEIT-s0-static",
+  "onnx_sha256": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6",
+  "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+  "T_fp32": 1.2360733963335466,
+  "T_int8": 1.1733036590666899,
+  "platform": "colab-cpu",
+  "labels_sha256": "9304c31cf1e6bedea2711ff952b8de2966aa1899695e3de2c1228c56bbdbd7dd",
+  "eval_batch": 1,
+  "eval_threads": 0
+ },
+ "commit": "9fc590b",
+ "started": "2026-12-18 18:40:07",
+ "logits_sha256": "0d4321a6c5bbb8a08eea805c2aeac6c08ed256262f0b6734e0122806033e693d",
+ "logits_seconds": 466.3111126859999,
+ "result_sha256": "97841e37c64838a28bb07ac082a972244afd7c8bc4e6c12942fb99b4bec5b175",
+ "finished": "2026-12-18 18:47:54"
+}

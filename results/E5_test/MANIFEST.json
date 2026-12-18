@@ -1,0 +1,155 @@
+{
+ "run_id": "E5-test-archive",
+ "created": "2026-12-18 19:40:29",
+ "run": {
+  "mode": "E5_TEST",
+  "platform": "colab-cpu",
+  "commit": "9fc590b",
+  "freeze_commit": "75db8f0",
+  "freeze_sha256": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596",
+  "cpu": "Xeon 2.20 GHz, family 6 model 79 (CPU lock of E5_REPORT, attempt compatible at 2026-12-18 17:53:46 UTC)",
+  "evaluations": "2026-12-18 17:53:50 to 18:53:54 UTC, one per variant, batch 1, intra-op threads 0",
+  "test_images": 7180,
+  "test_read_in_this_archive_step": false
+ },
+ "in_git": {
+  "results/E5_test_summary.json": {
+   "sha256": "f47bbe8a095456cd34fa5fa12df88d5c9c583e8c27bb19b67395d864d3a74b64",
+   "identical_to_source": true
+  },
+  "results/E5_cpu_lock_attempts.jsonl": {
+   "sha256": "96220c3ae42c4588cf8463abc35e7cec4016d2187d4fba7eea5f4cf83b5781f4",
+   "identical_to_source": true,
+   "note": "first line = the E5_BENCHMARK attempt (unchanged), second line = the E5_TEST attempt"
+  },
+  "results/test_log.csv": {
+   "sha256": "1413b1b09ea1921af6987e33328a3d68d4eb64fd7854aa6123435c2ebd4fc515",
+   "identical_to_source": false,
+   "source_sha256": "d267d6c6143479158d2afb19b14294a340007e318cddb64c0d3358d2367143ff",
+   "transformation": "CRLF line endings normalised to LF (repository rule eol=lf, as for the 30 published rows); content unchanged",
+   "rows": 38,
+   "first_30_rows_sha256_lf": "69e6c91b3f7b36ee062c03d41b3d9e0160003bcf75d14636f9fb4a1650d50d36"
+  },
+  "results/freeze.json": {
+   "sha256": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596",
+   "identical_to_source": true,
+   "note": "unchanged since its publication (75db8f0)"
+  },
+  "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json": {
+   "sha256": "19d5bbc229945bcd6586b598a069bb5aa980dac54458837764087fa83ba62d0d",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E2-DIR05-s0-fp32/result.json": {
+   "sha256": "dd4755b9be40f6a3b582eb781a96abc3a922d3ba9999facedc76cbd8d809ab85",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json": {
+   "sha256": "8ea9bb6d917f38df930603c7ff472ac38b89fced324eb11b63c5208f269eaad2",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E2-DIR05-s0-dynamic/result.json": {
+   "sha256": "4cfc0f53fa6bc6ee4d1594239ef6a9028dca535f49b2a1603dcbb43cfa64c786",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-fp32/manifest.json": {
+   "sha256": "947676b9ef04c8361e78dac9a216cfdd6d19e5eb9cfc3680c9b0614c92f6d0c3",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-fp32/result.json": {
+   "sha256": "94ba8c6eb4592a30f34f4576f6ba4aa6689952a5daddaf5b94c06fddfd10dff2",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-static/manifest.json": {
+   "sha256": "cd6de892fe6c5fb337c11796103aba34910545dd95592f1fe620f4f2369c2b59",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-static/result.json": {
+   "sha256": "9db013ccd13157cc451b56ebf8873c6661fbd1f714c6e3dfccbd5171e099273e",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-dynamic/manifest.json": {
+   "sha256": "ce4ecc9a6f8452d149c20d66744a164be738d6370be84f778648892b5722022c",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-R18-s0-dynamic/result.json": {
+   "sha256": "2c74fd6c5aa3175ee3b6355495186958e73c48faaa983d68c73c65c15239aa4a",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-fp32/manifest.json": {
+   "sha256": "da88915623563d47f69f7817b2ac639f0fee51889adcc44ea2de25a2744cf194",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-fp32/result.json": {
+   "sha256": "f7efdf88a038d7607a96ff9d3198cb8b5c3b9fd1894360ac160ad74ffc939b36",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-static/manifest.json": {
+   "sha256": "1043bb0fca69997816d85edc6e0ee07c5be9e946492adb861b94a875ea00ec41",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-static/result.json": {
+   "sha256": "97841e37c64838a28bb07ac082a972244afd7c8bc4e6c12942fb99b4bec5b175",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-dynamic/manifest.json": {
+   "sha256": "859e0cd53993c5405e611ca3893c69d89c79ae6d5a496546c72437df94c2884b",
+   "identical_to_source": true
+  },
+  "results/E5_test/E5-E1-DEIT-s0-dynamic/result.json": {
+   "sha256": "c8281c1b5d38c71dc950711673bc6b0708305990be9810c09eb4aa404c16dcba",
+   "identical_to_source": true
+  }
+ },
+ "outside_git": {
+  "originals": {
+   "freeze (7).json": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596",
+   "E5_test_summary.json": "f47bbe8a095456cd34fa5fa12df88d5c9c583e8c27bb19b67395d864d3a74b64",
+   "test_log (6).csv": "d267d6c6143479158d2afb19b14294a340007e318cddb64c0d3358d2367143ff",
+   "E5_cpu_lock_attempts (1).jsonl": "96220c3ae42c4588cf8463abc35e7cec4016d2187d4fba7eea5f4cf83b5781f4",
+   "test-20261218T190546Z-1-001.zip": "3eeefe416d2988b377d02ac20e98a08f1c61a2c7966e0b90a1a093107d83c28a"
+  },
+  "logits": {
+   "E5-E2-DIR05-s0-fp32/logits.npz": {
+    "sha256": "bd8c01e65cf7bc0d9cd18f41d8f9735b295d825d3c6edfd11fbe90a4e5a23124",
+    "bytes": 243440,
+    "equals_manifest": true
+   },
+   "E5-E2-DIR05-s0-dynamic/logits.npz": {
+    "sha256": "26f80853dec145801a493e8d7c471210ca5ee8e646a32b88fc6f49111e73c380",
+    "bytes": 243501,
+    "equals_manifest": true
+   },
+   "E5-E1-R18-s0-fp32/logits.npz": {
+    "sha256": "232a393c40a2f8e1a8a4563e471ad227a7ddc0746c2f270898d299eb37c25ef8",
+    "bytes": 242856,
+    "equals_manifest": true
+   },
+   "E5-E1-R18-s0-static/logits.npz": {
+    "sha256": "d646b36995c47d0f89ba7d1a7d27a629b4ca96a49e018a970bc9799a134f9149",
+    "bytes": 91825,
+    "equals_manifest": true
+   },
+   "E5-E1-R18-s0-dynamic/logits.npz": {
+    "sha256": "067511222d1c57c51c16219acddf9f93831fad7ceb871103beb60f76c3bf3ffe",
+    "bytes": 243307,
+    "equals_manifest": true
+   },
+   "E5-E1-DEIT-s0-fp32/logits.npz": {
+    "sha256": "75af3ca2caa9cf89599efb8f34bb3a635322bbaf6424b2f95e0d4f7a3d40f5c0",
+    "bytes": 243169,
+    "equals_manifest": true
+   },
+   "E5-E1-DEIT-s0-static/logits.npz": {
+    "sha256": "0d4321a6c5bbb8a08eea805c2aeac6c08ed256262f0b6734e0122806033e693d",
+    "bytes": 94701,
+    "equals_manifest": true
+   },
+   "E5-E1-DEIT-s0-dynamic/logits.npz": {
+    "sha256": "0968a4a6aba212fbe552be3069898c1e576430b692fc57d843f0f92c5e88e76a",
+    "bytes": 243283,
+    "equals_manifest": true
+   }
+  },
+  "where": "Drive (results/E5/test/) and the local runs/E5_test/ folder; ONNX files, checkpoints and the dataset also stay outside Git"
+ }
+}

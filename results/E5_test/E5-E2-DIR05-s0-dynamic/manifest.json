@@ -1,0 +1,19 @@
+{
+ "ident": {
+  "run_id": "E5-E2-DIR05-s0-dynamic",
+  "onnx_sha256": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6",
+  "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+  "T_fp32": 1.0210653384980382,
+  "T_int8": 1.0210653384980382,
+  "platform": "colab-cpu",
+  "labels_sha256": "9304c31cf1e6bedea2711ff952b8de2966aa1899695e3de2c1228c56bbdbd7dd",
+  "eval_batch": 1,
+  "eval_threads": 0
+ },
+ "commit": "9fc590b",
+ "started": "2026-12-18 18:01:19",
+ "logits_sha256": "26f80853dec145801a493e8d7c471210ca5ee8e646a32b88fc6f49111e73c380",
+ "logits_seconds": 362.1520697200001,
+ "result_sha256": "4cfc0f53fa6bc6ee4d1594239ef6a9028dca535f49b2a1603dcbb43cfa64c786",
+ "finished": "2026-12-18 18:07:21"
+}
