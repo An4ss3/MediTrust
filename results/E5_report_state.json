@@ -1,0 +1,717 @@
+{
+ "context": {
+  "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+  "src_sha256": {
+   "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+   "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+   "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+   "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+   "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+  },
+  "cpu_lock": {
+   "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+   "cpu_family_model": "GenuineIntel family 6 model 79",
+   "cpuid_flags": {
+    "avx2": true,
+    "avx512f": false,
+    "avx512_vnni": false,
+    "avx_vnni": false
+   },
+   "proc_cpuinfo_flags": {
+    "avx2": true,
+    "avx512f": false,
+    "avx512_vnni": false,
+    "avx_vnni": false,
+    "fma": true,
+    "f16c": true,
+    "avx512bw": false,
+    "avx512vl": false,
+    "avx512_bf16": false,
+    "amx_tile": false,
+    "amx_int8": false,
+    "amx_bf16": false
+   },
+   "logical_cores": 2,
+   "physical_cores": 1,
+   "machine": "x86_64",
+   "onnxruntime": "1.32.0",
+   "onnxruntime_build": "ORT Build Info: git-branch=HEAD, git-commit-id=fab30a4, fp8-kv-cache=1, build type=Release",
+   "providers": [
+    "CPUExecutionProvider"
+   ],
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   },
+   "eval_batch": 1,
+   "eval_intra_op_num_threads": 0
+  },
+  "platform": "colab-cpu",
+  "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+  "val_labels_sha256": "277f02bbaafe03c8b8fa4c4a36c4fb85e8994a78e2d1281c8cd66882fd5339a7",
+  "calibration_indices_sha256": "7e954eb39e101f1c512abe7d092fc5805f50d5b753cd375e98d1bd1bb68f00a5",
+  "torch_reference": {
+   "manifest_sha256": "5af73d7abdef6ff6963f678d8dddd28cb7a2317ad4b67516e3a995c4a5f2c13b",
+   "torch_check_sha256": "68e88f9ba09cdf22684a0ef9a2f4453548ef999bf556070258e17b631c8981ed",
+   "gpu_name": "Tesla T4",
+   "sources": {
+    "E2-DIR05-s0": {
+     "manifest_sha256": "847eba37e66c6fc78b3d9f8efa07655d3e0180419de331fb7bc6c14de4de7a58",
+     "npz_sha256": "999f93c76fd7c6224d470d464eec9a0f3f38adf58e9ee237f1513e3f77247c1d",
+     "logits_sha256": "8b2c00394e74f93a8cca1f4c3b7812821bc296d27d7f09caaf2d5cb0c3eaa328"
+    },
+    "E1-R18-s0": {
+     "manifest_sha256": "2da289e4215f52522dd771881c8ece563eb114d4f720b30063c40231f0827e8d",
+     "npz_sha256": "a614273a7a00736837a4e5e604322a83cde2519af3beed6deb614fc03cd8fd67",
+     "logits_sha256": "b45247e50fad87430b8fc496938a5695ace0b5c44cdbc39351fa6c06ab72d808"
+    },
+    "E1-DEIT-s0": {
+     "manifest_sha256": "4d0e3f25772311f6d0505ecd8045c4e71cc74219ea60d666d1235d5a93aa40d0",
+     "npz_sha256": "28d095b9281e68a78b9ec9060e41138978c01bd58e6771e17a9bc0bc646c4f58",
+     "logits_sha256": "9a2102e7bfa5b8f375a19b4f5025b18414fb1e3f27098bfe69ff3740dcd5a339"
+    }
+   }
+  },
+  "sources": {
+   "E2-DIR05-s0": {
+    "sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+    "T": 1.0210653384980382
+   },
+   "E1-R18-s0": {
+    "sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+    "T": 1.0210653384980382
+   },
+   "E1-DEIT-s0": {
+    "sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+    "T": 1.2360733963335466
+   }
+  }
+ },
+ "created": "2026-12-17 15:38:59",
+ "steps": {
+  "export:E2-DIR05-s0": {
+   "files": {
+    "onnx/E5-E2-DIR05-s0-fp32.onnx": "eaa71acfa6062c1ccc56b2d08af23f65e1b40650c1c79aec914e2d0f51b96cbe"
+   },
+   "data": {
+    "io": {
+     "raw": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ]
+      ]
+     },
+     "pre": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ],
+       [
+        "ai.onnx.ml",
+        5
+       ],
+       [
+        "ai.onnx.training",
+        1
+       ],
+       [
+        "ai.onnx.preview",
+        1
+       ],
+       [
+        "com.microsoft",
+        1
+       ],
+       [
+        "ai.onnx.preview.training",
+        1
+       ],
+       [
+        "com.microsoft.experimental",
+        1
+       ],
+       [
+        "com.microsoft.nchwc",
+        1
+       ],
+       [
+        "org.pytorch.aten",
+        1
+       ]
+      ]
+     }
+    }
+   },
+   "seconds": 6.438954419999959,
+   "date": "2026-12-17 15:39:06"
+  },
+  "fp32_val:E2-DIR05-s0": {
+   "files": {
+    "report_state/work/E5-E2-DIR05-s0-fp32-val.npz": "83778f69aa64f123faace340e1dc84e0c10149b5e498e5880119274ef02f0dd9"
+   },
+   "data": {
+    "session_s": 0.17588616199998341,
+    "inference_s": 516.4669595240001,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 517.0387258860001,
+   "date": "2026-12-17 15:47:43"
+  },
+  "quant:E5-E2-DIR05-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E2-DIR05-s0-dynamic-dynamic.onnx": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6"
+   },
+   "data": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    },
+    "seconds": 0.7940914700000121,
+    "memory": {
+     "child_peak_rss_gb": 0.152435302734375,
+     "tree_peak_rss_gb": 0.9655570983886719,
+     "seconds": 3.8185957380001128
+    }
+   },
+   "seconds": 3.823181732999956,
+   "date": "2026-12-17 15:47:49"
+  },
+  "int8_val:E5-E2-DIR05-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E2-DIR05-s0-dynamic-dynamic-val.npz": "4ffd19d28035908a85fab4ae50547409731d65d135f56ffe9b144b7be97e3770"
+   },
+   "data": {
+    "session_s": 0.07629980000001524,
+    "inference_s": 419.152202539,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 419.72009525600015,
+   "date": "2026-12-17 15:54:49"
+  },
+  "final:E5-E2-DIR05-s0-dynamic": {
+   "files": {
+    "onnx/E5-E2-DIR05-s0-dynamic.onnx": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6"
+   },
+   "data": {
+    "from": "report_state/work/E5-E2-DIR05-s0-dynamic-dynamic.onnx",
+    "from_sha256": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6"
+   },
+   "seconds": 0.07365878600012365,
+   "date": "2026-12-17 15:54:49"
+  },
+  "export:E1-R18-s0": {
+   "files": {
+    "onnx/E5-E1-R18-s0-fp32.onnx": "4ba74a5290a97d3306191a66957cdd90c32cca4b4e05cf83cb5ef88151c6d1c3"
+   },
+   "data": {
+    "io": {
+     "raw": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ]
+      ]
+     },
+     "pre": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ],
+       [
+        "ai.onnx.ml",
+        5
+       ],
+       [
+        "ai.onnx.training",
+        1
+       ],
+       [
+        "ai.onnx.preview",
+        1
+       ],
+       [
+        "com.microsoft",
+        1
+       ],
+       [
+        "ai.onnx.preview.training",
+        1
+       ],
+       [
+        "com.microsoft.experimental",
+        1
+       ],
+       [
+        "com.microsoft.nchwc",
+        1
+       ],
+       [
+        "org.pytorch.aten",
+        1
+       ]
+      ]
+     }
+    }
+   },
+   "seconds": 5.870953194999856,
+   "date": "2026-12-17 15:54:58"
+  },
+  "fp32_val:E1-R18-s0": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-fp32-val.npz": "3f39388fdb7262d6d357d5c015cb0ae4d477122af276417dcf5684143fe9e6ab"
+   },
+   "data": {
+    "session_s": 0.6993559609998101,
+    "inference_s": 584.827493734,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 585.8940616600003,
+   "date": "2026-12-17 16:04:44"
+  },
+  "quant:E5-E1-R18-s0-static:MinMax": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-static-MinMax.onnx": "460b7b1661519f7999276c7b0dd1c28168fa7ca81f8a0cb33ccd1d7a13fd71f0"
+   },
+   "data": {
+    "method": "static",
+    "params": {
+     "format": "QDQ",
+     "activation_type": "QInt8",
+     "weight_type": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "calibration": "MinMax",
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "percentile": null
+    },
+    "seconds": 52.470295236999846,
+    "memory": {
+     "child_peak_rss_gb": 1.3579216003417969,
+     "tree_peak_rss_gb": 2.2075157165527344,
+     "seconds": 54.44337766100034
+    }
+   },
+   "seconds": 54.45510662800007,
+   "date": "2026-12-17 16:05:40"
+  },
+  "int8_val:E5-E1-R18-s0-static:MinMax": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-static-MinMax-val.npz": "04f45012039e79445471a2a05f3fa5d2736ea2645ec79c858d90cd23e52fde4c"
+   },
+   "data": {
+    "session_s": 0.059390680999968026,
+    "inference_s": 622.4526440029999,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 622.9463627719997,
+   "date": "2026-12-17 16:16:03"
+  },
+  "quant:E5-E1-R18-s0-static:Percentile": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-static-Percentile.onnx": "8a01b3c5050f0585f1cbb0ebccc081f4807d593c7d104cf6f8ae1e52852dc265"
+   },
+   "data": {
+    "method": "static",
+    "params": {
+     "format": "QDQ",
+     "activation_type": "QInt8",
+     "weight_type": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "calibration": "Percentile",
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "percentile": 99.999
+    },
+    "seconds": 120.07533879399989,
+    "memory": {
+     "child_peak_rss_gb": 1.0965805053710938,
+     "tree_peak_rss_gb": 1.9462966918945312,
+     "seconds": 121.75468810500024
+    }
+   },
+   "seconds": 121.76465620599993,
+   "date": "2026-12-17 16:18:05"
+  },
+  "int8_val:E5-E1-R18-s0-static:Percentile": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-static-Percentile-val.npz": "c635262534b9ec87c56e2a307f9475c143ac8d2460e2e1a17bd3cabe31af2b6a"
+   },
+   "data": {
+    "session_s": 0.055558533999828796,
+    "inference_s": 622.6183584380001,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 623.1659626630003,
+   "date": "2026-12-17 16:28:28"
+  },
+  "final:E5-E1-R18-s0-static": {
+   "files": {
+    "onnx/E5-E1-R18-s0-static.onnx": "460b7b1661519f7999276c7b0dd1c28168fa7ca81f8a0cb33ccd1d7a13fd71f0"
+   },
+   "data": {
+    "from": "report_state/work/E5-E1-R18-s0-static-MinMax.onnx",
+    "from_sha256": "460b7b1661519f7999276c7b0dd1c28168fa7ca81f8a0cb33ccd1d7a13fd71f0"
+   },
+   "seconds": 0.1721294690000832,
+   "date": "2026-12-17 16:28:28"
+  },
+  "quant:E5-E1-R18-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-dynamic-dynamic.onnx": "3d3f74f3014bf33fa109a6294941dd30e8ad4e7fe3ecd3bf9623d4a2998f6499"
+   },
+   "data": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    },
+    "seconds": 1.6564173649999248,
+    "memory": {
+     "child_peak_rss_gb": 0.3455009460449219,
+     "tree_peak_rss_gb": 1.1464500427246094,
+     "seconds": 3.2780553130000953
+    }
+   },
+   "seconds": 3.2813023889998476,
+   "date": "2026-12-17 16:28:34"
+  },
+  "int8_val:E5-E1-R18-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E1-R18-s0-dynamic-dynamic-val.npz": "11b69d2d4335b475a1e8b3a1cb283e8c7f5433d9fc05440f1bdfc6d00d81df8d"
+   },
+   "data": {
+    "session_s": 0.14874647800024832,
+    "inference_s": 586.411167918,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 587.1305537510002,
+   "date": "2026-12-17 16:38:21"
+  },
+  "final:E5-E1-R18-s0-dynamic": {
+   "files": {
+    "onnx/E5-E1-R18-s0-dynamic.onnx": "3d3f74f3014bf33fa109a6294941dd30e8ad4e7fe3ecd3bf9623d4a2998f6499"
+   },
+   "data": {
+    "from": "report_state/work/E5-E1-R18-s0-dynamic-dynamic.onnx",
+    "from_sha256": "3d3f74f3014bf33fa109a6294941dd30e8ad4e7fe3ecd3bf9623d4a2998f6499"
+   },
+   "seconds": 0.6180308270004389,
+   "date": "2026-12-17 16:38:22"
+  },
+  "export:E1-DEIT-s0": {
+   "files": {
+    "onnx/E5-E1-DEIT-s0-fp32.onnx": "3f753db851fd6149aa64311355a4d1498802d44136972829e610dab1176fe793"
+   },
+   "data": {
+    "io": {
+     "raw": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ]
+      ]
+     },
+     "pre": {
+      "input": [
+       "image",
+       [
+        "batch",
+        3,
+        64,
+        64
+       ]
+      ],
+      "output": [
+       "logits",
+       [
+        "batch",
+        9
+       ]
+      ],
+      "opset": [
+       [
+        "",
+        17
+       ],
+       [
+        "ai.onnx.ml",
+        5
+       ],
+       [
+        "ai.onnx.training",
+        1
+       ],
+       [
+        "ai.onnx.preview",
+        1
+       ],
+       [
+        "com.microsoft",
+        1
+       ],
+       [
+        "ai.onnx.preview.training",
+        1
+       ],
+       [
+        "com.microsoft.experimental",
+        1
+       ],
+       [
+        "com.microsoft.nchwc",
+        1
+       ],
+       [
+        "org.pytorch.aten",
+        1
+       ]
+      ]
+     }
+    }
+   },
+   "seconds": 2.25196280199998,
+   "date": "2026-12-17 16:38:27"
+  },
+  "fp32_val:E1-DEIT-s0": {
+   "files": {
+    "report_state/work/E5-E1-DEIT-s0-fp32-val.npz": "35300cefe0e4b9d539c353e017a66de8fd1cc33d470ee65ec70fd920ba6a4606"
+   },
+   "data": {
+    "session_s": 0.11996157900011895,
+    "inference_s": 518.01857578,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 518.5076607720002,
+   "date": "2026-12-17 16:47:06"
+  },
+  "quant:E5-E1-DEIT-s0-static:MinMax": {
+   "files": {
+    "report_state/work/E5-E1-DEIT-s0-static-MinMax.onnx": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6"
+   },
+   "data": {
+    "method": "static",
+    "params": {
+     "format": "QDQ",
+     "activation_type": "QInt8",
+     "weight_type": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "calibration": "MinMax",
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "percentile": null
+    },
+    "seconds": 50.55614388499998,
+    "memory": {
+     "child_peak_rss_gb": 3.2932167053222656,
+     "tree_peak_rss_gb": 4.101539611816406,
+     "seconds": 52.04849576499964
+    }
+   },
+   "seconds": 52.05846288399971,
+   "date": "2026-12-17 16:47:59"
+  },
+  "int8_val:E5-E1-DEIT-s0-static:MinMax": {
+   "files": {
+    "report_state/work/E5-E1-DEIT-s0-static-MinMax-val.npz": "bbf4975ff90531dda5621fe2198304d8d546e0cc159af923da8fd036714a6583"
+   },
+   "data": {
+    "session_s": 0.14399422899987258,
+    "inference_s": 550.4621287539994,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 551.2473710269996,
+   "date": "2026-12-17 16:57:10"
+  },
+  "final:E5-E1-DEIT-s0-static": {
+   "files": {
+    "onnx/E5-E1-DEIT-s0-static.onnx": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6"
+   },
+   "data": {
+    "from": "report_state/work/E5-E1-DEIT-s0-static-MinMax.onnx",
+    "from_sha256": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6"
+   },
+   "seconds": 0.07499639500019839,
+   "date": "2026-12-17 16:57:10"
+  },
+  "quant:E5-E1-DEIT-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E1-DEIT-s0-dynamic-dynamic.onnx": "cdac4b7fe0b5ebc1af1e20021e7a7240ef9428c45061162959db91e567d73207"
+   },
+   "data": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    },
+    "seconds": 0.8966227740002068,
+    "memory": {
+     "child_peak_rss_gb": 0.15246963500976562,
+     "tree_peak_rss_gb": 0.9610099792480469,
+     "seconds": 2.528241302999959
+    }
+   },
+   "seconds": 2.5322208990000945,
+   "date": "2026-12-17 16:57:14"
+  },
+  "int8_val:E5-E1-DEIT-s0-dynamic:dynamic": {
+   "files": {
+    "report_state/work/E5-E1-DEIT-s0-dynamic-dynamic-val.npz": "468d847355e0ea3c4feb2ef70801b5194e84e9a27265f969fff8d22177b93d59"
+   },
+   "data": {
+    "session_s": 0.12336904700077866,
+    "inference_s": 420.3725584039994,
+    "n": 10004,
+    "batch": 1,
+    "threads": 0
+   },
+   "seconds": 420.8588192369998,
+   "date": "2026-12-17 17:04:15"
+  },
+  "final:E5-E1-DEIT-s0-dynamic": {
+   "files": {
+    "onnx/E5-E1-DEIT-s0-dynamic.onnx": "cdac4b7fe0b5ebc1af1e20021e7a7240ef9428c45061162959db91e567d73207"
+   },
+   "data": {
+    "from": "report_state/work/E5-E1-DEIT-s0-dynamic-dynamic.onnx",
+    "from_sha256": "cdac4b7fe0b5ebc1af1e20021e7a7240ef9428c45061162959db91e567d73207"
+   },
+   "seconds": 0.07418293699993228,
+   "date": "2026-12-17 17:04:15"
+  }
+ }
+}

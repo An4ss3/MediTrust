@@ -1252,5 +1252,1116 @@
    },
    "test_read_in_amendment": false
   }
+ },
+ {
+  "run_id": "E5-E2-DIR05-s0-fp32",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E2-DIR05-s0",
+   "model": "DEIT",
+   "method": "fp32",
+   "onnx": "E5-E2-DIR05-s0-fp32.onnx",
+   "files": {
+    "E5-E2-DIR05-s0-fp32.onnx": "eaa71acfa6062c1ccc56b2d08af23f65e1b40650c1c79aec914e2d0f51b96cbe"
+   },
+   "T_fp32": 1.0210653384980382,
+   "tau": {
+    "tau": 0.9968,
+    "threshold_bin": 9968,
+    "bins": 10000,
+    "target_coverage": 0.9,
+    "coverage_obtained": 0.9013394642143143,
+    "n": 10004,
+    "n_accepted": 9017,
+    "n_in_threshold_bin": 18,
+    "rule": "accept iff floor(conf * bins) >= threshold_bin"
+   },
+   "source_checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "checkpoint_sha256": "eaa71acfa6062c1ccc56b2d08af23f65e1b40650c1c79aec914e2d0f51b96cbe",
+   "parity": {
+    "n": 10004,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 6.437301635742188e-05,
+    "tolerance": 0.001,
+    "passed": true
+   },
+   "graph": {
+    "bytes": 22248966,
+    "ops": {
+     "Add": 85,
+     "Concat": 4,
+     "Conv": 1,
+     "Div": 13,
+     "Equal": 1,
+     "Erf": 12,
+     "Expand": 1,
+     "Gather": 3,
+     "Gemm": 1,
+     "LayerNormalization": 25,
+     "MatMul": 72,
+     "Mul": 36,
+     "Reshape": 26,
+     "Resize": 1,
+     "Shape": 3,
+     "Slice": 2,
+     "Softmax": 12,
+     "Split": 12,
+     "Squeeze": 36,
+     "Sub": 1,
+     "Transpose": 49,
+     "Unsqueeze": 1,
+     "Where": 1
+    },
+    "quantized_ops": {},
+    "int8_weight_elements": 0,
+    "fp32_elements": 5526163,
+    "external_data": []
+   },
+   "quantization": null,
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E2-DIR05-s0-dynamic",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E2-DIR05-s0",
+   "model": "DEIT",
+   "method": "dynamic",
+   "onnx": "E5-E2-DIR05-s0-dynamic.onnx",
+   "files": {
+    "E5-E2-DIR05-s0-dynamic.onnx": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6"
+   },
+   "T_fp32": 1.0210653384980382,
+   "T_int8": 1.0210653384980382,
+   "tau": {
+    "tau": 0.9968,
+    "threshold_bin": 9968,
+    "bins": 10000,
+    "target_coverage": 0.9,
+    "coverage_obtained": 0.9013394642143143,
+    "n": 10004,
+    "n_accepted": 9017,
+    "n_in_threshold_bin": 18,
+    "rule": "accept iff floor(conf * bins) >= threshold_bin"
+   },
+   "source_checkpoint_sha256": "366eade6771d1aa7adbdd3f4339dd5f901e8d13804506882a0bfbb98daa1c0bb",
+   "fp32_reference": "E5-E2-DIR05-s0-fp32",
+   "coverage_note": null,
+   "size_ratio": 3.4860458459052257,
+   "checkpoint_sha256": "a83e8a58cf4c3de8963e14d3a74c91767aeee465e60227a0f5afe43aa2e98cc6",
+   "parity": null,
+   "graph": {
+    "bytes": 6382293,
+    "ops": {
+     "Add": 86,
+     "Cast": 49,
+     "Concat": 4,
+     "Conv": 1,
+     "Div": 13,
+     "DynamicQuantizeLinear": 49,
+     "Equal": 1,
+     "Erf": 12,
+     "Expand": 1,
+     "Gather": 3,
+     "LayerNormalization": 25,
+     "MatMul": 24,
+     "MatMulInteger": 49,
+     "Mul": 134,
+     "Reshape": 26,
+     "Resize": 1,
+     "Shape": 3,
+     "Slice": 2,
+     "Softmax": 12,
+     "Split": 12,
+     "Squeeze": 36,
+     "Sub": 1,
+     "Transpose": 49,
+     "Unsqueeze": 1,
+     "Where": 1
+    },
+    "quantized_ops": {
+     "MatMulInteger": 49
+    },
+    "int8_weight_elements": 5310144,
+    "fp32_elements": 216068,
+    "external_data": [],
+    "share_of_fp32_weight_elements_in_int8": 0.9609097668671734,
+    "reference_fp32_elements": 5526163
+   },
+   "quantization": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    }
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-R18-s0-fp32",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-R18-s0",
+   "model": "R18",
+   "method": "fp32",
+   "onnx": "E5-E1-R18-s0-fp32.onnx",
+   "files": {
+    "E5-E1-R18-s0-fp32.onnx": "4ba74a5290a97d3306191a66957cdd90c32cca4b4e05cf83cb5ef88151c6d1c3"
+   },
+   "T_fp32": 1.0210653384980382,
+   "tau": null,
+   "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "checkpoint_sha256": "4ba74a5290a97d3306191a66957cdd90c32cca4b4e05cf83cb5ef88151c6d1c3",
+   "parity": {
+    "n": 10004,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 0.0001735687255859375,
+    "tolerance": 0.001,
+    "passed": true
+   },
+   "graph": {
+    "bytes": 44722155,
+    "ops": {
+     "Add": 8,
+     "Concat": 1,
+     "Conv": 20,
+     "Div": 1,
+     "Flatten": 1,
+     "Gemm": 1,
+     "GlobalAveragePool": 1,
+     "MaxPool": 1,
+     "Relu": 17,
+     "Resize": 1,
+     "Shape": 1,
+     "Slice": 1,
+     "Sub": 1
+    },
+    "quantized_ops": {},
+    "int8_weight_elements": 0,
+    "fp32_elements": 11176335,
+    "external_data": []
+   },
+   "quantization": null,
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-R18-s0-static",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-R18-s0",
+   "model": "R18",
+   "method": "static",
+   "onnx": "E5-E1-R18-s0-static.onnx",
+   "files": {
+    "E5-E1-R18-s0-static.onnx": "460b7b1661519f7999276c7b0dd1c28168fa7ca81f8a0cb33ccd1d7a13fd71f0"
+   },
+   "T_fp32": 1.0210653384980382,
+   "T_int8": 1.5094102354543688,
+   "tau": null,
+   "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "fp32_reference": "E5-E1-R18-s0-fp32",
+   "static_choice": {
+    "chosen": "MinMax",
+    "minmax_loss": 0.032556056864889604,
+    "percentile_loss": 0.03367459824749908,
+    "percentile_tried": true
+   },
+   "static_tries_val_macro_f1": {
+    "MinMax": 0.9660450679610987,
+    "Percentile": 0.9649265265784892
+   },
+   "coverage_note": null,
+   "size_ratio": 3.9532229501467095,
+   "checkpoint_sha256": "460b7b1661519f7999276c7b0dd1c28168fa7ca81f8a0cb33ccd1d7a13fd71f0",
+   "parity": null,
+   "graph": {
+    "bytes": 11312834,
+    "ops": {
+     "Add": 8,
+     "Concat": 1,
+     "Conv": 20,
+     "DequantizeLinear": 81,
+     "Div": 1,
+     "Flatten": 1,
+     "Gemm": 1,
+     "GlobalAveragePool": 1,
+     "MaxPool": 1,
+     "QuantizeLinear": 39,
+     "Relu": 17,
+     "Resize": 1,
+     "Shape": 1,
+     "Slice": 1,
+     "Sub": 1
+    },
+    "quantized_ops": {
+     "Conv (QDQ)": 20,
+     "Gemm (QDQ)": 1
+    },
+    "int8_weight_elements": 11171520,
+    "fp32_elements": 9663,
+    "external_data": [],
+    "share_of_fp32_weight_elements_in_int8": 0.9995691789839871,
+    "reference_fp32_elements": 11176335
+   },
+   "quantization": {
+    "method": "static",
+    "params": {
+     "format": "QDQ",
+     "activation_type": "QInt8",
+     "weight_type": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "calibration": "MinMax",
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "percentile": null
+    }
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-R18-s0-dynamic",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-R18-s0",
+   "model": "R18",
+   "method": "dynamic",
+   "onnx": "E5-E1-R18-s0-dynamic.onnx",
+   "files": {
+    "E5-E1-R18-s0-dynamic.onnx": "3d3f74f3014bf33fa109a6294941dd30e8ad4e7fe3ecd3bf9623d4a2998f6499"
+   },
+   "T_fp32": 1.0210653384980382,
+   "T_int8": 1.0210653384980382,
+   "tau": null,
+   "source_checkpoint_sha256": "e24fa8e25a420be050ca593f8f8981f94f373050ea2841d63f70d0eaaa856aa3",
+   "fp32_reference": "E5-E1-R18-s0-fp32",
+   "coverage_note": "dynamic quantization (MatMul/Gemm only) quantized only {'MatMulInteger': 1} = 0.04% of the weights; the convolutions stay FP32: this is not a full INT8 quantization of the network",
+   "size_ratio": 1.0002821769197845,
+   "checkpoint_sha256": "3d3f74f3014bf33fa109a6294941dd30e8ad4e7fe3ecd3bf9623d4a2998f6499",
+   "parity": null,
+   "graph": {
+    "bytes": 44709539,
+    "ops": {
+     "Add": 9,
+     "Cast": 1,
+     "Concat": 1,
+     "Conv": 20,
+     "Div": 1,
+     "DynamicQuantizeLinear": 1,
+     "Flatten": 1,
+     "GlobalAveragePool": 1,
+     "MatMulInteger": 1,
+     "MaxPool": 1,
+     "Mul": 2,
+     "Relu": 17,
+     "Resize": 1,
+     "Shape": 1,
+     "Slice": 1,
+     "Sub": 1
+    },
+    "quantized_ops": {
+     "MatMulInteger": 1
+    },
+    "int8_weight_elements": 4608,
+    "fp32_elements": 11171728,
+    "external_data": [],
+    "share_of_fp32_weight_elements_in_int8": 0.00041229973868893514,
+    "reference_fp32_elements": 11176335
+   },
+   "quantization": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    }
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-DEIT-s0-fp32",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-DEIT-s0",
+   "model": "DEIT",
+   "method": "fp32",
+   "onnx": "E5-E1-DEIT-s0-fp32.onnx",
+   "files": {
+    "E5-E1-DEIT-s0-fp32.onnx": "3f753db851fd6149aa64311355a4d1498802d44136972829e610dab1176fe793"
+   },
+   "T_fp32": 1.2360733963335466,
+   "tau": null,
+   "source_checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "checkpoint_sha256": "3f753db851fd6149aa64311355a4d1498802d44136972829e610dab1176fe793",
+   "parity": {
+    "n": 10004,
+    "argmax_agreement": 1.0,
+    "max_abs_logit_diff": 0.0001609325408935547,
+    "tolerance": 0.001,
+    "passed": true
+   },
+   "graph": {
+    "bytes": 22248966,
+    "ops": {
+     "Add": 85,
+     "Concat": 4,
+     "Conv": 1,
+     "Div": 13,
+     "Equal": 1,
+     "Erf": 12,
+     "Expand": 1,
+     "Gather": 3,
+     "Gemm": 1,
+     "LayerNormalization": 25,
+     "MatMul": 72,
+     "Mul": 36,
+     "Reshape": 26,
+     "Resize": 1,
+     "Shape": 3,
+     "Slice": 2,
+     "Softmax": 12,
+     "Split": 12,
+     "Squeeze": 36,
+     "Sub": 1,
+     "Transpose": 49,
+     "Unsqueeze": 1,
+     "Where": 1
+    },
+    "quantized_ops": {},
+    "int8_weight_elements": 0,
+    "fp32_elements": 5526163,
+    "external_data": []
+   },
+   "quantization": null,
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-DEIT-s0-static",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-DEIT-s0",
+   "model": "DEIT",
+   "method": "static",
+   "onnx": "E5-E1-DEIT-s0-static.onnx",
+   "files": {
+    "E5-E1-DEIT-s0-static.onnx": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6"
+   },
+   "T_fp32": 1.2360733963335466,
+   "T_int8": 1.1733036590666899,
+   "tau": null,
+   "source_checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "fp32_reference": "E5-E1-DEIT-s0-fp32",
+   "static_choice": {
+    "chosen": "MinMax",
+    "minmax_loss": 7.788996467739118e-05,
+    "percentile_tried": false
+   },
+   "static_tries_val_macro_f1": {
+    "MinMax": 0.9970900610389718
+   },
+   "coverage_note": null,
+   "size_ratio": 3.620371221641616,
+   "checkpoint_sha256": "21fdab685f7edab033ae13094aa874cab40c18d40d7b02c94ab0e63cf8f369c6",
+   "parity": null,
+   "graph": {
+    "bytes": 6145493,
+    "ops": {
+     "Add": 85,
+     "Concat": 4,
+     "Conv": 1,
+     "DequantizeLinear": 224,
+     "Div": 13,
+     "Equal": 1,
+     "Erf": 12,
+     "Expand": 1,
+     "Gather": 3,
+     "Gemm": 1,
+     "LayerNormalization": 25,
+     "MatMul": 72,
+     "Mul": 36,
+     "QuantizeLinear": 172,
+     "Reshape": 26,
+     "Resize": 1,
+     "Shape": 3,
+     "Slice": 2,
+     "Softmax": 12,
+     "Split": 12,
+     "Squeeze": 36,
+     "Sub": 1,
+     "Transpose": 49,
+     "Unsqueeze": 1,
+     "Where": 1
+    },
+    "quantized_ops": {
+     "Conv (QDQ)": 1,
+     "MatMul (QDQ)": 48,
+     "Gemm (QDQ)": 1
+    },
+    "int8_weight_elements": 5457600,
+    "fp32_elements": 89672,
+    "external_data": [],
+    "share_of_fp32_weight_elements_in_int8": 0.9875930188812744,
+    "reference_fp32_elements": 5526163
+   },
+   "quantization": {
+    "method": "static",
+    "params": {
+     "format": "QDQ",
+     "activation_type": "QInt8",
+     "weight_type": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "calibration": "MinMax",
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "percentile": null
+    }
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-E1-DEIT-s0-dynamic",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "source_run": "E1-DEIT-s0",
+   "model": "DEIT",
+   "method": "dynamic",
+   "onnx": "E5-E1-DEIT-s0-dynamic.onnx",
+   "files": {
+    "E5-E1-DEIT-s0-dynamic.onnx": "cdac4b7fe0b5ebc1af1e20021e7a7240ef9428c45061162959db91e567d73207"
+   },
+   "T_fp32": 1.2360733963335466,
+   "T_int8": 1.2360733963335468,
+   "tau": null,
+   "source_checkpoint_sha256": "d15debc6f4915cbfd6c8a34db679d016322dcf02b01b14c770e941f1d78f091b",
+   "fp32_reference": "E5-E1-DEIT-s0-fp32",
+   "coverage_note": null,
+   "size_ratio": 3.4860458459052257,
+   "checkpoint_sha256": "cdac4b7fe0b5ebc1af1e20021e7a7240ef9428c45061162959db91e567d73207",
+   "parity": null,
+   "graph": {
+    "bytes": 6382293,
+    "ops": {
+     "Add": 86,
+     "Cast": 49,
+     "Concat": 4,
+     "Conv": 1,
+     "Div": 13,
+     "DynamicQuantizeLinear": 49,
+     "Equal": 1,
+     "Erf": 12,
+     "Expand": 1,
+     "Gather": 3,
+     "LayerNormalization": 25,
+     "MatMul": 24,
+     "MatMulInteger": 49,
+     "Mul": 134,
+     "Reshape": 26,
+     "Resize": 1,
+     "Shape": 3,
+     "Slice": 2,
+     "Softmax": 12,
+     "Split": 12,
+     "Squeeze": 36,
+     "Sub": 1,
+     "Transpose": 49,
+     "Unsqueeze": 1,
+     "Where": 1
+    },
+    "quantized_ops": {
+     "MatMulInteger": 49
+    },
+    "int8_weight_elements": 5310144,
+    "fp32_elements": 216068,
+    "external_data": [],
+    "share_of_fp32_weight_elements_in_int8": 0.9609097668671734,
+    "reference_fp32_elements": 5526163
+   },
+   "quantization": {
+    "method": "dynamic",
+    "params": {
+     "weight_type": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ]
+    }
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "platform": "colab-cpu",
+   "onnxruntime_version": "1.32.0",
+   "onnx_version": "1.23.2",
+   "session_options": {
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL",
+    "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+   }
+  }
+ },
+ {
+  "run_id": "E5-decision",
+  "date": "2026-12-17 17:04:18",
+  "commit": "defd3ae",
+  "items": {
+   "experiment": "E5",
+   "config": {
+    "variants": [
+     {
+      "id": "E5-E2-DIR05-s0-fp32",
+      "source_run": "E2-DIR05-s0",
+      "model": "DEIT",
+      "method": "fp32"
+     },
+     {
+      "id": "E5-E2-DIR05-s0-dynamic",
+      "source_run": "E2-DIR05-s0",
+      "model": "DEIT",
+      "method": "dynamic"
+     },
+     {
+      "id": "E5-E1-R18-s0-fp32",
+      "source_run": "E1-R18-s0",
+      "model": "R18",
+      "method": "fp32"
+     },
+     {
+      "id": "E5-E1-R18-s0-static",
+      "source_run": "E1-R18-s0",
+      "model": "R18",
+      "method": "static"
+     },
+     {
+      "id": "E5-E1-R18-s0-dynamic",
+      "source_run": "E1-R18-s0",
+      "model": "R18",
+      "method": "dynamic"
+     },
+     {
+      "id": "E5-E1-DEIT-s0-fp32",
+      "source_run": "E1-DEIT-s0",
+      "model": "DEIT",
+      "method": "fp32"
+     },
+     {
+      "id": "E5-E1-DEIT-s0-static",
+      "source_run": "E1-DEIT-s0",
+      "model": "DEIT",
+      "method": "static"
+     },
+     {
+      "id": "E5-E1-DEIT-s0-dynamic",
+      "source_run": "E1-DEIT-s0",
+      "model": "DEIT",
+      "method": "dynamic"
+     }
+    ],
+    "m_star": "E2-DIR05-s0",
+    "m_star_methods": [
+     "fp32",
+     "dynamic"
+    ],
+    "ids": "E5-<run>-<fp32|static|dynamic>; the platform is recorded in each run's metadata (precision of the protocol format E5-<model>-<method>-<platform>)",
+    "platforms": {
+     "scientific_metrics": "Colab CPU runtime only (validation and test, E5_TEST once per variant)",
+     "torch_reference": "Colab Tesla T4 runtime: PyTorch FP32 reference of CR7 only (E5_TORCH_CHECK, then E5_TORCH_REF); no ONNX step on GPU",
+     "latency": "Colab CPU runtime and local PC (same ONNX files, same images, same order)",
+     "local_pc": "technical tests and latency only; E5_TEST is never repeated on the PC"
+    },
+    "export": {
+     "opset": 17,
+     "exporter": "TorchScript (torch.onnx.export, dynamo=False)",
+     "dynamic_batch": true,
+     "model_mode": "eval, FP32, no AMP, fused attention disabled",
+     "pre_process": "onnxruntime.quantization.quant_pre_process",
+     "reference": "the pre-processed FP32 graph is the FP32 reference and the source of the INT8 variants",
+     "checks": "onnx.checker (full), input [batch, 3, 64, 64] float32, output [batch, 9], CPUExecutionProvider",
+     "hashes": "SHA-256 of every ONNX file used, including external data files if any"
+    },
+    "input_contract": {
+     "name": "image",
+     "dtype": "float32",
+     "layout": "NCHW",
+     "shape": [
+      "batch",
+      3,
+      64,
+      64
+     ],
+     "channels": "RGB (dataset order)",
+     "range": "[0, 1] = uint8 / 255",
+     "inside_graph": "bilinear Resize to 224 (align_corners=False) and ImageNet normalisation",
+     "outside_graph": "nothing else; no second normalisation",
+     "output": "raw logits [batch, 9], softmax(logits / T) outside"
+    },
+    "static": {
+     "calibration_data": "512 train images, proportional stratification by largest remainders (ties to the lower class), default_rng(0) class by class, sorted, no augmentation, indices and SHA-256 recorded",
+     "format": "QDQ",
+     "activations": "QInt8",
+     "weights": "QInt8",
+     "per_channel": true,
+     "reduce_range": false,
+     "op_types": [
+      "Conv",
+      "MatMul",
+      "Gemm"
+     ],
+     "calibration": "MinMax",
+     "fallback": "Percentile 99.999 only if the validation macro-F1 loss (FP32 - INT8) of MinMax exceeds 0.01; best validation macro-F1 kept, MinMax on ties; both results reported"
+    },
+    "dynamic": {
+     "weights": "QInt8",
+     "per_channel": false,
+     "reduce_range": false,
+     "op_types": [
+      "MatMul",
+      "Gemm"
+     ],
+     "fp32_kept": "LayerNorm, Softmax and every other operator",
+     "reporting": "number and types of quantized operators, INT8 weight elements and their share; ResNet-18 dynamic flagged when only the classifier is quantized"
+    },
+    "incompatibility": "a variant that fails technically on validation keeps its diagnostic, is declared incompatible and is not evaluated on the test",
+    "parity_CR7": {
+     "reference": "PyTorch FP32 on the Colab Tesla T4 (strict FP32, batch 64), generated by E5_TORCH_REF after E5_TORCH_CHECK passed, verified by E5_REPORT (SHA-256 and provenance)",
+     "compared": "pre-processed ONNX FP32 graph (the deployed one), ONNX Runtime on the Colab CPU",
+     "images": "the 10,004 validation images",
+     "argmax_agreement": 1.0,
+     "max_abs_logit_diff_below": 0.001,
+     "on_failure": "the variant stops; investigation on validation only, before any freeze publication"
+    },
+    "torch_reference": {
+     "device": "Colab Tesla T4 only",
+     "batch": 64,
+     "numerics": "FP32 strict: AMP off, TF32 off (matmul and cuDNN), float32 matmul precision 'highest', cuDNN deterministic, cuDNN benchmark off, deterministic algorithms (warn only), CUBLAS_WORKSPACE_CONFIG=:4096:8",
+     "inputs": "same frozen checkpoints (SHA-256 against the freeze), same uint8 images, same [0, 1] input, same order as the CPU reference",
+     "gpu_cpu_check": {
+      "images": "the 180 pilot validation images (20 per class, default_rng([0, 6]), indices SHA-256 of the archived pilot)",
+      "models": "the three source runs",
+      "argmax_agreement": 1.0,
+      "max_abs_logit_diff_below": 0.0001,
+      "on_failure": "stop with a diagnostic; no full reference is generated"
+     },
+     "full": "the 10,004 validation images, one atomic .npz per source run (logits, labels, indices) and a SHA-256 manifest (checkpoint, code, configuration, numerics, GPU check, timings)",
+     "gpu_batch_invariance": "descriptive, in E5_TORCH_CHECK: T4 logits at batch 1 against batch 64 on the 180 images (the reference keeps batch 64)",
+     "checked_by_report": "manifests, file and array SHA-256, labels and indices equal to the validation split, checkpoint SHA-256 against the freeze, same code and configuration, GPU check passed"
+    },
+    "evaluation": {
+     "batch": 1,
+     "intra_op_num_threads": 0,
+     "inter_op_num_threads": 1,
+     "provider": "CPUExecutionProvider",
+     "scope": "every ONNX Runtime evaluation of validation and test, for the 8 variants (latency: see 'latency')",
+     "decision": "batch 1 decided on 16/12/2026 after E5_CPU_DIAG (Colab CPU, the 180 pilot validation images, no test read) and before the E5 freeze: image-by-image use of the Gradio application, and no dependence of dynamic INT8 logits on the batch composition (FP32 and static INT8 were bit-identical between batch 1 and batch 256; intra-op threads 0, 1 and 2 bit-identical); threads 0 (ONNX Runtime default) kept",
+     "consequences": "CR7, T_INT8 (fitted on the 10,004 validation images), the static Percentile rule and every validation and test metric use batch-1 logits"
+    },
+    "cpu_lock": {
+     "frozen_by": "E5_REPORT (E5-decision)",
+     "fields": "CPU model, vendor/family/model, CPUID flags (AVX2, AVX-512F, AVX-VNNI, AVX512-VNNI) and kernel-relevant /proc/cpuinfo flags, logical and physical cores, ONNX Runtime version and build, CPUExecutionProvider, session options, evaluation batch and threads",
+     "checked_by": "E5_TEST (before the first test read) and E5_BENCHMARK on the Colab CPU runtime; a resumed E5_REPORT (state context)",
+     "local_pc": "E5_BENCHMARK allowed on the local PC with its own hardware metadata (no lock)",
+     "on_mismatch": "stop; every attempt is logged (E5_cpu_lock_attempts.jsonl); new runtime and retry; no override; if no compatible CPU can be obtained, decision by the supervisors before any test read"
+    },
+    "resume": "E5_REPORT is resumable: each completed step (export, FP32 logits, quantization, INT8 logits, final file) saved atomically with its SHA-256; a resumed run checks the context and every saved file and recomputes nothing completed",
+    "temperatures": {
+     "fp32": "exact frozen E3 values (R18, DEIT, M*), not refitted",
+     "int8": "T_INT8 fitted independently per compatible INT8 variant on validation, E3 grid geomspace(0.25, 8, 400) and NLL objective",
+     "tau": "tau(M*) = 0.9968 frozen (E3), never refitted for INT8"
+    },
+    "metrics": [
+     "accuracy",
+     "macro-F1",
+     "AUROC macro one-vs-rest",
+     "size in bytes and MB, FP32/INT8 ratio",
+     "FP32/INT8 argmax agreement on the same images",
+     "ECE (15 bins), NLL, Brier with T_FP32 and T_INT8",
+     "M*: coverage, accuracy of accepted images, accepted and flagged errors, selective risk at tau",
+     "latency p50 / p95 and FP32/INT8 speed-up"
+    ],
+    "archives": "ONNX logits and labels of every evaluated split saved, so that statistics need no new inference",
+    "bootstrap": {
+     "type": "paired, same image indices for FP32 and INT8",
+     "n": 1000,
+     "seed": 0,
+     "ci": "95 % percentile",
+     "limits": "image level (patches of 50 patients, not independent), one seed per model"
+    },
+    "hypotheses": {
+     "H5a": "per variant: size ratio FP32/INT8 >= 3",
+     "H5b": "R18 static: macro-F1 loss (FP32 - INT8) on the test strictly below 0.01 (point estimate, protocol criterion); reported separately: 95 % CI upper bound below 0.01",
+     "H5c": "descriptive only (latency depends on architecture and CPU); no binary verdict, no causal attribution to VNNI",
+     "H5d": "per variant: FP32/INT8 argmax agreement on the test strictly above 0.99 (point estimate); reported separately: 95 % CI lower bound above 0.99",
+     "note": "an unconfirmed hypothesis is not a failure of the experiment"
+    },
+    "latency": {
+     "provider": "CPUExecutionProvider only",
+     "onnxruntime": "1.32.0",
+     "batch": 1,
+     "warmup": 50,
+     "runs": 500,
+     "intra_op_num_threads": [
+      1,
+      "default (0)"
+     ],
+     "inter_op_num_threads": 1,
+     "execution_mode": "ORT_SEQUENTIAL",
+     "graph_optimization_level": "ORT_ENABLE_ALL",
+     "images": "50 validation images, default_rng([0, 5]).choice(10004, 50) sorted, cycled in order",
+     "timing": "perf_counter_ns around session.run only; inputs prepared in memory; sessions created before timing; all durations kept",
+     "summary": "median, p95, FP32/INT8 speed-up",
+     "cpu_report": "CPU, OS, RAM, physical and logical cores, AVX2, AVX-512F, AVX-VNNI and AVX512-VNNI (separately)",
+     "local_pc": "on mains power, performance mode, no affinity imposed, background load minimised",
+     "claim": "no benchmark on real embedded hardware"
+    },
+    "compute": "Colab CPU for every ONNX step and metric; Colab Tesla T4 for the PyTorch FP32 reference of CR7 only"
+   },
+   "config_sha256": "28cfc67ae50085c81ddb1759e3907da896e08823b8c5a441af8bb78c318eb573",
+   "m_star": "E2-DIR05-s0",
+   "compatible": [
+    "E5-E2-DIR05-s0-fp32",
+    "E5-E2-DIR05-s0-dynamic",
+    "E5-E1-R18-s0-fp32",
+    "E5-E1-R18-s0-static",
+    "E5-E1-R18-s0-dynamic",
+    "E5-E1-DEIT-s0-fp32",
+    "E5-E1-DEIT-s0-static",
+    "E5-E1-DEIT-s0-dynamic"
+   ],
+   "incompatible": {},
+   "calibration_indices_sha256": "7e954eb39e101f1c512abe7d092fc5805f50d5b753cd375e98d1bd1bb68f00a5",
+   "bench_indices": [
+    65,
+    554,
+    716,
+    765,
+    780,
+    863,
+    949,
+    981,
+    1295,
+    1377,
+    1654,
+    1975,
+    2328,
+    2525,
+    2989,
+    3085,
+    3111,
+    3675,
+    3687,
+    3804,
+    3848,
+    3890,
+    3933,
+    4097,
+    4196,
+    4198,
+    4562,
+    4912,
+    5044,
+    5454,
+    6048,
+    6099,
+    6349,
+    6932,
+    7314,
+    7433,
+    7540,
+    7554,
+    7836,
+    7888,
+    7956,
+    8280,
+    8742,
+    8821,
+    8964,
+    9321,
+    9387,
+    9677,
+    9786,
+    9814
+   ],
+   "val_logits_sha256": "88423ae676c5cf0fb187ed4d1eabb9fa928264b7cde288f83c55b261025d897a",
+   "dataset_md5": "55aa9c1e0525abe5a6b9d8343a507616",
+   "environment": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "logical_cores": 2,
+    "physical_cores": 1,
+    "cpuid_flags": {
+     "avx2": true,
+     "avx512f": false,
+     "avx512_vnni": false,
+     "avx_vnni": false
+    },
+    "onnxruntime": "1.32.0",
+    "onnx": "1.23.2",
+    "python": "3.13.18"
+   },
+   "cpu_lock": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_family_model": "GenuineIntel family 6 model 79",
+    "cpuid_flags": {
+     "avx2": true,
+     "avx512f": false,
+     "avx512_vnni": false,
+     "avx_vnni": false
+    },
+    "proc_cpuinfo_flags": {
+     "avx2": true,
+     "avx512f": false,
+     "avx512_vnni": false,
+     "avx_vnni": false,
+     "fma": true,
+     "f16c": true,
+     "avx512bw": false,
+     "avx512vl": false,
+     "avx512_bf16": false,
+     "amx_tile": false,
+     "amx_int8": false,
+     "amx_bf16": false
+    },
+    "logical_cores": 2,
+    "physical_cores": 1,
+    "machine": "x86_64",
+    "onnxruntime": "1.32.0",
+    "onnxruntime_build": "ORT Build Info: git-branch=HEAD, git-commit-id=fab30a4, fp8-kv-cache=1, build type=Release",
+    "providers": [
+     "CPUExecutionProvider"
+    ],
+    "session_options": {
+     "providers": [
+      "CPUExecutionProvider"
+     ],
+     "inter_op_num_threads": 1,
+     "execution_mode": "ORT_SEQUENTIAL",
+     "graph_optimization_level": "ORT_ENABLE_ALL",
+     "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+    },
+    "eval_batch": 1,
+    "eval_intra_op_num_threads": 0
+   },
+   "torch_reference": {
+    "manifest_sha256": "5af73d7abdef6ff6963f678d8dddd28cb7a2317ad4b67516e3a995c4a5f2c13b",
+    "torch_check_sha256": "68e88f9ba09cdf22684a0ef9a2f4453548ef999bf556070258e17b631c8981ed",
+    "gpu_name": "Tesla T4",
+    "sources": {
+     "E2-DIR05-s0": {
+      "manifest_sha256": "847eba37e66c6fc78b3d9f8efa07655d3e0180419de331fb7bc6c14de4de7a58",
+      "npz_sha256": "999f93c76fd7c6224d470d464eec9a0f3f38adf58e9ee237f1513e3f77247c1d",
+      "logits_sha256": "8b2c00394e74f93a8cca1f4c3b7812821bc296d27d7f09caaf2d5cb0c3eaa328"
+     },
+     "E1-R18-s0": {
+      "manifest_sha256": "2da289e4215f52522dd771881c8ece563eb114d4f720b30063c40231f0827e8d",
+      "npz_sha256": "a614273a7a00736837a4e5e604322a83cde2519af3beed6deb614fc03cd8fd67",
+      "logits_sha256": "b45247e50fad87430b8fc496938a5695ace0b5c44cdbc39351fa6c06ab72d808"
+     },
+     "E1-DEIT-s0": {
+      "manifest_sha256": "4d0e3f25772311f6d0505ecd8045c4e71cc74219ea60d666d1235d5a93aa40d0",
+      "npz_sha256": "28d095b9281e68a78b9ec9060e41138978c01bd58e6771e17a9bc0bc646c4f58",
+      "logits_sha256": "9a2102e7bfa5b8f375a19b4f5025b18414fb1e3f27098bfe69ff3740dcd5a339"
+     }
+    }
+   },
+   "report_state_sha256": "1579b2562bebd1a3efd234bbdbcedee9b920c8297cab894cebc59e36a20df6af",
+   "evaluation": {
+    "batch": 1,
+    "intra_op_num_threads": 0,
+    "decided": "16/12/2026, after E5_CPU_DIAG, before the E5 freeze",
+    "cpu_diag_json_sha256": "373291a122387a2235601d1c253159712442a79dbf69d3844a377b0e3542598e",
+    "cpu_diag_logits_sha256": "15a3498db92916844da09f565f955b962b3fb3e3e91275d4fd607eeaef226a01"
+   },
+   "report_cpu_sha256": "123bda50149e533805495e1bc6d229d8657c487f58c705b4c09c921afab1d135",
+   "cpu_differences_vs_pilot": [],
+   "src_sha256": {
+    "data.py": "d895bcfb02cadb75fc60a4c3e1371474592019604456b25880f2a4b1e0845e56",
+    "models.py": "59d8e772af4258845b4230669a75d11404c907d07e70de09035721fd8f7dcf1e",
+    "evaluate.py": "a302806b92d20590acece56e476ef9e82581db1d85bfc6952d71d0f072cd1c6c",
+    "calibration.py": "34002287fa2462850adaf31f2b90b768ee63bb95fb1e07b67e9a2ceca6144cb9",
+    "edge.py": "136609e2d66e9c3c1de87001044ebc68a02edf50778d2185a6c411f5880a282c"
+   },
+   "test_read_in_report": false
+  }
  }
 ]

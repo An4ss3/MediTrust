@@ -1,0 +1,53 @@
+{
+ "run_id": "E5-report-cpu",
+ "rule": "first Colab CPU runtime attributed at the launch of E5_REPORT, kept whatever the results (decision of 17/12/2026)",
+ "cpu_lock": {
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cpu_family_model": "GenuineIntel family 6 model 79",
+  "cpuid_flags": {
+   "avx2": true,
+   "avx512f": false,
+   "avx512_vnni": false,
+   "avx_vnni": false
+  },
+  "proc_cpuinfo_flags": {
+   "avx2": true,
+   "avx512f": false,
+   "avx512_vnni": false,
+   "avx_vnni": false,
+   "fma": true,
+   "f16c": true,
+   "avx512bw": false,
+   "avx512vl": false,
+   "avx512_bf16": false,
+   "amx_tile": false,
+   "amx_int8": false,
+   "amx_bf16": false
+  },
+  "logical_cores": 2,
+  "physical_cores": 1,
+  "machine": "x86_64",
+  "onnxruntime": "1.32.0",
+  "onnxruntime_build": "ORT Build Info: git-branch=HEAD, git-commit-id=fab30a4, fp8-kv-cache=1, build type=Release",
+  "providers": [
+   "CPUExecutionProvider"
+  ],
+  "session_options": {
+   "providers": [
+    "CPUExecutionProvider"
+   ],
+   "inter_op_num_threads": 1,
+   "execution_mode": "ORT_SEQUENTIAL",
+   "graph_optimization_level": "ORT_ENABLE_ALL",
+   "intra_op_num_threads": "1 or 0 (ONNX Runtime default)"
+  },
+  "eval_batch": 1,
+  "eval_intra_op_num_threads": 0
+ },
+ "ram_gb": 12.67,
+ "cpu_stepping": "0",
+ "differences_vs_pilot_and_cpu_diag": [],
+ "test_read": false,
+ "date": "2026-12-17 15:38:28",
+ "commit": "defd3ae17f68a486fe70791e438a9c4e931ad33d"
+}
