@@ -1,0 +1,78 @@
+{
+ "run_id": "E5-benchmark-archive",
+ "created": "2026-12-18 17:21:38",
+ "sessions": {
+  "colab-cpu": "Colab CPU runtime, 18/12/2026 01:02-01:20, commit a54965c, CPU lock checked (Xeon family 6 model 79)",
+  "local-pc_session1": "local PC, 18/12/2026 14:40, commit a54965c; Opera, VS Code and Edge open, 2.6 GB free, CPU load 23 % before the run (sensitivity analysis)",
+  "local-pc_session2": "local PC, 18/12/2026 17:07, commit a54965c; Opera closed, VS Code, Edge and NVIDIA Overlay open, 7.5 GB free, CPU load 1-8 % before the run (descriptive local reference, designated after the measurements because it better meets the protocol's reduced-load condition)"
+ },
+ "protocol": "frozen E5 latency protocol: same 8 frozen ONNX files, same 50 validation images in the same order, batch 1, 50 warm-up and 500 timed runs per (variant, intra_op threads in {1, 0}), session.run only, every duration kept",
+ "redaction": "published copies of the executed notebooks and of the session-1 conditions: the personal path 'C:\\Users\\harki\\Downloads\\MediTrust' replaced by '<REPO_DIR>' (2 warning lines per notebook, 1 field in the conditions); measurements untouched; originals outside Git with the SHA-256 given here",
+ "outside_git": "ONNX files, checkpoints, validation and diagnostic logits (Drive and local runs/)",
+ "test_read": false,
+ "files": {
+  "colab-cpu/E5_latency_colab-cpu.json": {
+   "source_sha256": "4fcf91aaa1d31e8ccdc976693f35e2594d404e114b5ce6a3545733d4cccf4d38",
+   "identical_to_source": true,
+   "sha256": "4fcf91aaa1d31e8ccdc976693f35e2594d404e114b5ce6a3545733d4cccf4d38",
+   "bytes": 126632
+  },
+  "colab-cpu/E5_cpu_lock_attempts.jsonl": {
+   "source_sha256": "a7570874a4e22aa30f0ed847e0791aafae6226d9dc791a070d73301693147420",
+   "identical_to_source": true,
+   "sha256": "a7570874a4e22aa30f0ed847e0791aafae6226d9dc791a070d73301693147420",
+   "bytes": 221
+  },
+  "local-pc_session1/E5_latency_local-pc.json": {
+   "source_sha256": "0ada03bf0cea4dc00f7ad8325b5e3d1d29b0b923628d0a372879b9beddb23eaa",
+   "identical_to_source": true,
+   "sha256": "0ada03bf0cea4dc00f7ad8325b5e3d1d29b0b923628d0a372879b9beddb23eaa",
+   "bytes": 130626
+  },
+  "local-pc_session1/E5_benchmark_local_run.ipynb": {
+   "source_sha256": "09318e7fbb8616f58a95f5bff704d616e5d03e797349a3e74cf5bab04161cb9f",
+   "identical_to_source": false,
+   "masked_occurrences": 2,
+   "sha256": "ccb621305540bbf486d8925e31f34a83dc47c96fa8c8c7f34aa5774068d5a18e",
+   "bytes": 76752
+  },
+  "local-pc_session1/conditions.json": {
+   "source_sha256": "628f3619b9f95587bef4f1e148ecda5b22268fcd74fb3936f34d3a62c0c0f28d",
+   "identical_to_source": false,
+   "masked_occurrences": 1,
+   "sha256": "b974260bf2f799cc9e3895ea2bbb06abc32cfabb7bab4e236a000932357de855",
+   "bytes": 360
+  },
+  "local-pc_session2/E5_latency_local-pc.json": {
+   "source_sha256": "032d38d87a71f6c99a4513191b4b240f8a5ff2f40d9fb0df3e9a3a9959b2a9f6",
+   "identical_to_source": true,
+   "sha256": "032d38d87a71f6c99a4513191b4b240f8a5ff2f40d9fb0df3e9a3a9959b2a9f6",
+   "bytes": 130026
+  },
+  "local-pc_session2/E5_benchmark_local_run2.ipynb": {
+   "source_sha256": "e255e926d86ad5ec7586b4fc7e43be1b3b9bee607429d6742288889568666be3",
+   "identical_to_source": false,
+   "masked_occurrences": 2,
+   "sha256": "587fbe460ca99794853c773597c2b18909cb39a6678ce00e44dfc881653051bb",
+   "bytes": 76745
+  },
+  "local-pc_session2/conditions_before.json": {
+   "source_sha256": "5aea465e44fdd048e662cb42bbaa507b5e154704c82300a8aa0793e0e213c722",
+   "identical_to_source": true,
+   "sha256": "5aea465e44fdd048e662cb42bbaa507b5e154704c82300a8aa0793e0e213c722",
+   "bytes": 981
+  },
+  "local-pc_session2/conditions_launch.json": {
+   "source_sha256": "2a4e8cf7737a8270d41cb48439ef7eaa5d2e5a0f6d249a863790e47f536699fb",
+   "identical_to_source": true,
+   "sha256": "2a4e8cf7737a8270d41cb48439ef7eaa5d2e5a0f6d249a863790e47f536699fb",
+   "bytes": 914
+  },
+  "local-pc_session2/conditions_after.json": {
+   "source_sha256": "896806b5cfac77918990608c47966137beacb9e52c98e09851388cd9a86a2b06",
+   "identical_to_source": true,
+   "sha256": "896806b5cfac77918990608c47966137beacb9e52c98e09851388cd9a86a2b06",
+   "bytes": 915
+  }
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "session": 2,
+ "phase": "before",
+ "date": "2026-12-18 17:00:36",
+ "free_ram_gb": 5.33,
+ "total_ram_gb": 15.67,
+ "on_ac": true,
+ "battery_pct": "100",
+ "power": "Balanced (381b4222) with AC overlay ded574b5 (best performance)",
+ "cpu_load_pct_samples": [
+  7,
+  31,
+  18,
+  0,
+  5
+ ],
+ "processes_over_300MB": [
+  {
+   "Name": "opera",
+   "Count": 19,
+   "MB": 2718
+  },
+  {
+   "Name": "svchost",
+   "Count": 94,
+   "MB": 1576
+  },
+  {
+   "Name": "Memory Compression",
+   "Count": 1,
+   "MB": 1555
+  },
+  {
+   "Name": "Code",
+   "Count": 12,
+   "MB": 1500
+  },
+  {
+   "Name": "msedge",
+   "Count": 12,
+   "MB": 676
+  },
+  {
+   "Name": "NVIDIA Overlay",
+   "Count": 5,
+   "MB": 313
+  },
+  {
+   "Name": "msedgewebview2",
+   "Count": 6,
+   "MB": 302
+  }
+ ],
+ "closed_by_agent": "none (instruction: do not close any application)",
+ "venv": ".venv (torch 2.15.0+cpu, CUDA unavailable, onnxruntime 1.32.0 CPUExecutionProvider)"
+}

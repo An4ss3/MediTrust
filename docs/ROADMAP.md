@@ -185,7 +185,7 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 ## Phase 6 — Optimisation Edge (E5)
 
 **Objectif :** comparer FP32 et INT8 à conditions égales.
-**Statut : EN COURS — plan approuvé le 13/12/2026 ; implémentation CPU testée, aucune exécution réelle.** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
+**Statut : EN COURS — gel E5 publié et banc de latence terminé (18/12/2026) ; il reste `E5_TEST`.** Maintenue et obligatoire (thème T12). Placée après la Phase 5 dès la roadmap initiale, car elle réutilise T et τ de M* (recalibration de T pour l'INT8, effet sur τ). Elle ne dépend pas d'E6, et E6 ne dépend pas d'elle.
 **Dépendances :** Phase 5 (M*, T).
 **Livrables :** `src/edge.py`, `notebooks/06_edge.ipynb`, `results/E5/`, ONNX FP32 et INT8 sur Drive.
 
@@ -203,9 +203,10 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] Gel E5 publié (18/12/2026, `75db8f0`) : 45 entrées, SHA-256 `8ff7b6d6…9596`, 36 entrées antérieures inchangées ; ancré dans le notebook 06
 - [x] Export ONNX de M* et test de parité (CR7)
 - [x] Quantification statique et dynamique ; matrice de compatibilité 2 × 2 sur les modèles E1 (8 variantes compatibles)
-- [ ] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés
+- [x] Banc de latence sur CPU Colab et PC local, avec drapeaux CPU journalisés (18/12/2026) : une session Colab (verrou CPU vérifié) et deux sessions locales, archivées dans `results/E5_benchmark/` ; session 2 = référence locale descriptive (désignée après les mesures), session 1 = analyse de sensibilité ; H5c descriptive
 - [x] Recalibration de T pour l'INT8 sur la validation et effet sur τ (descriptif)
-- [ ] Gel de la méthode de quantification, de la méthode de calibration et de T_INT8, puis évaluation test
+- [x] Gel de la méthode de quantification, de la méthode de calibration et de T_INT8 (gel E5 du 18/12/2026)
+- [ ] Évaluation test (`E5_TEST`, Colab CPU, après autorisation)
 
 **Validation :** tableau E5 complet sur les deux plateformes ; parité vérifiée ; gel antérieur à l'évaluation test.
 

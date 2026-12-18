@@ -6,7 +6,7 @@
 **PHASE 5 — CALIBRATION ET EXPLICABILITÉ (E3, E6) : TERMINÉE LE 13/12/2026** (E1 02/12, E2 04/12, E4 08/12, E3 09/12, E6 13/12/2026). Prochaine phase : Phase 6 (E5), en planification.
 
 ## Statut
-**PHASE 5 TERMINÉE ; PHASE 6 (E5) EN COURS : `E5_REPORT` VÉRIFIÉ, GEL E5 PUBLIÉ (18/12/2026).** Gel : 45 entrées (36 antérieures inchangées + 9 E5) ; journal : 30 lignes uniques. `E5_BENCHMARK` est prêt ; `E5_TEST` attend une autorisation distincte.
+**PHASE 5 TERMINÉE ; PHASE 6 (E5) EN COURS : GEL E5 PUBLIÉ, `E5_BENCHMARK` TERMINÉ (18/12/2026).** Gel : 45 entrées (36 antérieures inchangées + 9 E5) ; journal : 30 lignes uniques. `E5_TEST` attend une autorisation distincte.
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -27,6 +27,47 @@
 `requirements.txt` : bornes inférieures (numpy, matplotlib, pytest, torch, timm, scikit-learn, onnx, onnxruntime). Les versions exactes de chaque run sont enregistrées dans son JSON (`env`).
 
 ## Travail réalisé (avec preuve)
+- **18/12/2026 : `E5_BENCHMARK` terminé : une session Colab CPU et deux sessions sur le PC local, vérifiées et archivées** (aucune lecture du test ; gel (45 entrées, `8ff7b6d6…9596`), journal (30 lignes), `E5_CONFIG` (`28cfc67a…b573`), `src/`, tests et checkpoints inchangés ; aucun paramètre modifié).
+  - Protocole gelé, identique pour les trois sessions : les 8 fichiers ONNX gelés (empreintes vérifiées contre le gel), les 50 mêmes images de validation dans le même ordre, lot 1, 50 itérations de chauffe et 500 mesures par couple (variante, `intra_op_num_threads` ∈ {1, 0}), seul `session.run` chronométré, toutes les durées gardées ; commit `a54965c` ; ONNX Runtime 1.32.0, même build (`fab30a4`), `CPUExecutionProvider`.
+  - Sessions : **Colab CPU** (18/12 01:02-01:20 ; verrou CPU vérifié, identique au CPU d'`E5_REPORT` : Xeon 2,20 GHz, famille 6 modèle 79, AVX2 sans AVX-512 ni VNNI, 1 cœur physique et 2 logiques ; une tentative, compatible ; cellule de tests 70 réussis, 2 ignorés) ; **PC local, session 1** (14:40 ; i7-13650HX, 14 cœurs physiques et 20 logiques, AVX2 et AVX-VNNI, sans AVX-512 ; secteur, mode Équilibré avec la surcouche « meilleures performances » ; Opera, VS Code et Edge ouverts, 2,6 Go libres, charge CPU de 23 % avant le run) ; **PC local, session 2** (17:07 ; mêmes réglages ; Opera fermé par l'utilisateur, VS Code, Edge et NVIDIA Overlay ouverts, 7,5 Go libres, charge de 1 à 8 % avant et de 0 à 19 % après). Venv CPU (torch 2.15.0+cpu, CUDA indisponible) : la carte NVIDIA du PC n'intervient pas. Tests du notebook en local : 70 réussis, 2 ignorés (CUDA), 20 avertissements (mêmes catégories qu'avec Colab, plus d'avertissements de dépréciation de l'export TorchScript avec torch 2.15).
+  - Vérification : p50, p95, moyennes et accélérations recalculés à partir des 3 × 8 000 durées brutes, identiques aux fichiers ; indices, options de session, variantes et ordre identiques entre sessions.
+  - Archivage : `results/E5_benchmark/` (`MANIFEST.json`, SHA-256 de chaque fichier) ; mesures brutes et conditions copiées à l'octet près ; dans les deux notebooks exécutés et les conditions de la session 1, le chemin personnel du dépôt est remplacé par `<REPO_DIR>` (2 lignes d'avertissement par notebook, 1 champ), sans autre changement (vérifié) ; originaux hors Git dans `runs/E5_bench_local/` avec leurs empreintes dans le manifeste. Aucun jeton, identifiant ni variable d'environnement dans les fichiers publiés. ONNX et checkpoints hors Git.
+  - **Présentation retenue (décision de l'utilisateur, prise après les mesures)** : les deux sessions locales sont rapportées côte à côte ; la session 2 est la référence locale descriptive, parce qu'elle respecte mieux la condition de charge réduite prévue par le protocole ; la session 1 sert d'analyse de sensibilité. Aucun meilleur résultat n'est choisi variante par variante. Conventions : accélération = FP32 / INT8 ; réduction de latence = (1 − INT8 / FP32) × 100 ; variation relative = (INT8 / FP32 − 1) × 100.
+  - Latence p50 (ms), lot 1, inférence ONNX seule (hors prétraitement externe, interface et autres composants applicatifs) :
+
+    | Variante | Threads | Colab | PC session 2 (référence) | PC session 1 |
+    |---|---|---|---|---|
+    | M* FP32 | 0 / 1 | 52,73 / 52,91 | 7,00 / 22,76 | 7,52 / 29,31 |
+    | M* dynamique | 0 / 1 | 43,88 / 43,02 | 5,23 / 12,34 | 5,98 / 14,69 |
+    | R18 FP32 | 0 / 1 | 58,06 / 57,56 | 4,82 / 26,61 | 5,73 / 34,89 |
+    | R18 statique | 0 / 1 | 62,37 / 61,43 | 8,52 / 21,80 | 10,75 / 26,22 |
+    | R18 dynamique | 0 / 1 | 58,12 / 57,79 | 4,78 / 26,50 | 5,33 / 30,85 |
+    | DeiT FP32 | 0 / 1 | 52,29 / 52,49 | 6,73 / 22,63 | 8,12 / 29,50 |
+    | DeiT statique | 0 / 1 | 60,31 / 56,41 | 7,01 / 15,55 | 9,05 / 18,59 |
+    | DeiT dynamique | 0 / 1 | 43,62 / 44,63 | 5,18 / 12,18 | 5,92 / 15,22 |
+
+  - Accélération sur le p50 (variation relative du p50 entre parenthèses ; négative = INT8 plus rapide) :
+
+    | Variante | Threads | Colab | PC session 2 | PC session 1 |
+    |---|---|---|---|---|
+    | M* dynamique | 0 | ×1,202 (−16,8 %) | ×1,338 (−25,3 %) | ×1,257 (−20,5 %) |
+    | M* dynamique | 1 | ×1,230 (−18,7 %) | ×1,845 (−45,8 %) | ×1,995 (−49,9 %) |
+    | DeiT dynamique | 0 | ×1,199 (−16,6 %) | ×1,299 (−23,0 %) | ×1,372 (−27,1 %) |
+    | DeiT dynamique | 1 | ×1,176 (−15,0 %) | ×1,858 (−46,2 %) | ×1,938 (−48,4 %) |
+    | R18 dynamique | 0 | ×0,999 (+0,1 %) | ×1,009 (−0,9 %) | ×1,073 (−6,8 %) |
+    | R18 dynamique | 1 | ×0,996 (+0,4 %) | ×1,004 (−0,4 %) | ×1,131 (−11,6 %) |
+    | R18 statique | 0 | ×0,931 (+7,4 %) | ×0,566 (+76,6 %) | ×0,533 (+87,7 %) |
+    | R18 statique | 1 | ×0,937 (+6,7 %) | ×1,221 (−18,1 %) | ×1,331 (−24,8 %) |
+    | DeiT statique | 0 | ×0,867 (+15,3 %) | ×0,960 (+4,1 %) | ×0,897 (+11,4 %) |
+    | DeiT statique | 1 | ×0,931 (+7,5 %) | ×1,455 (−31,3 %) | ×1,587 (−37,0 %) |
+
+  - P95 et moyennes : sur les 30 couples (session, variante, threads), le sens de la variation relative est le même pour le p50, le p95 et la moyenne, sauf trois cas, tous pour R18 dynamique avec un effet proche de zéro : Colab, threads 0 (p50 +0,11 %, p95 −0,99 %, moyenne −1,56 %) ; PC session 2, threads 1 (p50 −0,40 %, p95 +0,16 %). Les amplitudes diffèrent souvent entre p50 et p95 (par exemple M* sur Colab en threads 1 : p50 −18,7 %, p95 −46,6 % ; DeiT statique en session 2, threads 0 : p50 +4,1 %, p95 +16,1 %).
+  - Stabilité : en session 2, la part de mesures plus lentes que 1,3 fois le minimum de la série est de 0 à 7 % et le coefficient de variation de 0,05 à 0,22 ; en session 1, de 4 à 55 % et de 0,08 à 0,43 (surtout en threads 1) ; sur Colab, de 24 à 42 % et de 0,21 à 0,38, par épisodes. Toutes les latences p50 de la session 2 sont de 7 à 24 % plus basses que celles de la session 1. Le sens de l'accélération (INT8 plus rapide ou plus lent) est le même dans les deux sessions locales pour les 10 couples ; les amplitudes varient jusqu'à 8 % pour M* et 13 % pour R18 dynamique. Le petit gain de R18 dynamique en session 1 (×1,07 et ×1,13) n'apparaît pas en session 2 (×1,009 et ×1,004) ni sur Colab : il n'est pas interprété comme un effet. Les intervalles bootstrap calculés dans une session (non rapportés comme résultats) sous-estiment cette variabilité entre sessions.
+  - Threads (p50 en threads 1 / p50 en threads 0) : sur le PC, de 3,25 à 6,09 pour les variantes FP32, 5,54 à 5,78 pour R18 dynamique (convolutions restées en FP32) et 2,05 à 2,57 pour les autres variantes INT8 ; sur Colab, de 0,94 à 1,02.
+  - Lecture descriptive : la quantification dynamique réduit la latence de M* et de DeiT dans les trois sessions et les deux réglages ; elle n'a pas d'effet net pour R18, dont seule la couche finale est quantifiée ; la quantification statique est plus lente sur Colab dans tous les cas, plus lente sur le PC avec les threads par défaut et plus rapide sur le PC en 1 thread, dans les deux sessions locales. Le PC est environ 7 à 12 fois plus rapide que Colab en threads 0 (p50).
+  - Hypothèses explicatives **non démontrées** : contention de la VM partagée pour les épisodes lents de Colab ; charge de fond pour la bimodalité de la session 1 (l'hypothèse d'une répartition entre P-cores et E-cores n'est pas soutenue par la session 2, sans affinité imposée non plus) ; coût des nœuds QDQ moins parallélisé que les noyaux FP32 ; réglage par défaut des threads égal au nombre de cœurs physiques sur Colab.
+  - Compromis de M* (FP32 contre INT8 dynamique) : taille 22,25 → 6,38 Mo (accélération de stockage ×3,49, réduction de 71,3 %) ; latence p50 de l'inférence ONNX seule en lot 1 : PC session 2 7,00 → 5,23 ms en threads 0 (×1,338, −25,3 %) et 22,76 → 12,34 ms en threads 1 (×1,845, −45,8 %), Colab 52,73 → 43,88 ms (×1,202, −16,8 %) ; qualité, **en validation seulement** : macro-F1 −0,0004, accord 99,92 %, couverture −0,36 point, une erreur acceptée de plus. Ces latences ne comprennent ni le prétraitement externe, ni l'interface, ni les autres composants de l'application.
+  - H5c (descriptive, sans verdict binaire ni attribution causale) : le gain de latence de l'INT8 dépend de l'architecture, du CPU et du nombre de threads. La présence d'AVX-VNNI sur le PC est confondue avec la microarchitecture, le nombre de cœurs, la fréquence, le cache et le système ; aucun effet ne lui est attribué. Limites : une session Colab et deux sessions locales, 50 images, mesures successives non indépendantes, charge résiduelle sur le PC, aucun matériel embarqué réel.
 - **18/12/2026 : gel E5 publié et ancré.** Publication : commit `75db8f025e2ec28bcc65e0c817178d33e065ac1b` (`results/freeze.json`, 45 entrées, SHA-256 `8ff7b6d6…9596`, octets identiques au fichier produit par `E5_REPORT` ; copie publique sur GitHub vérifiée, ainsi que le résumé, le CPU et l'état archivés ; journal de test : 30 lignes, inchangé depuis `4c62600`). Ancrage : `E5_FREEZE_COMMIT` et `E5_FREEZE_SHA256` renseignés dans le notebook 06 (seul fichier modifié ; `src/` et `E5_CONFIG` `28cfc67a…b573` inchangés), mode par défaut `E5_BENCHMARK`. Contrôles sans accès au test : verrou réel exécuté en local avec le code du notebook (commit ancré, empreinte du gel, 36 entrées antérieures, entrées E5, configuration, code, verrou CPU et MD5 vérifiés ; arrêt au premier fichier ONNX, absent du PC) ; `E5_TEST` refusé avant toute lecture sans confirmation, sur le PC local et sans fichiers ONNX ; verrou CPU refusant ce PC comme Colab CPU ; 0 lecture du test ; exécution à blanc complète et suite de tests refaites.
 - **18/12/2026 : `E5_REPORT` vérifié indépendamment ; gel E5 publié (45 entrées)** (validation seulement : aucune lecture du test, aucun entraînement ; les 36 entrées antérieures, le journal (30 lignes) et les checkpoints sont inchangés ; aucun critère ni hyperparamètre modifié après les résultats).
   - Exécution : Colab CPU, commit `defd3ae`, 17/12/2026 de 15:38 à 17:04 ; 23 étapes calculées en une seule exécution (aucune reprise), 5 099 s de calcul enregistré. CPU enregistré avant toute évaluation (`E5_report_cpu.json`, 15:38:28, état créé à 15:38:59) : Xeon 2,20 GHz, famille 6 modèle 79, AVX2 sans AVX-512 ni VNNI, 2 cœurs logiques, 1 physique, 12,67 Go, ONNX Runtime 1.32.0 (build `fab30a4`) ; **aucune différence** avec le CPU du pilote et d'`E5_CPU_DIAG`. Pic de l'arbre de processus pendant la quantification : 4,10 Go (limite 9,5 Go).
@@ -324,10 +365,10 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-`E5_BENCHMARK` sur Colab CPU (verrou CPU) et sur le PC local, avec les fichiers ONNX gelés.
+`E5_TEST` sur Colab CPU (une évaluation par variante, après autorisation explicite).
 
 ## Prochaine tâche
-1. Exécutions E5 approuvées une à une : `E5_BENCHMARK` (Colab CPU et PC local), puis `E5_TEST` (Colab CPU, après approbation explicite).
+1. `E5_TEST` (Colab CPU, après autorisation explicite), vérification, publication et clôture d'E5.
 2. Consolidation finale (rapport) : meilleure résolution des planches qualitatives et lisibilité du graphique du sanity check, sans modifier les données.
 3. Ensuite : Phase 7 (application et tableau de bord QR0), Phase 9 (rapport).
 

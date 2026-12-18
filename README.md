@@ -9,8 +9,8 @@ Academic research prototype, course *Intelligence Artificielle Avancée*, ENSA F
 ## Status
 
 Phases 1–5 are complete (13/12/2026). Every test-set evaluation was run once, after its decisions were frozen on
-validation and published: the freeze register `results/freeze.json` has 36 entries and the test log
-`results/test_log.csv` has 30 rows, one per evaluated run. Detailed results, limits and evidence are in
+validation and published: the freeze register `results/freeze.json` has 45 entries (36 before E5, 9 for E5) and the
+test log `results/test_log.csv` has 30 rows, one per evaluated run. Detailed results, limits and evidence are in
 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md). Main test results (PathMNIST, 7,180 images from unseen patients;
 one seed per variant unless stated; confidence intervals are image-level, not patient-level):
 
@@ -22,8 +22,10 @@ one seed per variant unless stated; confidence intervals are image-level, not pa
 | E3 — calibration and abstention (M*) | ECE 0.0212 → 0.0206 after temperature scaling; at the frozen threshold, coverage 79.35% with 99.19% accuracy on accepted images |
 | E6 — explanations (900 test images) | deletion test: guided deletion beats random deletion only for the adversarially trained model (paired effect +0.113); weight-randomisation sanity check passed for the three ViTs, not conclusive for ResNet-18 (73/100 usable pairs); attention entropy decreases with depth for the three ViTs |
 
-Current step: Phase 6, E5 (ONNX FP32 and INT8 inference on CPU). The validation pilot has run on the Colab CPU; no
-INT8 result is frozen and the test set has not been read. The federated
+Current step: Phase 6, E5 (ONNX FP32 and INT8 inference on CPU). The ONNX files, quantization choices and INT8
+temperatures were fixed on the validation set and frozen (18/12/2026), and CPU latency was measured on a Colab CPU
+runtime and a local PC (`results/E5_benchmark/`). On this hardware, dynamic INT8 makes M\* 3.5 times smaller and
+its ONNX inference (batch 1, preprocessing and application excluded) 1.2 to 2.0 times faster depending on the CPU, threads and session. Its accuracy has only been measured on validation so far: the E5 test evaluation has not been run. The federated
 setting is simulated (no formal privacy guarantee), robustness is empirical (no certification), and nothing here is
 clinically validated.
 
