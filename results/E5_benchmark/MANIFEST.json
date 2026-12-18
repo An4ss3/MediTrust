@@ -7,7 +7,7 @@
   "local-pc_session2": "local PC, 18/12/2026 17:07, commit a54965c; Opera closed, VS Code, Edge and NVIDIA Overlay open, 7.5 GB free, CPU load 1-8 % before the run (descriptive local reference, designated after the measurements because it better meets the protocol's reduced-load condition)"
  },
  "protocol": "frozen E5 latency protocol: same 8 frozen ONNX files, same 50 validation images in the same order, batch 1, 50 warm-up and 500 timed runs per (variant, intra_op threads in {1, 0}), session.run only, every duration kept",
- "redaction": "published copies of the executed notebooks and of the session-1 conditions: the personal path 'C:\\Users\\harki\\Downloads\\MediTrust' replaced by '<REPO_DIR>' (2 warning lines per notebook, 1 field in the conditions); measurements untouched; originals outside Git with the SHA-256 given here",
+ "redaction": "The published notebooks and session 1 conditions use <REPO_DIR> in place of the local repository path. All measurements are unchanged. The original files remain outside Git and their SHA-256 hashes are listed here.",
  "outside_git": "ONNX files, checkpoints, validation and diagnostic logits (Drive and local runs/)",
  "test_read": false,
  "files": {
