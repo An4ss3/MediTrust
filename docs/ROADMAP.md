@@ -216,10 +216,14 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 **Dépendances :** Phases 5 et 6.
 **Livrables :** `app/app.py`, tableau de bord final, README complet.
 
-- [ ] Application conforme au cahier des charges, §12.3 (FP32/INT8, confiance calibrée, revue experte, explication, latence, avertissement)
-- [ ] Vérification manuelle sur des images de test après évaluation finale ; capture d'écran
-- [ ] Tableau de bord final construit uniquement à partir des JSON
-- [ ] README : installation, commandes, versions, temps d'exécution, attributions
+- [x] 7.0 · Prototype technique et identité visuelle H&E Paper (environnement dédié `.venv-app`, `requirements-app.txt`, navigation persistante, routes `/`, `/analysis`, `/federated`, `/trust`, `/edge`) ; direction artistique validée par Anasse le 19/12/2026
+- [x] 7.1 · Fondation technique (configuration, vérification SHA-256 des artefacts contre le gel, sessions ONNX FP32/INT8, prétraitement, T et τ gelés, services de prédiction, de comparaison et d'explication PyTorch FP32, confidentialité locale, tests)
+- [x] 7.2 · Finalisation d'Image analysis (affichage des probabilités cohérent avec la règle gelée, mode Compare neutre, avertissement des images importées, infobulles attention et latence, diagnostic INT8 descriptif) et préparation de CR9 (`docs/CR9_VERIFICATION.md`)
+- [ ] Application conforme au cahier des charges, §12.3 : fonctions disponibles dans Overview et Image analysis (FP32/INT8, confiance calibrée, revue experte, explication, latence, avertissement) ; les espaces Federated learning, Trust & robustness et Edge AI sont des pages d'attente
+- [ ] Vérification manuelle (CR9) sur des images de **validation** uniquement ; capture d'écran. *Clarification D7-9 (19/12/2026) : l'application n'utilise aucune image ni étiquette de test ; la vérification manuelle porte sur les 18 exemples de validation construits par `scripts/build_examples.py` (règle déterministe) et, si besoin, sur d'autres images de validation.* **Statut : partielle** (lancement et étape A sur #7384 observés par Anasse ; autres étapes couvertes à des degrés divers par les contrôles techniques ; exécution manuelle complète à faire)
+- [ ] 7.3 · Couche de données et tableau scientifique QR0 construit uniquement à partir des JSON (local jusqu'à revue)
+- [ ] Tableau de bord final dans `results/`, construit uniquement à partir des JSON
+- [ ] README : installation, commandes, versions, temps d'exécution, attributions (application documentée pour 7.0–7.2 ; à compléter en fin de phase)
 - [ ] Décision go/no-go pour T13 (approbation)
 
 **Validation :** CR9 ; tableau de bord dans `results/` ; README relu.

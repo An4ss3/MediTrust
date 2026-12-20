@@ -23,7 +23,10 @@ one seed per variant unless stated; confidence intervals are image-level, not pa
 | E6 — explanations (900 test images) | deletion test: guided deletion beats random deletion only for the adversarially trained model (paired effect +0.113); weight-randomisation sanity check passed for the three ViTs, not conclusive for ResNet-18 (73/100 usable pairs); attention entropy decreases with depth for the three ViTs |
 | E5 — ONNX FP32 and INT8 on CPU (8 variants) | dynamic INT8 M\*: file 3.5 times smaller, macro-F1 0.951 vs 0.953, 99.67% identical predictions; static INT8 ResNet-18 loses 3.5 points of macro-F1; ONNX inference per image (batch 1) 1.2 to 2.0 times faster for dynamic INT8 depending on the CPU and threads; pre-registered hypotheses: size ratio ≥ 3 for 4 of 5 INT8 variants, agreement > 99% for 3 of 5, ResNet-18 static loss < 1 point not supported |
 
-Next step: Phase 7 (Gradio demonstration and QR0 dashboard), not started. M\* remains the FP32 model `E2-DIR05-s0`; its
+Phase 7 (local Gradio application and QR0 dashboard) is in progress. Steps 7.0 to 7.2 are done: the
+**Overview** and **Image analysis** spaces work with the real frozen models; **Federated learning**, **Trust &
+robustness** and **Edge AI** are placeholder pages that show no result yet. The manual check CR9 is partial (see
+[`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md)) and Phase 7 is not closed. M\* remains the FP32 model `E2-DIR05-s0`; its
 dynamic INT8 version is a deployment variant, and the robustness (E4) and explanation (E6) results apply to the FP32 model. The federated
 setting is simulated (no formal privacy guarantee), robustness is empirical (no certification), and nothing here is
 clinically validated.
@@ -36,14 +39,17 @@ clinically validated.
 | [`docs/PROTOCOLE_EXPERIMENTAL.md`](docs/PROTOCOLE_EXPERIMENTAL.md) | Experiments E1–E7, metrics, test-set discipline |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phases and checklists |
 | [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | Current progress |
+| [`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md) | Manual check of the application (CR9), validation images only |
 
 ## Layout
 
 ```
+app/         local Gradio application (phase 7): services, interface, fonts
 docs/        specification documents
 src/         reusable code (data, models, training, federated, robustness, calibration, explain, edge)
 notebooks/   thin Colab notebooks calling src/
-tests/       pytest tests
+scripts/     application helpers (artefact check, validation examples, diagnostics)
+tests/       pytest tests (tests/application: application tests, run in the application environment)
 results/     small versioned results (partitions, metrics, figures)
 ```
 
@@ -60,6 +66,71 @@ pytest -q
 ```
 
 Google Colab: open [`notebooks/01_data.ipynb`](notebooks/01_data.ipynb) ("Open in Colab" from GitHub) and run all cells. It clones this repository, downloads the data to the VM (optional cache on Google Drive) and runs the integrity checks. CPU runtime is enough for Phase 1; approximate run time 5–10 min, mostly the download.
+
+## Local application (Phase 7, steps 7.0–7.2)
+
+A local Gradio application runs the frozen M\* models on CPU: ONNX Runtime for the predictions (dynamic INT8 by
+default, FP32, or both in Compare mode), calibrated confidence with the frozen temperature, expert review below the
+frozen threshold τ, attention rollout computed by the PyTorch FP32 checkpoint, and latency (official benchmark median
+and the time of the current run, labelled separately). It listens on `127.0.0.1` only (`share=False`), with Gradio
+telemetry disabled.
+
+**The model weights are not public.** The checkpoint and the ONNX files are not in this repository; they are kept on
+the author's Google Drive. Without them the application stops at start-up with a message naming the missing file.
+
+### 1. Dedicated environment (Windows, Python 3.13)
+
+```powershell
+py -3.13 -m venv .venv-app
+.venv-app\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu torchvision==0.29.2
+.venv-app\Scripts\python.exe -m pip install -r requirements-app.txt
+.venv-app\Scripts\python.exe -m playwright install chromium     # only for the visual checks
+```
+
+### 2. External artefacts (not in Git)
+
+Copy these files from `MyDrive/MediTrust/` to the paths below (or set `MEDITRUST_ARTIFACTS` to another folder with
+the same layout):
+
+| File on Drive | Local path | Used for |
+|---|---|---|
+| `results/E5/onnx/E5-E2-DIR05-s0-dynamic.onnx` | `runs/results/E5/onnx/` | INT8 prediction |
+| `results/E5/onnx/E5-E2-DIR05-s0-fp32.onnx` | `runs/results/E5/onnx/` | FP32 prediction |
+| `checkpoints/E2-DIR05-s0/last.pt` | `runs/checkpoints/E2-DIR05-s0/` | attention rollout |
+| `results/E5/E5_val_logits.npz` | `runs/E5_report/` | choice of the validation examples |
+
+The PathMNIST file `pathmnist_64.npz` goes to `data/` (see *Quick start*); only its validation split is read. Then:
+
+```powershell
+.venv-app\Scripts\python.exe scripts\verify_artifacts.py    # SHA-256 of each file against results/freeze.json
+.venv-app\Scripts\python.exe scripts\build_examples.py      # 18 validation examples, deterministic rule
+```
+
+A file that differs from the frozen one is refused. The examples are written to `runs/app_cache/examples/` with a
+manifest of their hashes; no test image or label is ever read.
+
+### 3. Launch and tests
+
+```powershell
+.venv-app\Scripts\python.exe -m app --inbrowser              # http://127.0.0.1:7860 (--port N for another port)
+.venv-app\Scripts\python.exe -m pytest -q tests/application  # application tests
+```
+
+After this preparation the application works offline: the fonts are embedded, no external resource is loaded and the
+Hugging Face Hub is disabled. Uploaded images are decoded in memory and never stored; the browser keeps only the
+selected variant and example for the current tab.
+
+### Limits of the prototype
+
+- Research prototype, not for clinical use. The model always answers with one of the nine PathMNIST classes; the
+  input checks are heuristics, not an out-of-distribution detector.
+- Attention maps describe the PyTorch FP32 model, are not class-specific and were not validated medically; the E6
+  deletion test does not support H6a for M\*.
+- Live INT8 values can differ slightly from the archived Colab CPU values on another processor (no class or status
+  change on the 18 examples); the latency of one run is not a benchmark.
+- Federated learning, Trust & robustness and Edge AI are placeholders. No public deployment.
+
+Inter font by The Inter Project Authors, SIL Open Font License 1.1 (`app/assets/fonts/OFL.txt`).
 
 ## Data
 

@@ -1,12 +1,12 @@
 # MediTrust — Project Status
 
-**Dernière mise à jour :** 18/12/2026
+**Dernière mise à jour :** 19/12/2026
 
 ## Phase actuelle
-**Phase 6 — Déploiement sur CPU et quantification (E5) : terminée le 18/12/2026.** Les phases 1 à 6 sont closes (E1 02/12, E2 04/12, E4 08/12, E3 09/12, E6 13/12, E5 18/12/2026). Prochaine phase : phase 7 (application et tableau de bord QR0), après approbation.
+**Phase 6 — Déploiement sur CPU et quantification (E5) : terminée le 18/12/2026.** Les phases 1 à 6 sont closes (E1 02/12, E2 04/12, E4 08/12, E3 09/12, E6 13/12, E5 18/12/2026). Phase 7 (application et tableau de bord QR0) en cours : étapes 7.0 à 7.2 terminées et publiées, 7.3 (tableau QR0) en préparation locale.
 
 ## Statut
-**PHASES 1 À 6 TERMINÉES (18/12/2026).** Gel : 45 entrées ; journal : 38 lignes uniques, une par run évalué sur le test. La phase 7 n'est pas commencée et attend l'approbation d'Anasse.
+**PHASES 1 À 6 TERMINÉES (18/12/2026).** Gel : 45 entrées ; journal : 38 lignes uniques, une par run évalué sur le test. Phase 7 en cours (7.0 à 7.2 terminées ; CR9 partielle ; phase non close).
 
 ## Dépôt
 - URL : https://github.com/An4ss3/MediTrust (public), branche `main`.
@@ -409,10 +409,17 @@
   Conclusions et limites : (1) Sur le test externe, FedAvg n'est pas inférieur au centralisé ; il est même légèrement meilleur (≈ 0,5–0,7 point), à l'inverse de la validation (−0,35 point). H2a est confirmée, H2b (DIR05 inférieur au centralisé) n'est pas confirmée sur le test. Explication plausible, non testée : la réinitialisation du momentum et la moyenne des modèles régularisent face au décalage de domaine. (2) IID et DIR05 ne se distinguent pas (IC contenant 0). (3) H2c confirmée : le modèle fédéré DIR05 dépasse nettement les modèles locaux (+5,1 points). Échec de généralisation local : rappel adipose 0,62 pour c1 (8 images d'entraînement), rappel debris 0,05 pour c2 (5 images) ; c0 et c3, mieux couverts, restent proches du centralisé. (4) Les IC portent sur les images (7 180 patchs de 50 patients, non indépendants) et ignorent la variabilité d'entraînement (3 seeds) : ce ne sont pas des IC au niveau patient ; les écarts de 0,5 point restent à interpréter avec prudence. (5) L'ablation (1 seed) est seulement descriptive. (6) Partitions synthétiques (label skew), sans décalage réel entre centres ; aucune garantie formelle de confidentialité. (7) D3 et D4 inchangés : M_FL = `E2-DIR05-s0`.
 
 ## Tâche en cours
-Aucune : la phase 6 est close ; la phase 7 attend l'approbation d'Anasse.
+Phase 7, étape 7.3 (couche de données et tableau scientifique QR0), en local jusqu'à la revue d'Anasse. Les étapes 7.0 à 7.2 sont terminées et publiées (19/12/2026). Espaces Federated, Trust et Edge (maquettes validées comme références visuelles, non développées), E7 et rapport final non commencés.
+
+- **Fonctions disponibles** : Overview (métriques E5, couverture, atlas des exemples, chaque valeur avec sa source) et Image analysis (prédiction ONNX INT8 dynamique, FP32 ou Compare ; confiance calibrée ; revue experte au seuil gelé ; attention rollout PyTorch FP32 ; latences du benchmark et de l'exécution courante ; import d'image traité en mémoire). **Pages d'attente** : Federated learning, Trust & robustness, Edge AI (aucun résultat affiché).
+- **CR9 : vérification manuelle partielle.** Lancement local et étape A (#7384) observés par Anasse ; les autres scénarios de `docs/CR9_VERIFICATION.md` sont couverts à des degrés divers par les contrôles techniques (tests applicatifs, parcours Playwright, `scripts/cr9_expected.py`) ; l'exécution manuelle complète reste à faire. La phase 7 n'est pas close.
+
+- **7.2 (19/12/2026)** : affichage des probabilités unifié (troncature ancrée sur le bin gelé, décision prise avant l'affichage ; `app/display.py`) ; mode Compare neutre pour les quatre cas classe/statut, sans décision ni confiance combinées ; avertissement permanent pour les images importées ; mémoire de la variante et de l'exemple dans `sessionStorage` (jamais d'image) ; import accessible depuis le viewer ; infobulles attention (E6, H6a non soutenue pour M*) et latence ; diagnostic INT8 Colab/PC sur les 18 exemples de validation (`scripts/diagnose_int8_platforms.py`, descriptif) ; procédure CR9 (`docs/CR9_VERIFICATION.md`, `scripts/cr9_expected.py`). Captures locales dans `runs/app_review/7.2/` (hors Git).
+
+- **Clarification D7-9 (19/12/2026)** : la vérification manuelle CR9 de l'application porte exclusivement sur des images de **validation** (les 18 exemples construits par `scripts/build_examples.py` selon une règle déterministe à partir des logits de validation archivés d'E5_REPORT, puis au besoin d'autres images de validation). L'application ne lit aucune image ni étiquette de test ; le journal de test (38 lignes) et le gel (45 entrées) ne sont pas modifiés.
 
 ## Prochaine tâche
-1. Phase 7, après approbation : application Gradio conforme au §12.3 du cahier des charges et tableau de bord QR0 construit uniquement à partir des JSON.
+1. Phase 7 : revue du tableau QR0 (7.3), puis conception des espaces Federated learning, Trust & robustness et Edge AI à partir des maquettes validées, et vérification manuelle complète de CR9.
 2. Consolidation finale (rapport) : meilleure résolution des planches qualitatives et lisibilité du graphique du sanity check, sans modifier les données.
 3. Ensuite : décision go/no-go pour E7 (phase 8, optionnelle), puis phase 9 (rapport et présentation).
 
