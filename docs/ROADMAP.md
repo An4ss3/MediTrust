@@ -221,8 +221,9 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] 7.2 · Finalisation d'Image analysis (affichage des probabilités cohérent avec la règle gelée, mode Compare neutre, avertissement des images importées, infobulles attention et latence, diagnostic INT8 descriptif) et préparation de CR9 (`docs/CR9_VERIFICATION.md`)
 - [ ] Application conforme au cahier des charges, §12.3 : fonctions disponibles dans Overview et Image analysis (FP32/INT8, confiance calibrée, revue experte, explication, latence, avertissement) ; les espaces Federated learning, Trust & robustness et Edge AI sont des pages d'attente
 - [ ] Vérification manuelle (CR9) sur des images de **validation** uniquement ; capture d'écran. *Clarification D7-9 (19/12/2026) : l'application n'utilise aucune image ni étiquette de test ; la vérification manuelle porte sur les 18 exemples de validation construits par `scripts/build_examples.py` (règle déterministe) et, si besoin, sur d'autres images de validation.* **Statut : partielle** (lancement et étape A sur #7384 observés par Anasse ; autres étapes couvertes à des degrés divers par les contrôles techniques ; exécution manuelle complète à faire)
-- [ ] 7.3 · Couche de données et tableau scientifique QR0 construit uniquement à partir des JSON (local jusqu'à revue)
-- [ ] Tableau de bord final dans `results/`, construit uniquement à partir des JSON
+- [x] 7.3 · Couche de données et tableau scientifique QR0 construit uniquement à partir des JSON (`results/QR0/`, `scripts/build_qr0.py`) : entrées minimales vérifiées (D7-10, D7-11), tests publics et contrôle privé facultatif, deux revues indépendantes ; publié le 20/12/2026
+- [ ] 7.4 · Finalisation de l'Overview et espace Edge AI (local jusqu'à validation visuelle)
+- [x] Tableau de bord final dans `results/`, construit uniquement à partir des JSON (`results/QR0/`)
 - [ ] README : installation, commandes, versions, temps d'exécution, attributions (application documentée pour 7.0–7.2 ; à compléter en fin de phase)
 - [ ] Décision go/no-go pour T13 (approbation)
 

@@ -23,7 +23,9 @@ one seed per variant unless stated; confidence intervals are image-level, not pa
 | E6 — explanations (900 test images) | deletion test: guided deletion beats random deletion only for the adversarially trained model (paired effect +0.113); weight-randomisation sanity check passed for the three ViTs, not conclusive for ResNet-18 (73/100 usable pairs); attention entropy decreases with depth for the three ViTs |
 | E5 — ONNX FP32 and INT8 on CPU (8 variants) | dynamic INT8 M\*: file 3.5 times smaller, macro-F1 0.951 vs 0.953, 99.67% identical predictions; static INT8 ResNet-18 loses 3.5 points of macro-F1; ONNX inference per image (batch 1) 1.2 to 2.0 times faster for dynamic INT8 depending on the CPU and threads; pre-registered hypotheses: size ratio ≥ 3 for 4 of 5 INT8 variants, agreement > 99% for 3 of 5, ResNet-18 static loss < 1 point not supported |
 
-Phase 7 (local Gradio application and QR0 dashboard) is in progress. Steps 7.0 to 7.2 are done: the
+Phase 7 (local Gradio application and QR0 dashboard) is in progress. Steps 7.0 to 7.3 are done. The QR0 table
+([`results/QR0/QR0_table.md`](results/QR0/QR0_table.md), French) is rebuilt from the archived JSON files only by
+`scripts/build_qr0.py`, with the source, scope and computation provenance of every cell. In the application, the
 **Overview** and **Image analysis** spaces work with the real frozen models; **Federated learning**, **Trust &
 robustness** and **Edge AI** are placeholder pages that show no result yet. The manual check CR9 is partial (see
 [`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md)) and Phase 7 is not closed. M\* remains the FP32 model `E2-DIR05-s0`; its
