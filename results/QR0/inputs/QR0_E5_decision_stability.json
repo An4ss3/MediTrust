@@ -1,0 +1,103 @@
+{
+ "run_id": "QR0-derived-E5-decision-stability",
+ "generator": "scripts/qr0_derived.py",
+ "inputs": [
+  {
+   "role": "public_manifest",
+   "run_id": "E5-E2-DIR05-s0-fp32",
+   "file": "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json",
+   "sha256": "19d5bbc229945bcd6586b598a069bb5aa980dac54458837764087fa83ba62d0d"
+  },
+  {
+   "role": "private_logits",
+   "run_id": "E5-E2-DIR05-s0-fp32",
+   "file": "<artefacts>/E5_test/test/E5-E2-DIR05-s0-fp32/logits.npz (outside Git)",
+   "sha256": "bd8c01e65cf7bc0d9cd18f41d8f9735b295d825d3c6edfd11fbe90a4e5a23124",
+   "members_read": [
+    "logits"
+   ],
+   "checked_against": "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json :: logits_sha256"
+  },
+  {
+   "role": "public_manifest",
+   "run_id": "E5-E2-DIR05-s0-dynamic",
+   "file": "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json",
+   "sha256": "8ea9bb6d917f38df930603c7ff472ac38b89fced324eb11b63c5208f269eaad2"
+  },
+  {
+   "role": "private_logits",
+   "run_id": "E5-E2-DIR05-s0-dynamic",
+   "file": "<artefacts>/E5_test/test/E5-E2-DIR05-s0-dynamic/logits.npz (outside Git)",
+   "sha256": "26f80853dec145801a493e8d7c471210ca5ee8e646a32b88fc6f49111e73c380",
+   "members_read": [
+    "logits"
+   ],
+   "checked_against": "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json :: logits_sha256"
+  },
+  {
+   "role": "freeze",
+   "file": "results/freeze.json",
+   "sha256": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596"
+  },
+  {
+   "role": "e5_summary",
+   "file": "results/E5_test_summary.json",
+   "sha256": "f47bbe8a095456cd34fa5fa12df88d5c9c583e8c27bb19b67395d864d3a74b64",
+   "fields": [
+    "per_variant.*.selective_T_*.n_accepted",
+    "paired.E5-E2-DIR05-s0-dynamic.paired.agreement.point"
+   ]
+  }
+ ],
+ "scope": "E5 test split, archived ONNX logits of M* FP32 and INT8 dynamic (Colab CPU, batch 1); no inference, no image, no label read",
+ "rule": {
+  "tau": 0.9968,
+  "threshold_bin": 9968,
+  "bins": 10000,
+  "rule": "accept iff floor(conf * bins) >= threshold_bin",
+  "T_fp32": 1.0210653384980382,
+  "T_int8": 1.0210653384980382,
+  "source": "results/freeze.json (E3 tau; E5 temperatures)"
+ },
+ "n": 7180,
+ "class_changes": {
+  "value": 24,
+  "formula": "sum(argmax(z_fp32) != argmax(z_int8))",
+  "unit": "images"
+ },
+ "class_agreement": {
+  "value": 0.9966573816155989,
+  "formula": "mean(argmax(z_fp32) == argmax(z_int8))"
+ },
+ "status_changes": {
+  "value": 139,
+  "formula": "sum(accepted_fp32 != accepted_int8), accepted = floor(softmax(z/T).max * bins) >= threshold_bin",
+  "unit": "images"
+ },
+ "accepted_to_flagged": {
+  "value": 69,
+  "formula": "sum(accepted_fp32 and not accepted_int8)",
+  "unit": "images"
+ },
+ "flagged_to_accepted": {
+  "value": 70,
+  "formula": "sum(not accepted_fp32 and accepted_int8)",
+  "unit": "images"
+ },
+ "status_changes_with_class_change": {
+  "value": 0,
+  "unit": "images"
+ },
+ "n_accepted": {
+  "fp32": 5696,
+  "int8": 5697
+ },
+ "not_computed": {
+  "correctness_of_changed_predictions": "needs the test labels, which this script does not read; documented in docs/PROJECT_STATUS.md (E5_TEST verification)"
+ },
+ "net_change_accepted": {
+  "value": 1,
+  "formula": "n_accepted_int8 - n_accepted_fp32 = flagged_to_accepted - accepted_to_flagged",
+  "unit": "images"
+ }
+}

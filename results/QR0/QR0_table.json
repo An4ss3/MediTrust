@@ -1,0 +1,5408 @@
+{
+ "run_id": "QR0-table",
+ "generator": "scripts/build_qr0.py",
+ "protocol": "docs/PROTOCOLE_EXPERIMENTAL.md §6; decisions D7-10 to D7-13",
+ "rules": {
+  "statuses": {
+   "archived": "value read from a JSON field",
+   "computed": "formula over archived values (given in source)",
+   "structural": "follows from the design of the scenario, not a measurement",
+   "inherited": "same value as a cited cell, with the reason",
+   "unavailable": "no justified value; value is null and a reason is given"
+  },
+  "units": {
+   "fraction": "0-1",
+   "MB": "10^6 bytes",
+   "ms": "milliseconds",
+   "nats": "natural-log NLL",
+   "bytes": "bytes"
+  },
+  "M_star": "E2-DIR05-s0",
+  "scopes": {
+   "seed_0": "seed 0 run (reference checkpoint)",
+   "mean_3_seeds": "mean over seeds 0-2 (E2 test aggregates)"
+  },
+  "precision": "full precision kept in this JSON; the Markdown table rounds for reading only",
+  "hashes": "SHA-256 of the exact bytes read (clean clone); results/E5_benchmark is archived byte for byte"
+ },
+ "data_scopes": {
+  "test_metrics": "test split, 7,180 images (performance, reliability, PGD robustness)",
+  "e6_deletion": "test split, E6 sample of 900 images",
+  "e6_sanity": "test split, 100 sanity-check pairs per variant (number of usable pairs given in each cell)",
+  "latency": "50 validation images, ONNX inference only (session.run), batch 1, 50 warm-up runs and 500 timed runs, automatic threads; local session 2 is the reference designated after the measurements, session 1 is a sensitivity analysis, Colab CPU is reported separately",
+  "decentralisation": "train split, 89,996 images, 4 simulated clients; volumes are counters of the simulation"
+ },
+ "computation_provenance": {
+  "pytorch_test_eval": {
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "established": "src/evaluate.py at the commits of the test log (152b464 for E1, cf59bf1 for E2, 4180f96 for the clean test of M_FL-AT): evaluate_test calls predict without changing amp=True, and predict runs the forward pass under torch.autocast('cuda', float16) when the device is CUDA; the logits are converted to float32 before being saved",
+   "not_established": "the device of the test runs is not recorded in E1/E2/E4_test_summary.json (the notebooks select CUDA when available): float16 autocast is the code path on GPU, not a recorded fact"
+  },
+  "e3_archived_logits": {
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "established": "E3 recomputes calibration, risk-coverage and selective metrics from the archived logits only (E3_test_summary.json: source); no model is run on the test set; probabilities in float64",
+   "inherits": "pytorch_test_eval (the logits themselves)"
+  },
+  "e4_attacks": {
+   "engine": "PyTorch, float32 weights",
+   "established": "src/robustness.py at fef8ecc: fgsm and pgd use amp=False by default and evaluate_attacks evaluates model(x_adv) without autocast",
+   "not_established": "device and TF32 settings are not recorded in E4_test_summary.json"
+  },
+  "e6_strict_fp32": {
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "established": "E6_test_summary.json env: precision fp32, Tesla T4, TF32 disabled, deterministic algorithms (E6-amendment-1)"
+  },
+  "e5_onnx": {
+   "engine": "ONNX Runtime CPU",
+   "established": "E5_test_summary.json: platform colab-cpu with checked CPU lock, batch 1; FP32 graph or dynamic INT8 graph (MatMulInteger); the 24 class and 139 status changes compare these two graphs only"
+  },
+  "onnx_file": {
+   "engine": "ONNX file",
+   "established": "size in bytes recorded in results/freeze.json (graph.bytes)"
+  },
+  "e5_benchmark": {
+   "engine": "ONNX Runtime CPU, batch 1",
+   "established": "src/edge.latency: only session.run is timed (perf_counter_ns), inputs prepared before timing"
+  },
+  "fedavg_counters": {
+   "engine": "simulated FedAvg (src/federated.py)",
+   "established": "communication_bytes = 2 x K x model_transfer_bytes per round, model_transfer_bytes = size of the float32 state_dict (src/federated.state_bytes); 4 clients simulated sequentially on one Colab GPU; no network, no protocol overhead, no compression"
+  },
+  "scenario": {
+   "engine": "definition of the scenario",
+   "established": "consequence of the design, not a measurement"
+  }
+ },
+ "computation_provenance_fr": {
+  "pytorch_test_eval": {
+   "engine": "PyTorch, DeiT-Tiny (timm), poids float32",
+   "established": "dans src/evaluate.py aux commits du journal de test (152b464 pour E1, cf59bf1 pour E2, 4180f96 pour le test propre de M_FL-AT), evaluate_test appelle predict sans modifier amp=True, et predict exécute la passe avant sous torch.autocast('cuda', float16) lorsque le périphérique est CUDA ; les logits sont convertis en float32 avant d'être sauvegardés",
+   "not_established": "le périphérique des évaluations de test n'est pas enregistré dans E1/E2/E4_test_summary.json (les notebooks choisissent CUDA lorsqu'il est disponible) : l'autocast float16 est le chemin du code sur GPU, pas un fait enregistré"
+  },
+  "e3_archived_logits": {
+   "engine": "NumPy, à partir des logits de test archivés d'E1/E2 (float32)",
+   "established": "E3 recalcule calibration, courbe risque-couverture et métriques sélectives à partir des seuls logits archivés (E3_test_summary.json : source) ; aucun modèle n'est exécuté sur le test ; probabilités en float64",
+   "inherits": "pytorch_test_eval (pour les logits eux-mêmes)"
+  },
+  "e4_attacks": {
+   "engine": "PyTorch, poids float32",
+   "established": "dans src/robustness.py au commit fef8ecc, fgsm et pgd utilisent amp=False par défaut et evaluate_attacks évalue model(x_adv) sans autocast",
+   "not_established": "le périphérique et les réglages TF32 ne sont pas enregistrés dans E4_test_summary.json"
+  },
+  "e6_strict_fp32": {
+   "engine": "PyTorch, FP32 strict sur CUDA",
+   "established": "environnement de E6_test_summary.json : précision fp32, Tesla T4, TF32 désactivé, algorithmes déterministes (E6-amendment-1)"
+  },
+  "e5_onnx": {
+   "engine": "ONNX Runtime CPU",
+   "established": "E5_test_summary.json : plateforme colab-cpu avec verrou CPU vérifié, lot 1 ; graphe FP32 ou graphe INT8 dynamique (MatMulInteger) ; les 24 changements de classe et 139 changements de statut comparent uniquement ces deux graphes"
+  },
+  "onnx_file": {
+   "engine": "fichier ONNX",
+   "established": "taille en octets inscrite dans results/freeze.json (graph.bytes)"
+  },
+  "e5_benchmark": {
+   "engine": "ONNX Runtime CPU, lot 1",
+   "established": "src/edge.latency : seul session.run est chronométré (perf_counter_ns), les entrées étant préparées avant la mesure"
+  },
+  "fedavg_counters": {
+   "engine": "FedAvg simulé (src/federated.py)",
+   "established": "communication_bytes = 2 × K × model_transfer_bytes par round, model_transfer_bytes = taille du state_dict float32 (src/federated.state_bytes) ; 4 clients simulés séquentiellement sur un seul GPU Colab ; ni réseau, ni surcoût de protocole, ni compression"
+  },
+  "scenario": {
+   "engine": "définition du scénario",
+   "established": "conséquence de la conception, pas une mesure"
+  }
+ },
+ "variants": {
+  "CENT": {
+   "label": "E2-CENT",
+   "seed0": "E1-DEIT-s0",
+   "agg": "CENT",
+   "engine": "PyTorch (float32 weights)",
+   "note": "centralised DeiT-Tiny; E2-CENT reuses the frozen E1-DEIT runs (seeds 0-2)"
+  },
+  "IID": {
+   "label": "E2-IID",
+   "seed0": "E2-IID-s0",
+   "agg": "IID",
+   "engine": "PyTorch (float32 weights)",
+   "note": "FedAvg, 4 simulated clients, IID partition"
+  },
+  "DIR05": {
+   "label": "E2-DIR05 (M_FL = M*)",
+   "seed0": "E2-DIR05-s0",
+   "agg": "DIR05",
+   "engine": "PyTorch (float32 weights)",
+   "note": "FedAvg, 4 simulated clients, Dirichlet 0.5; seed 0 is M_FL and M* (reference checkpoint)"
+  },
+  "FLAT": {
+   "label": "M_FL-AT",
+   "seed0": "E4-FLAT-DIR05-s0",
+   "agg": null,
+   "engine": "PyTorch (float32 weights)",
+   "note": "federated adversarial training (FGSM-RS, 4/255), DIR05, one seed"
+  },
+  "INT8": {
+   "label": "M* INT8 dynamique",
+   "seed0": "E5-E2-DIR05-s0-dynamic",
+   "agg": null,
+   "engine": "ONNX Runtime CPU",
+   "note": "dynamic INT8 ONNX graph of M*, evaluated on Colab CPU (E5)"
+  },
+  "FP32ONNX": {
+   "label": "M* FP32 ONNX (comparaison)",
+   "seed0": "E5-E2-DIR05-s0-fp32",
+   "agg": null,
+   "engine": "ONNX Runtime CPU",
+   "note": "FP32 ONNX graph of M*, explicit comparison for INT8 (E5)"
+  }
+ },
+ "cells": [
+  {
+   "id": "performance.accuracy.CENT.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9600278551532033,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.accuracy"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.n"
+   }
+  },
+  {
+   "id": "performance.accuracy.CENT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.955756731662024,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.CENT.accuracy.mean",
+    "std_field": "aggregates.CENT.accuracy.std",
+    "values_field": "aggregates.CENT.accuracy.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.004318297476038403,
+   "values": [
+    0.9600278551532033,
+    0.9513927576601672,
+    0.955849582172702
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "fields": [
+     "per_run.E1-DEIT-s0.n",
+     "per_run.E1-DEIT-s1.n",
+     "per_run.E1-DEIT-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.accuracy.IID.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9605849582172702,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.accuracy"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.n"
+   }
+  },
+  {
+   "id": "performance.accuracy.IID.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9585886722376973,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.IID.accuracy.mean",
+    "std_field": "aggregates.IID.accuracy.std",
+    "values_field": "aggregates.IID.accuracy.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0017635487384607639,
+   "values": [
+    0.9605849582172702,
+    0.9572423398328691,
+    0.9579387186629527
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-IID-s0.n",
+     "per_run.E2-IID-s1.n",
+     "per_run.E2-IID-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.accuracy.DIR05.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9635097493036212,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.accuracy"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.n"
+   }
+  },
+  {
+   "id": "performance.accuracy.DIR05.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.96016713091922,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.DIR05.accuracy.mean",
+    "std_field": "aggregates.DIR05.accuracy.std",
+    "values_field": "aggregates.DIR05.accuracy.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0029247910863510113,
+   "values": [
+    0.9635097493036212,
+    0.9589136490250696,
+    0.9580779944289693
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-DIR05-s0.n",
+     "per_run.E2-DIR05-s1.n",
+     "per_run.E2-DIR05-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.accuracy.FLAT.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.887604,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "m_fl_at_clean.accuracy"
+   },
+   "model": "E4-FLAT-DIR05-s0",
+   "split": "test (whole split per the E4 protocol; n not recorded in the source)",
+   "platform": "Colab",
+   "note": "value logged in test_log.csv with 6 decimals (interrupted E4_TEST run, not repeated)",
+   "n_note": "n not recorded in the source (E4_test_summary.json m_fl_at_clean, from test_log.csv)"
+  },
+  {
+   "id": "performance.accuracy.FLAT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.accuracy.INT8.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.962116991643454,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.accuracy"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.n"
+   }
+  },
+  {
+   "id": "performance.accuracy.INT8.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.accuracy.FP32ONNX.seed_0",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9635097493036212,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.accuracy"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.n"
+   }
+  },
+  {
+   "id": "performance.accuracy.FP32ONNX.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "accuracy",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.macro_f1.CENT.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.947648184223023,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.macro_f1"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.n"
+   }
+  },
+  {
+   "id": "performance.macro_f1.CENT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9421945188513711,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.CENT.macro_f1.mean",
+    "std_field": "aggregates.CENT.macro_f1.std",
+    "values_field": "aggregates.CENT.macro_f1.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.005052503768448242,
+   "values": [
+    0.947648184223023,
+    0.9376729870707893,
+    0.9412623852603011
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "fields": [
+     "per_run.E1-DEIT-s0.n",
+     "per_run.E1-DEIT-s1.n",
+     "per_run.E1-DEIT-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.macro_f1.IID.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.94879682980429,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.macro_f1"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.n"
+   }
+  },
+  {
+   "id": "performance.macro_f1.IID.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9470116888844031,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.IID.macro_f1.mean",
+    "std_field": "aggregates.IID.macro_f1.std",
+    "values_field": "aggregates.IID.macro_f1.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0015547551886189877,
+   "values": [
+    0.94879682980429,
+    0.9462840960552052,
+    0.9459541407937139
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-IID-s0.n",
+     "per_run.E2-IID-s1.n",
+     "per_run.E2-IID-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.macro_f1.DIR05.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9526519084098111,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.macro_f1"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.n"
+   }
+  },
+  {
+   "id": "performance.macro_f1.DIR05.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9490225885998345,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.DIR05.macro_f1.mean",
+    "std_field": "aggregates.DIR05.macro_f1.std",
+    "values_field": "aggregates.DIR05.macro_f1.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0031434318859546256,
+   "values": [
+    0.9526519084098111,
+    0.9472547507977419,
+    0.9471611065919503
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-DIR05-s0.n",
+     "per_run.E2-DIR05-s1.n",
+     "per_run.E2-DIR05-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.macro_f1.FLAT.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.846858,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "m_fl_at_clean.macro_f1"
+   },
+   "model": "E4-FLAT-DIR05-s0",
+   "split": "test (whole split per the E4 protocol; n not recorded in the source)",
+   "platform": "Colab",
+   "note": "value logged in test_log.csv with 6 decimals (interrupted E4_TEST run, not repeated)",
+   "n_note": "n not recorded in the source (E4_test_summary.json m_fl_at_clean, from test_log.csv)"
+  },
+  {
+   "id": "performance.macro_f1.FLAT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.macro_f1.INT8.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9506833291505072,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.macro_f1"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.n"
+   }
+  },
+  {
+   "id": "performance.macro_f1.INT8.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.macro_f1.FP32ONNX.seed_0",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9526519084098111,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.macro_f1"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.n"
+   }
+  },
+  {
+   "id": "performance.macro_f1.FP32ONNX.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "macro_f1",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.auroc_macro_exact.CENT.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9938268215146303,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.auroc_macro"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.n"
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.CENT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9960952464210692,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.CENT.auroc_macro.mean",
+    "std_field": "aggregates.CENT.auroc_macro.std",
+    "values_field": "aggregates.CENT.auroc_macro.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0019645922796509897,
+   "values": [
+    0.9938268215146303,
+    0.9972118759806159,
+    0.9972470417679615
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "fields": [
+     "per_run.E1-DEIT-s0.n",
+     "per_run.E1-DEIT-s1.n",
+     "per_run.E1-DEIT-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.IID.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9960602177394945,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.auroc_macro"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.n"
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.IID.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9968337690434875,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.IID.auroc_macro.mean",
+    "std_field": "aggregates.IID.auroc_macro.std",
+    "values_field": "aggregates.IID.auroc_macro.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.0006982973156421686,
+   "values": [
+    0.9960602177394945,
+    0.9974176054122723,
+    0.9970234839786956
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-IID-s0.n",
+     "per_run.E2-IID-s1.n",
+     "per_run.E2-IID-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.DIR05.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9971903519662497,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.auroc_macro"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.n"
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.DIR05.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "archived",
+   "value": 0.9973897636524466,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "aggregates.DIR05.auroc_macro.mean",
+    "std_field": "aggregates.DIR05.auroc_macro.std",
+    "values_field": "aggregates.DIR05.auroc_macro.values"
+   },
+   "n": 7180,
+   "split": "test (7,180 images)",
+   "note": "mean and sample std over seeds 0-2",
+   "std": 0.00017364195280428736,
+   "values": [
+    0.9971903519662497,
+    0.9974713652880287,
+    0.9975075737030612
+   ],
+   "n_seeds": 3,
+   "n_per_seed": [
+    7180,
+    7180,
+    7180
+   ],
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "fields": [
+     "per_run.E2-DIR05-s0.n",
+     "per_run.E2-DIR05-s1.n",
+     "per_run.E2-DIR05-s2.n"
+    ]
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.FLAT.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.990482,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "m_fl_at_clean.auroc_macro"
+   },
+   "model": "E4-FLAT-DIR05-s0",
+   "split": "test (whole split per the E4 protocol; n not recorded in the source)",
+   "platform": "Colab",
+   "note": "value logged in test_log.csv with 6 decimals (interrupted E4_TEST run, not repeated); exact AUROC (same column as the exact per-run AUROC of E1/E2)",
+   "n_note": "n not recorded in the source (E4_test_summary.json m_fl_at_clean, from test_log.csv)"
+  },
+  {
+   "id": "performance.auroc_macro_exact.FLAT.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.auroc_macro_exact.INT8.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9971501596079025,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.auroc_macro"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "note": "exact macro AUROC (scikit-learn), E5",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.n"
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.INT8.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.auroc_macro_exact.FP32ONNX.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.997191038515016,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.auroc_macro"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "note": "exact macro AUROC (scikit-learn), E5",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.n"
+   }
+  },
+  {
+   "id": "performance.auroc_macro_exact.FP32ONNX.mean_3_seeds",
+   "dimension": "performance",
+   "indicator": "auroc_macro_exact",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "performance.auroc_macro_hist.CENT.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9896726365460194,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.auroc_macro_hist"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "note": "histogram approximation of the macro AUROC (sufficient statistics); not the exact value",
+   "n_source": {
+    "file": "results/E1_test_summary.json",
+    "field": "per_run.E1-DEIT-s0.n"
+   },
+   "hist_max_error": 0.06286383704458101
+  },
+  {
+   "id": "performance.auroc_macro_hist.IID.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.992977163659466,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.auroc_macro_hist"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "note": "histogram approximation of the macro AUROC (sufficient statistics); not the exact value",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-IID-s0.n"
+   },
+   "hist_max_error": 0.03448327364341167
+  },
+  {
+   "id": "performance.auroc_macro_hist.DIR05.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9936401385487594,
+   "engine": "PyTorch, DeiT-Tiny (timm), float32 weights",
+   "computation": "pytorch_test_eval",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.auroc_macro_hist"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "note": "histogram approximation of the macro AUROC (sufficient statistics); not the exact value",
+   "n_source": {
+    "file": "results/E2_test_summary.json",
+    "field": "per_run.E2-DIR05-s0.n"
+   },
+   "hist_max_error": 0.030971988083804157
+  },
+  {
+   "id": "performance.auroc_macro_hist.FLAT.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "hist_only_e1e2",
+   "reason": "histogram approximation not saved for this evaluation (only the exact AUROC exists)",
+   "reason_fr": "approximation par histogramme non enregistrée pour cette évaluation (seule l'AUROC exacte existe)"
+  },
+  {
+   "id": "performance.auroc_macro_hist.INT8.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "hist_only_e1e2",
+   "reason": "histogram approximation not saved for this evaluation (only the exact AUROC exists)",
+   "reason_fr": "approximation par histogramme non enregistrée pour cette évaluation (seule l'AUROC exacte existe)"
+  },
+  {
+   "id": "performance.auroc_macro_hist.FP32ONNX.seed_0",
+   "dimension": "performance",
+   "indicator": "auroc_macro_hist",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "hist_only_e1e2",
+   "reason": "histogram approximation not saved for this evaluation (only the exact AUROC exists)",
+   "reason_fr": "approximation par histogramme non enregistrée pour cette évaluation (seule l'AUROC exacte existe)"
+  },
+  {
+   "id": "decentralisation.images_transferred.CENT.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "structural",
+   "value": 89996,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "results/phase1_data_summary.json",
+    "field": "dataset.n_samples.train",
+    "formula": "hypothesis: the 4 clients send all their training images to one server"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "raw-image equivalent of the training set, not a measurement; validation images (10,004) not counted",
+   "direction": "clients -> server"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.CENT.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "bytes",
+   "source": {
+    "formula": "no model is exchanged in the centralised scenario (definition)"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by definition of the scenario, not a missing measure",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.images_transferred.CENT.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "structural",
+   "value": 89996,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "results/phase1_data_summary.json",
+    "field": "dataset.n_samples.train",
+    "formula": "hypothesis: the 4 clients send all their training images to one server"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "raw-image equivalent of the training set, not a measurement; validation images (10,004) not counted",
+   "direction": "clients -> server"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.CENT.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "bytes",
+   "source": {
+    "formula": "no model is exchanged in the centralised scenario (definition)"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by definition of the scenario, not a missing measure",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.images_transferred.IID.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "src/federated.py (run_fedavg)",
+    "formula": "clients send only model weights; raw images never leave a client"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by design of FedAvg, not a missing measure; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.IID.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 1768370880,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "file": "results/QR0/inputs/QR0_communication_inputs.json",
+    "field": "runs.E2-IID-s0.communication_bytes_total",
+    "formula": "sum over rounds of 2 x K x model_transfer_bytes"
+   },
+   "model": "E2-IID-s0",
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "float32 state_dict incl. buffers, no compression; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "provenance": "results/QR0/inputs/QR0_histories_provenance.json",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)",
+   "model_transfer_bytes": 22104636,
+   "rounds": 10,
+   "clients": 4,
+   "per_direction_bytes": 884185440.0
+  },
+  {
+   "id": "decentralisation.images_transferred.IID.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "src/federated.py (run_fedavg)",
+    "formula": "clients send only model weights; raw images never leave a client"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by design of FedAvg, not a missing measure; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.IID.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "computed",
+   "value": 1768370880.0,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "file": "results/QR0/inputs/QR0_communication_inputs.json",
+    "fields": [
+     "runs.E2-IID-s0.communication_bytes_total",
+     "runs.E2-IID-s1.communication_bytes_total",
+     "runs.E2-IID-s2.communication_bytes_total"
+    ],
+    "formula": "mean over seeds 0-2"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "float32 state_dict incl. buffers, no compression; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "values": [
+    1768370880,
+    1768370880,
+    1768370880
+   ],
+   "provenance": "results/QR0/inputs/QR0_histories_provenance.json",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)",
+   "model_transfer_bytes": 22104636,
+   "rounds": 10,
+   "clients": 4,
+   "per_direction_bytes": 884185440.0
+  },
+  {
+   "id": "decentralisation.images_transferred.DIR05.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "src/federated.py (run_fedavg)",
+    "formula": "clients send only model weights; raw images never leave a client"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by design of FedAvg, not a missing measure; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.DIR05.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 1768370880,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "file": "results/QR0/inputs/QR0_communication_inputs.json",
+    "field": "runs.E2-DIR05-s0.communication_bytes_total",
+    "formula": "sum over rounds of 2 x K x model_transfer_bytes"
+   },
+   "model": "E2-DIR05-s0",
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "float32 state_dict incl. buffers, no compression; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "provenance": "results/QR0/inputs/QR0_histories_provenance.json",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)",
+   "model_transfer_bytes": 22104636,
+   "rounds": 10,
+   "clients": 4,
+   "per_direction_bytes": 884185440.0
+  },
+  {
+   "id": "decentralisation.images_transferred.DIR05.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "src/federated.py (run_fedavg)",
+    "formula": "clients send only model weights; raw images never leave a client"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by design of FedAvg, not a missing measure; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.DIR05.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "computed",
+   "value": 1768370880.0,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "file": "results/QR0/inputs/QR0_communication_inputs.json",
+    "fields": [
+     "runs.E2-DIR05-s0.communication_bytes_total",
+     "runs.E2-DIR05-s1.communication_bytes_total",
+     "runs.E2-DIR05-s2.communication_bytes_total"
+    ],
+    "formula": "mean over seeds 0-2"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "float32 state_dict incl. buffers, no compression; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "values": [
+    1768370880,
+    1768370880,
+    1768370880
+   ],
+   "provenance": "results/QR0/inputs/QR0_histories_provenance.json",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)",
+   "model_transfer_bytes": 22104636,
+   "rounds": 10,
+   "clients": 4,
+   "per_direction_bytes": 884185440.0
+  },
+  {
+   "id": "decentralisation.images_transferred.FLAT.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "structural",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "file": "src/federated.py (run_fedavg)",
+    "formula": "clients send only model weights; raw images never leave a client"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "0 by design of FedAvg, not a missing measure; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.FLAT.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 1768370880,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "file": "results/QR0/inputs/QR0_communication_inputs.json",
+    "field": "runs.E4-FLAT-DIR05-s0.communication_bytes_total",
+    "formula": "sum over rounds of 2 x K x model_transfer_bytes"
+   },
+   "model": "E4-FLAT-DIR05-s0",
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "float32 state_dict incl. buffers, no compression; simulated federation (4 clients on one Colab GPU, sequential); no network traffic, no protocol overhead, no privacy guarantee",
+   "provenance": "results/QR0/inputs/QR0_histories_provenance.json",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)",
+   "model_transfer_bytes": 22104636,
+   "rounds": 10,
+   "clients": 4,
+   "per_direction_bytes": 884185440.0
+  },
+  {
+   "id": "decentralisation.images_transferred.FLAT.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.FLAT.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "decentralisation.images_transferred.INT8.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "inherited",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "cell": "decentralisation.images_transferred.DIR05.seed_0"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "cost of training the FP32 source model M*; ONNX export and quantisation happen after training and add no client-server exchange",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.INT8.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "inherited",
+   "value": 1768370880,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "cell": "decentralisation.weights_communicated_bytes.DIR05.seed_0"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "cost of training the FP32 source model M*; ONNX export and quantisation happen after training and add no client-server exchange",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)"
+  },
+  {
+   "id": "decentralisation.images_transferred.INT8.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.INT8.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "decentralisation.images_transferred.FP32ONNX.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "inherited",
+   "value": 0,
+   "engine": "definition of the scenario",
+   "computation": "scenario",
+   "unit": "images",
+   "source": {
+    "cell": "decentralisation.images_transferred.DIR05.seed_0"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "cost of training the FP32 source model M*; ONNX export and quantisation happen after training and add no client-server exchange",
+   "direction": "none"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.FP32ONNX.seed_0",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "inherited",
+   "value": 1768370880,
+   "engine": "simulated FedAvg (src/federated.py)",
+   "computation": "fedavg_counters",
+   "unit": "bytes",
+   "source": {
+    "cell": "decentralisation.weights_communicated_bytes.DIR05.seed_0"
+   },
+   "split": "train (89,996 images, 4 simulated clients)",
+   "note": "cost of training the FP32 source model M*; ONNX export and quantisation happen after training and add no client-server exchange",
+   "direction": "per round, each client downloads the global model and uploads its update (2 directions)"
+  },
+  {
+   "id": "decentralisation.images_transferred.FP32ONNX.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "images_transferred",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "decentralisation.weights_communicated_bytes.FP32ONNX.mean_3_seeds",
+   "dimension": "decentralisation",
+   "indicator": "weights_communicated_bytes",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.ece_after_ts.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.024845115323212288,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.ece"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3); ECE with 15 bins",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.n"
+   },
+   "T": 1.2360733963335466
+  },
+  {
+   "id": "reliability.ece_after_ts.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.nll_after_ts.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.17832501695528058,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "nats",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.nll"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.n"
+   },
+   "T": 1.2360733963335466
+  },
+  {
+   "id": "reliability.nll_after_ts.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.aurc_after_ts.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.009235172715770883,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.risk_coverage.aurc"
+   },
+   "n": 7180,
+   "model": "E1-DEIT-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E1-DEIT-s0.T.n"
+   },
+   "T": 1.2360733963335466
+  },
+  {
+   "id": "reliability.aurc_after_ts.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.coverage_at_tau.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.CENT.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.CENT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.ece_after_ts.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.022764700541130792,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.ece"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3); ECE with 15 bins",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.n"
+   },
+   "T": 1.00348046475805
+  },
+  {
+   "id": "reliability.ece_after_ts.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.nll_after_ts.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.1533983084166182,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "nats",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.nll"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.n"
+   },
+   "T": 1.00348046475805
+  },
+  {
+   "id": "reliability.nll_after_ts.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.aurc_after_ts.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.007779906183634301,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.risk_coverage.aurc"
+   },
+   "n": 7180,
+   "model": "E2-IID-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-IID-s0.T.n"
+   },
+   "T": 1.00348046475805
+  },
+  {
+   "id": "reliability.aurc_after_ts.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.coverage_at_tau.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.IID.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.IID.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.ece_after_ts.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.020585617920488318,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.ece"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3); ECE with 15 bins",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.ece_after_ts.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.nll_after_ts.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.14103499989788684,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "nats",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.nll"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.nll_after_ts.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.aurc_after_ts.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.005482036126428249,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.risk_coverage.aurc"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "note": "T fitted on validation (E3)",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.aurc_after_ts.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3_seed0",
+   "reason": "E3 calibrated seed 0 of each condition only",
+   "reason_fr": "E3 n'a calibré que la graine 0 de chaque condition"
+  },
+  {
+   "id": "reliability.coverage_at_tau.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.7934540389972145,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.selective.coverage"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   }
+  },
+  {
+   "id": "reliability.coverage_at_tau.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3e5_seed0",
+   "reason": "E3 / E5 evaluated seed 0 only",
+   "reason_fr": "E3 et E5 n'ont évalué que la graine 0"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9919255748639635,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.selective.accuracy_accepted"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "tau": 0.9968,
+   "denominator": "accepted images",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   }
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3e5_seed0",
+   "reason": "E3 / E5 evaluated seed 0 only",
+   "reason_fr": "E3 et E5 n'ont évalué que la graine 0"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 5697,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "images",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.selective.n_accepted"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   }
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3e5_seed0",
+   "reason": "E3 / E5 evaluated seed 0 only",
+   "reason_fr": "E3 et E5 n'ont évalué que la graine 0"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.DIR05.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "computed",
+   "value": 46,
+   "engine": "NumPy, from the archived E1/E2 test logits (float32)",
+   "computation": "e3_archived_logits",
+   "unit": "images",
+   "source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.selective.{n_accepted, error_accepted}",
+    "formula": "round(n_accepted x error_accepted), integrality checked"
+   },
+   "n": 7180,
+   "model": "E2-DIR05-s0",
+   "split": "test (7,180 images)",
+   "denominator": "accepted images",
+   "tau": 0.9968,
+   "n_source": {
+    "file": "results/E3_test_summary.json",
+    "field": "per_variant.E3-E2-DIR05-s0.T.n"
+   }
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.DIR05.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e3e5_seed0",
+   "reason": "E3 / E5 evaluated seed 0 only",
+   "reason_fr": "E3 et E5 n'ont évalué que la graine 0"
+  },
+  {
+   "id": "reliability.ece_after_ts.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "flat_calibration",
+   "reason": "clean test logits of M_FL-AT were not saved when E4_TEST was interrupted (06/12/2026) and were not re-evaluated (E3_test_summary.json: unavailable); not reconstructed from E6",
+   "reason_fr": "logits de test propres de M_FL-AT non sauvegardés lors de l'interruption d'E4_TEST (06/12/2026), non réévalués (E3_test_summary.json : unavailable) ; non reconstruits depuis E6"
+  },
+  {
+   "id": "reliability.ece_after_ts.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.nll_after_ts.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "flat_calibration",
+   "reason": "clean test logits of M_FL-AT were not saved when E4_TEST was interrupted (06/12/2026) and were not re-evaluated (E3_test_summary.json: unavailable); not reconstructed from E6",
+   "reason_fr": "logits de test propres de M_FL-AT non sauvegardés lors de l'interruption d'E4_TEST (06/12/2026), non réévalués (E3_test_summary.json : unavailable) ; non reconstruits depuis E6"
+  },
+  {
+   "id": "reliability.nll_after_ts.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.aurc_after_ts.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "flat_calibration",
+   "reason": "clean test logits of M_FL-AT were not saved when E4_TEST was interrupted (06/12/2026) and were not re-evaluated (E3_test_summary.json: unavailable); not reconstructed from E6",
+   "reason_fr": "logits de test propres de M_FL-AT non sauvegardés lors de l'interruption d'E4_TEST (06/12/2026), non réévalués (E3_test_summary.json : unavailable) ; non reconstruits depuis E6"
+  },
+  {
+   "id": "reliability.aurc_after_ts.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.FLAT.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.FLAT.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_tau",
+   "reason": "not applicable: the threshold tau was frozen for M* only (E3) and is not propagated to this variant",
+   "reason_fr": "sans objet : le seuil τ a été gelé pour M* seulement (E3) et n'est pas propagé à cette variante"
+  },
+  {
+   "id": "reliability.ece_after_ts.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.021797858707694483,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.ece"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.ece_after_ts.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.nll_after_ts.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.1420165879911404,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "nats",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.nll"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.nll_after_ts.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.aurc_after_ts.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.005276924301387204,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.risk_coverage.aurc"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.aurc_after_ts.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.7934540389972145,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.selective_T_int8.coverage"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   }
+  },
+  {
+   "id": "reliability.coverage_at_tau.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9917500438827453,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.selective_T_int8.accuracy_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "accepted images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   }
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 5697,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "images",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.selective_T_int8.n_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   }
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.INT8.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 47,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "images",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.selective_T_int8.errors_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "accepted images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-dynamic.metrics.calibration_T_int8.n"
+   }
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.INT8.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.ece_after_ts.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.020435344300186082,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.ece"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.ece_after_ts.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "ece_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.nll_after_ts.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.14108242443199095,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "nats",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.nll"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.nll_after_ts.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "nll_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.aurc_after_ts.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.005482285719850191,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.risk_coverage.aurc"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   },
+   "T": 1.0210653384980382
+  },
+  {
+   "id": "reliability.aurc_after_ts.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "aurc_after_ts",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.coverage_at_tau.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.7933147632311978,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.selective_T_fp32.coverage"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   }
+  },
+  {
+   "id": "reliability.coverage_at_tau.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "coverage_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.9919241573033708,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.selective_T_fp32.accuracy_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "accepted images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   }
+  },
+  {
+   "id": "reliability.accuracy_accepted_at_tau.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "accuracy_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 5696,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "images",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.selective_T_fp32.n_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "test images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   }
+  },
+  {
+   "id": "reliability.n_accepted_at_tau.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "n_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.FP32ONNX.seed_0",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 46,
+   "engine": "ONNX Runtime CPU",
+   "computation": "e5_onnx",
+   "unit": "images",
+   "source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.selective_T_fp32.errors_accepted"
+   },
+   "n": 7180,
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "test (7,180 images)",
+   "platform": "Colab CPU",
+   "tau": 0.9968,
+   "denominator": "accepted images",
+   "n_source": {
+    "file": "results/E5_test_summary.json",
+    "field": "per_variant.E5-E2-DIR05-s0-fp32.metrics.calibration_T_fp32.n"
+   }
+  },
+  {
+   "id": "reliability.errors_accepted_at_tau.FP32ONNX.mean_3_seeds",
+   "dimension": "reliability",
+   "indicator": "errors_accepted_at_tau",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.CENT.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "cent_fgsm_only",
+   "reason": "E4 attacked E1-DEIT-s0 with FGSM only; no PGD-10 measure",
+   "reason_fr": "E4 n'a attaqué E1-DEIT-s0 qu'avec FGSM ; aucune mesure PGD-10"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.CENT.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.CENT.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "cent_fgsm_only",
+   "reason": "E4 attacked E1-DEIT-s0 with FGSM only; no PGD-10 measure",
+   "reason_fr": "E4 n'a attaqué E1-DEIT-s0 qu'avec FGSM ; aucune mesure PGD-10"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.CENT.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.IID.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_attacked",
+   "reason": "not attacked in E4",
+   "reason_fr": "non attaqué dans E4"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.IID.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.IID.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_attacked",
+   "reason": "not attacked in E4",
+   "reason_fr": "non attaqué dans E4"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.IID.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.DIR05.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.0233983286908078,
+   "engine": "PyTorch, float32 weights",
+   "computation": "e4_attacks",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E2-DIR05-s0.pgd10x1_eps2.accuracy"
+   },
+   "n": 7180,
+   "model": "E4-ATK-E2-DIR05-s0",
+   "split": "test (7,180 images, white-box attack)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E2-DIR05-s0.pgd10x1_eps2.n"
+   },
+   "attack": {
+    "method": "PGD",
+    "steps": 10,
+    "restarts": 1,
+    "eps": "2/255",
+    "norm": "Linf"
+   }
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.DIR05.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.DIR05.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.0,
+   "engine": "PyTorch, float32 weights",
+   "computation": "e4_attacks",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E2-DIR05-s0.pgd10x1_eps4.accuracy"
+   },
+   "n": 7180,
+   "model": "E4-ATK-E2-DIR05-s0",
+   "split": "test (7,180 images, white-box attack)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E2-DIR05-s0.pgd10x1_eps4.n"
+   },
+   "attack": {
+    "method": "PGD",
+    "steps": 10,
+    "restarts": 1,
+    "eps": "4/255",
+    "norm": "Linf"
+   }
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.DIR05.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e4_seed0",
+   "reason": "E4 attacked seed 0 only",
+   "reason_fr": "E4 n'a attaqué que la graine 0"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.FLAT.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.7848189415041783,
+   "engine": "PyTorch, float32 weights",
+   "computation": "e4_attacks",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E4-FLAT-DIR05-s0.pgd10x1_eps2.accuracy"
+   },
+   "n": 7180,
+   "model": "E4-ATK-E4-FLAT-DIR05-s0",
+   "split": "test (7,180 images, white-box attack)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E4-FLAT-DIR05-s0.pgd10x1_eps2.n"
+   },
+   "attack": {
+    "method": "PGD",
+    "steps": 10,
+    "restarts": 1,
+    "eps": "2/255",
+    "norm": "Linf"
+   }
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.FLAT.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.FLAT.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.6419220055710306,
+   "engine": "PyTorch, float32 weights",
+   "computation": "e4_attacks",
+   "unit": "fraction",
+   "source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E4-FLAT-DIR05-s0.pgd10x1_eps4.accuracy"
+   },
+   "n": 7180,
+   "model": "E4-ATK-E4-FLAT-DIR05-s0",
+   "split": "test (7,180 images, white-box attack)",
+   "platform": "Colab",
+   "n_source": {
+    "file": "results/E4_test_summary.json",
+    "field": "attacks.E4-ATK-E4-FLAT-DIR05-s0.pgd10x1_eps4.n"
+   },
+   "attack": {
+    "method": "PGD",
+    "steps": 10,
+    "restarts": 1,
+    "eps": "4/255",
+    "norm": "Linf"
+   }
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.FLAT.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.INT8.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e4",
+   "reason": "not measured on the ONNX graphs; E4 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E4 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.INT8.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.INT8.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e4",
+   "reason": "not measured on the ONNX graphs; E4 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E4 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.INT8.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.FP32ONNX.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e4",
+   "reason": "not measured on the ONNX graphs; E4 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E4 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps2.FP32ONNX.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps2",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.FP32ONNX.seed_0",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e4",
+   "reason": "not measured on the ONNX graphs; E4 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E4 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "robustness.pgd10_accuracy_eps4.FP32ONNX.mean_3_seeds",
+   "dimension": "robustness",
+   "indicator": "pgd10_accuracy_eps4",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.CENT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.09864131699693,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E1-DEIT-s0/result.json",
+    "field": "deletion.25.guided_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E1-DEIT-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.08304577952085752,
+    0.11475825228212738
+   ]
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.CENT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.CENT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.26495660242007163,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E1-DEIT-s0/result.json",
+    "field": "deletion.25.random_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E1-DEIT-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.2413711071056071,
+    0.2899076362234317
+   ]
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.CENT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.CENT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": -0.16631528542314158,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E1-DEIT-s0/result.json",
+    "field": "deletion.25.paired_guided_minus_random.mean"
+   },
+   "n": 900,
+   "model": "E6-E1-DEIT-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    -0.19207029681161664,
+    -0.1427871459639605
+   ],
+   "H6a_supported": false,
+   "sign": "negative: attention-guided deletion lowers the probability less than random deletion"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.CENT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.CENT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": -0.004655133119237541,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "Spearman rho",
+   "source": {
+    "file": "results/E6/E6-E1-DEIT-s0/result.json",
+    "field": "sanity.spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E1-DEIT-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    -0.03858519232761437,
+    0.027681990054905205
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": -0.006724892221628987,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.CENT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.CENT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.1389251966307804,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "|Spearman rho|",
+   "source": {
+    "file": "results/E6/E6-E1-DEIT-s0/result.json",
+    "field": "sanity.abs_spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E1-DEIT-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    0.12049527807218163,
+    0.1581912932607639
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": 0.12441648271960093,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.CENT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.IID.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_explained",
+   "reason": "not explained in E6",
+   "reason_fr": "non expliqué dans E6"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.IID.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.IID.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_explained",
+   "reason": "not explained in E6",
+   "reason_fr": "non expliqué dans E6"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.IID.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.IID.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_explained",
+   "reason": "not explained in E6",
+   "reason_fr": "non expliqué dans E6"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.IID.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.IID.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_explained",
+   "reason": "not explained in E6",
+   "reason_fr": "non expliqué dans E6"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.IID.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.IID.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "not_explained",
+   "reason": "not explained in E6",
+   "reason_fr": "non expliqué dans E6"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.IID.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.DIR05.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.09900611825667863,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E2-DIR05-s0/result.json",
+    "field": "deletion.25.guided_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E2-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.08422249915322971,
+    0.11454414202436167
+   ]
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.DIR05.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.DIR05.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.22637754210735095,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E2-DIR05-s0/result.json",
+    "field": "deletion.25.random_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E2-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.20371219236068663,
+    0.2501319289260925
+   ]
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.DIR05.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.DIR05.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": -0.1273714238506723,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E2-DIR05-s0/result.json",
+    "field": "deletion.25.paired_guided_minus_random.mean"
+   },
+   "n": 900,
+   "model": "E6-E2-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    -0.15242823779610323,
+    -0.10155497975044253
+   ],
+   "H6a_supported": false,
+   "sign": "negative: attention-guided deletion lowers the probability less than random deletion"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.DIR05.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.DIR05.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.08374050315167066,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "Spearman rho",
+   "source": {
+    "file": "results/E6/E6-E2-DIR05-s0/result.json",
+    "field": "sanity.spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E2-DIR05-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    0.049513234626142516,
+    0.11576802548430538
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": 0.0764385723051423,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.DIR05.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.DIR05.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.1517796460247512,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "|Spearman rho|",
+   "source": {
+    "file": "results/E6/E6-E2-DIR05-s0/result.json",
+    "field": "sanity.abs_spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E2-DIR05-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    0.12895971041286486,
+    0.17563011060730424
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": 0.13266820199380028,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.DIR05.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e6_seed0",
+   "reason": "E6 explained seed 0 only",
+   "reason_fr": "E6 n'a expliqué que la graine 0"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.FLAT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.18863544765898985,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E4-FLAT-DIR05-s0/result.json",
+    "field": "deletion.25.guided_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E4-FLAT-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.16946985141632476,
+    0.20918598907208305
+   ]
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.FLAT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.FLAT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.07605634968794703,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E4-FLAT-DIR05-s0/result.json",
+    "field": "deletion.25.random_drop.mean"
+   },
+   "n": 900,
+   "model": "E6-E4-FLAT-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.06421383571225513,
+    0.08842783592205987
+   ]
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.FLAT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.FLAT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.11257909797104283,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "probability drop",
+   "source": {
+    "file": "results/E6/E6-E4-FLAT-DIR05-s0/result.json",
+    "field": "deletion.25.paired_guided_minus_random.mean"
+   },
+   "n": 900,
+   "model": "E6-E4-FLAT-DIR05-s0",
+   "split": "test (E6 sample, 900 images)",
+   "note": "drop of softmax(z/T)[predicted class]; 25 % of the pixels deleted, filled with the image mean colour",
+   "method": "rollout",
+   "ci95": [
+    0.09428593739407488,
+    0.13202009927881553
+   ],
+   "H6a_supported": true,
+   "sign": "positive: guided deletion lowers the probability more than random deletion"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.FLAT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.FLAT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": -0.09869169409270931,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "Spearman rho",
+   "source": {
+    "file": "results/E6/E6-E4-FLAT-DIR05-s0/result.json",
+    "field": "sanity.spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E4-FLAT-DIR05-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    -0.1422390436611974,
+    -0.060508803560471475
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": -0.09580361625321743,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.FLAT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.FLAT.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 0.1811814740734248,
+   "engine": "PyTorch, strict FP32 on CUDA",
+   "computation": "e6_strict_fp32",
+   "unit": "|Spearman rho|",
+   "source": {
+    "file": "results/E6/E6-E4-FLAT-DIR05-s0/result.json",
+    "field": "sanity.abs_spearman_native.mean"
+   },
+   "n": 100,
+   "model": "E6-E4-FLAT-DIR05-s0",
+   "split": "test (100 sanity-check pairs, 100 usable)",
+   "note": "native rollout grid, trained vs weight-randomised model; signed rho and mean |rho| are distinct statistics",
+   "method": "rollout",
+   "ci95": [
+    0.15379354166500656,
+    0.20922175609017524
+   ],
+   "n_used": 100,
+   "n_pairs": 100,
+   "median": 0.153619042306497,
+   "status_H6b": "supported"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.FLAT.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.INT8.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.INT8.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.INT8.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.INT8.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.INT8.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.INT8.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.INT8.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.INT8.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.INT8.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.INT8.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.FP32ONNX.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_guided_drop_25.FP32ONNX.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_guided_drop_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.FP32ONNX.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_random_drop_25.FP32ONNX.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_random_drop_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.FP32ONNX.seed_0",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.deletion_paired_guided_minus_random_25.FP32ONNX.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "deletion_paired_guided_minus_random_25",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.FP32ONNX.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.sanity_spearman_signed.FP32ONNX.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_signed",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.FP32ONNX.seed_0",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "onnx_no_e6",
+   "reason": "not measured on the ONNX graphs; E6 results apply to the PyTorch models only (not transferred)",
+   "reason_fr": "non mesuré sur les graphes ONNX ; les résultats E6 portent sur les modèles PyTorch seulement (non transférés)"
+  },
+  {
+   "id": "interpretability.sanity_spearman_abs_mean.FP32ONNX.mean_3_seeds",
+   "dimension": "interpretability",
+   "indicator": "sanity_spearman_abs_mean",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.CENT.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "computed",
+   "value": 22.248966,
+   "engine": "ONNX file",
+   "computation": "onnx_file",
+   "unit": "MB (10^6 bytes)",
+   "source": {
+    "file": "results/freeze.json",
+    "field": "E5-E1-DEIT-s0-fp32.graph.bytes",
+    "formula": "bytes / 10^6"
+   },
+   "model": "E5-E1-DEIT-s0-fp32",
+   "note": "ONNX FP32 export of the same checkpoint",
+   "bytes": 22248966
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.CENT.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 6.7303,
+   "engine": "ONNX Runtime CPU, batch 1",
+   "computation": "e5_benchmark",
+   "unit": "ms",
+   "source": {
+    "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+    "field": "latency.E5-E1-DEIT-s0-fp32.0.p50_ms"
+   },
+   "model": "E5-E1-DEIT-s0-fp32",
+   "split": "validation (50 fixed images, freeze.json E5-decision.bench_indices)",
+   "platform": "local PC, session 2 (descriptive reference, designated after the measurements)",
+   "note": "median of the ONNX inference time (session.run) only, batch 1; excludes decoding, conversion, calibration, interface and explanation; no causal reading of CPU differences (e.g. VNNI)",
+   "warmup": 50,
+   "runs": 500,
+   "threads": "automatic (ONNX Runtime default)",
+   "sessions": {
+    "local-pc_session2.threads_0": {
+     "p50_ms": 6.7303,
+     "p95_ms": 7.756354999999999,
+     "mean_ms": 6.9546254,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session2.threads_1": {
+     "p50_ms": 22.632399999999997,
+     "p95_ms": 23.988255,
+     "mean_ms": 22.8659376,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session1.threads_0": {
+     "p50_ms": 8.1201,
+     "p95_ms": 9.509184999999999,
+     "mean_ms": 8.3680796,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "local-pc_session1.threads_1": {
+     "p50_ms": 29.500799999999998,
+     "p95_ms": 63.331144999999935,
+     "mean_ms": 34.5454206,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "colab-cpu.threads_0": {
+     "p50_ms": 52.2948195,
+     "p95_ms": 86.65162869999999,
+     "mean_ms": 60.313768272,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.0.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    },
+    "colab-cpu.threads_1": {
+     "p50_ms": 52.494367,
+     "p95_ms": 85.6369908,
+     "mean_ms": 61.625417566,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E1-DEIT-s0-fp32.1.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    }
+   }
+  },
+  {
+   "id": "efficiency.onnx_size_mb.CENT.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.CENT.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "CENT",
+   "variant_label": "E2-CENT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.IID.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_onnx",
+   "reason": "no ONNX export (E5 covers M*, E1-R18-s0 and E1-DEIT-s0)",
+   "reason_fr": "aucun export ONNX (E5 couvre M*, E1-R18-s0 et E1-DEIT-s0)"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.IID.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_onnx",
+   "reason": "no ONNX export (E5 covers M*, E1-R18-s0 and E1-DEIT-s0)",
+   "reason_fr": "aucun export ONNX (E5 couvre M*, E1-R18-s0 et E1-DEIT-s0)"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.IID.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.IID.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "IID",
+   "variant_label": "E2-IID",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.DIR05.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "computed",
+   "value": 22.248966,
+   "engine": "ONNX file",
+   "computation": "onnx_file",
+   "unit": "MB (10^6 bytes)",
+   "source": {
+    "file": "results/freeze.json",
+    "field": "E5-E2-DIR05-s0-fp32.graph.bytes",
+    "formula": "bytes / 10^6"
+   },
+   "model": "E5-E2-DIR05-s0-fp32",
+   "note": "ONNX FP32 export of the same checkpoint",
+   "bytes": 22248966
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.DIR05.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 7.002549999999999,
+   "engine": "ONNX Runtime CPU, batch 1",
+   "computation": "e5_benchmark",
+   "unit": "ms",
+   "source": {
+    "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+    "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+   },
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "validation (50 fixed images, freeze.json E5-decision.bench_indices)",
+   "platform": "local PC, session 2 (descriptive reference, designated after the measurements)",
+   "note": "median of the ONNX inference time (session.run) only, batch 1; excludes decoding, conversion, calibration, interface and explanation; no causal reading of CPU differences (e.g. VNNI)",
+   "warmup": 50,
+   "runs": 500,
+   "threads": "automatic (ONNX Runtime default)",
+   "sessions": {
+    "local-pc_session2.threads_0": {
+     "p50_ms": 7.002549999999999,
+     "p95_ms": 7.84155,
+     "mean_ms": 7.1362882,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session2.threads_1": {
+     "p50_ms": 22.762999999999998,
+     "p95_ms": 24.76007,
+     "mean_ms": 23.124467199999998,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session1.threads_0": {
+     "p50_ms": 7.5221,
+     "p95_ms": 8.544315,
+     "mean_ms": 7.7077796,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "local-pc_session1.threads_1": {
+     "p50_ms": 29.3084,
+     "p95_ms": 54.10828,
+     "mean_ms": 32.488683200000004,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "colab-cpu.threads_0": {
+     "p50_ms": 52.727971,
+     "p95_ms": 87.39765064999999,
+     "mean_ms": 61.362321782,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    },
+    "colab-cpu.threads_1": {
+     "p50_ms": 52.912113,
+     "p95_ms": 127.62448949999985,
+     "mean_ms": 66.37115785600001,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    }
+   }
+  },
+  {
+   "id": "efficiency.onnx_size_mb.DIR05.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.DIR05.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "DIR05",
+   "variant_label": "E2-DIR05 (M_FL = M*)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "e5_seed0",
+   "reason": "E5 exported seed 0 only",
+   "reason_fr": "E5 n'a exporté que la graine 0"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.FLAT.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_onnx",
+   "reason": "no ONNX export (E5 covers M*, E1-R18-s0 and E1-DEIT-s0)",
+   "reason_fr": "aucun export ONNX (E5 couvre M*, E1-R18-s0 et E1-DEIT-s0)"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.FLAT.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "seed_0",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "no_onnx",
+   "reason": "no ONNX export (E5 covers M*, E1-R18-s0 and E1-DEIT-s0)",
+   "reason_fr": "aucun export ONNX (E5 couvre M*, E1-R18-s0 et E1-DEIT-s0)"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.FLAT.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.FLAT.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "FLAT",
+   "variant_label": "M_FL-AT",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.INT8.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "computed",
+   "value": 6.382293,
+   "engine": "ONNX file",
+   "computation": "onnx_file",
+   "unit": "MB (10^6 bytes)",
+   "source": {
+    "file": "results/freeze.json",
+    "field": "E5-E2-DIR05-s0-dynamic.graph.bytes",
+    "formula": "bytes / 10^6"
+   },
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "bytes": 6382293
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.INT8.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 5.23305,
+   "engine": "ONNX Runtime CPU, batch 1",
+   "computation": "e5_benchmark",
+   "unit": "ms",
+   "source": {
+    "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+    "field": "latency.E5-E2-DIR05-s0-dynamic.0.p50_ms"
+   },
+   "model": "E5-E2-DIR05-s0-dynamic",
+   "split": "validation (50 fixed images, freeze.json E5-decision.bench_indices)",
+   "platform": "local PC, session 2 (descriptive reference, designated after the measurements)",
+   "note": "median of the ONNX inference time (session.run) only, batch 1; excludes decoding, conversion, calibration, interface and explanation; no causal reading of CPU differences (e.g. VNNI)",
+   "warmup": 50,
+   "runs": 500,
+   "threads": "automatic (ONNX Runtime default)",
+   "sessions": {
+    "local-pc_session2.threads_0": {
+     "p50_ms": 5.23305,
+     "p95_ms": 5.616249999999999,
+     "mean_ms": 5.3301262000000005,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.0.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session2.threads_1": {
+     "p50_ms": 12.3387,
+     "p95_ms": 13.531939999999999,
+     "mean_ms": 12.520563,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.1.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session1.threads_0": {
+     "p50_ms": 5.98265,
+     "p95_ms": 7.634799999999999,
+     "mean_ms": 6.331065399999999,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.0.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "local-pc_session1.threads_1": {
+     "p50_ms": 14.687349999999999,
+     "p95_ms": 32.20597499999999,
+     "mean_ms": 16.774953399999998,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.1.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "colab-cpu.threads_0": {
+     "p50_ms": 43.878955500000004,
+     "p95_ms": 69.8830711,
+     "mean_ms": 51.589480748,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.0.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    },
+    "colab-cpu.threads_1": {
+     "p50_ms": 43.0164255,
+     "p95_ms": 68.2063464,
+     "mean_ms": 49.640725568,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-dynamic.1.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    }
+   }
+  },
+  {
+   "id": "efficiency.onnx_size_mb.INT8.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.INT8.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "INT8",
+   "variant_label": "M* INT8 dynamique",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.onnx_size_mb.FP32ONNX.seed_0",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "computed",
+   "value": 22.248966,
+   "engine": "ONNX file",
+   "computation": "onnx_file",
+   "unit": "MB (10^6 bytes)",
+   "source": {
+    "file": "results/freeze.json",
+    "field": "E5-E2-DIR05-s0-fp32.graph.bytes",
+    "formula": "bytes / 10^6"
+   },
+   "model": "E5-E2-DIR05-s0-fp32",
+   "bytes": 22248966
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.FP32ONNX.seed_0",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "seed_0",
+   "status": "archived",
+   "value": 7.002549999999999,
+   "engine": "ONNX Runtime CPU, batch 1",
+   "computation": "e5_benchmark",
+   "unit": "ms",
+   "source": {
+    "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+    "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+   },
+   "model": "E5-E2-DIR05-s0-fp32",
+   "split": "validation (50 fixed images, freeze.json E5-decision.bench_indices)",
+   "platform": "local PC, session 2 (descriptive reference, designated after the measurements)",
+   "note": "median of the ONNX inference time (session.run) only, batch 1; excludes decoding, conversion, calibration, interface and explanation; no causal reading of CPU differences (e.g. VNNI)",
+   "warmup": 50,
+   "runs": 500,
+   "threads": "automatic (ONNX Runtime default)",
+   "sessions": {
+    "local-pc_session2.threads_0": {
+     "p50_ms": 7.002549999999999,
+     "p95_ms": 7.84155,
+     "mean_ms": 7.1362882,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session2.threads_1": {
+     "p50_ms": 22.762999999999998,
+     "p95_ms": 24.76007,
+     "mean_ms": 23.124467199999998,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 2 (descriptive reference, designated after the measurements)"
+    },
+    "local-pc_session1.threads_0": {
+     "p50_ms": 7.5221,
+     "p95_ms": 8.544315,
+     "mean_ms": 7.7077796,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "local-pc_session1.threads_1": {
+     "p50_ms": 29.3084,
+     "p95_ms": 54.10828,
+     "mean_ms": 32.488683200000004,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "local PC, session 1 (sensitivity analysis)"
+    },
+    "colab-cpu.threads_0": {
+     "p50_ms": 52.727971,
+     "p95_ms": 87.39765064999999,
+     "mean_ms": 61.362321782,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "automatic (ONNX Runtime default)",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.0.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    },
+    "colab-cpu.threads_1": {
+     "p50_ms": 52.912113,
+     "p95_ms": 127.62448949999985,
+     "mean_ms": 66.37115785600001,
+     "warmup": 50,
+     "runs": 500,
+     "threads": "1",
+     "source": {
+      "file": "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json",
+      "field": "latency.E5-E2-DIR05-s0-fp32.1.p50_ms"
+     },
+     "platform": "Colab CPU (CPU lock checked), reported separately"
+    }
+   }
+  },
+  {
+   "id": "efficiency.onnx_size_mb.FP32ONNX.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "onnx_size_mb",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  },
+  {
+   "id": "efficiency.latency_p50_ms_local.FP32ONNX.mean_3_seeds",
+   "dimension": "efficiency",
+   "indicator": "latency_p50_ms_local",
+   "variant": "FP32ONNX",
+   "variant_label": "M* FP32 ONNX (comparaison)",
+   "scope": "mean_3_seeds",
+   "status": "unavailable",
+   "value": null,
+   "reason_key": "one_seed",
+   "reason": "single seed (seed 0): no 3-seed aggregate exists for this variant",
+   "reason_fr": "une seule graine (graine 0) : aucune moyenne sur trois graines n'existe pour cette variante"
+  }
+ ],
+ "decision_stability_E5": {
+  "n": 7180,
+  "class_changes": {
+   "value": 24,
+   "formula": "sum(argmax(z_fp32) != argmax(z_int8))",
+   "unit": "images"
+  },
+  "class_agreement": {
+   "value": 0.9966573816155989,
+   "formula": "mean(argmax(z_fp32) == argmax(z_int8))"
+  },
+  "status_changes": {
+   "value": 139,
+   "formula": "sum(accepted_fp32 != accepted_int8), accepted = floor(softmax(z/T).max * bins) >= threshold_bin",
+   "unit": "images"
+  },
+  "accepted_to_flagged": {
+   "value": 69,
+   "formula": "sum(accepted_fp32 and not accepted_int8)",
+   "unit": "images"
+  },
+  "flagged_to_accepted": {
+   "value": 70,
+   "formula": "sum(not accepted_fp32 and accepted_int8)",
+   "unit": "images"
+  },
+  "status_changes_with_class_change": {
+   "value": 0,
+   "unit": "images"
+  },
+  "net_change_accepted": {
+   "value": 1,
+   "formula": "n_accepted_int8 - n_accepted_fp32 = flagged_to_accepted - accepted_to_flagged",
+   "unit": "images"
+  },
+  "n_accepted": {
+   "fp32": 5696,
+   "int8": 5697
+  },
+  "rule": {
+   "tau": 0.9968,
+   "threshold_bin": 9968,
+   "bins": 10000,
+   "rule": "accept iff floor(conf * bins) >= threshold_bin",
+   "T_fp32": 1.0210653384980382,
+   "T_int8": 1.0210653384980382,
+   "source": "results/freeze.json (E3 tau; E5 temperatures)"
+  },
+  "not_computed": {
+   "correctness_of_changed_predictions": "needs the test labels, which this script does not read; documented in docs/PROJECT_STATUS.md (E5_TEST verification)"
+  },
+  "source": "results/QR0/inputs/QR0_E5_decision_stability.json",
+  "comparison": "E5 ONNX FP32 vs ONNX INT8 dynamic graphs of M*, same test images, frozen tau and temperatures",
+  "declared_inputs": [
+   {
+    "role": "public_manifest",
+    "run_id": "E5-E2-DIR05-s0-fp32",
+    "file": "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json",
+    "sha256": "19d5bbc229945bcd6586b598a069bb5aa980dac54458837764087fa83ba62d0d"
+   },
+   {
+    "role": "private_logits",
+    "run_id": "E5-E2-DIR05-s0-fp32",
+    "file": "<artefacts>/E5_test/test/E5-E2-DIR05-s0-fp32/logits.npz (outside Git)",
+    "sha256": "bd8c01e65cf7bc0d9cd18f41d8f9735b295d825d3c6edfd11fbe90a4e5a23124",
+    "members_read": [
+     "logits"
+    ],
+    "checked_against": "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json :: logits_sha256"
+   },
+   {
+    "role": "public_manifest",
+    "run_id": "E5-E2-DIR05-s0-dynamic",
+    "file": "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json",
+    "sha256": "8ea9bb6d917f38df930603c7ff472ac38b89fced324eb11b63c5208f269eaad2"
+   },
+   {
+    "role": "private_logits",
+    "run_id": "E5-E2-DIR05-s0-dynamic",
+    "file": "<artefacts>/E5_test/test/E5-E2-DIR05-s0-dynamic/logits.npz (outside Git)",
+    "sha256": "26f80853dec145801a493e8d7c471210ca5ee8e646a32b88fc6f49111e73c380",
+    "members_read": [
+     "logits"
+    ],
+    "checked_against": "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json :: logits_sha256"
+   },
+   {
+    "role": "freeze",
+    "file": "results/freeze.json",
+    "sha256": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596"
+   },
+   {
+    "role": "e5_summary",
+    "file": "results/E5_test_summary.json",
+    "sha256": "f47bbe8a095456cd34fa5fa12df88d5c9c583e8c27bb19b67395d864d3a74b64",
+    "fields": [
+     "per_variant.*.selective_T_*.n_accepted",
+     "paired.E5-E2-DIR05-s0-dynamic.paired.agreement.point"
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "selective_rows": [
+   {
+    "source": "E3 · logits PyTorch archivés de M*",
+    "n": 7180,
+    "n_accepted": 5697,
+    "errors_accepted": 46
+   },
+   {
+    "source": "E5 · M* ONNX FP32",
+    "n": 7180,
+    "n_accepted": 5696,
+    "errors_accepted": 46
+   },
+   {
+    "source": "E5 · M* ONNX INT8 dynamique",
+    "n": 7180,
+    "n_accepted": 5697,
+    "errors_accepted": 47
+   }
+  ],
+  "class_changes_from_E5_agreement": 24,
+  "bench_indices_sha256_same_in_3_sessions": true,
+  "derived_n_equals_n_test": true,
+  "derived_n_accepted_equal_E5_json": true,
+  "derived_class_changes_equal_E5_agreement": true,
+  "derived_transitions_add_up": true,
+  "derived_net_change_equals_accepted_difference": true,
+  "derived_status_changes_without_class_change": true
+ },
+ "inputs": {
+  "results/E1_test_summary.json": "1d68c2c24ce4d9f20130262d33cfc3d91d9e5482e16fdf1fbf132a6676d76c99",
+  "results/E2_test_summary.json": "7379f9c01b211ba959a6339ef890102add47df361e54268296aa30bd4340510d",
+  "results/E3_test_summary.json": "dcd78a7aef5eec30d3d2646ab72151a782613fa3e419c577632c66c63f942f46",
+  "results/E4_test_summary.json": "2027b1ae694affb85acaa43e0341c863c85ac25146ea2b2a92fa179a887c9c27",
+  "results/E5_benchmark/colab-cpu/E5_latency_colab-cpu.json": "4fcf91aaa1d31e8ccdc976693f35e2594d404e114b5ce6a3545733d4cccf4d38",
+  "results/E5_benchmark/local-pc_session1/E5_latency_local-pc.json": "0ada03bf0cea4dc00f7ad8325b5e3d1d29b0b923628d0a372879b9beddb23eaa",
+  "results/E5_benchmark/local-pc_session2/E5_latency_local-pc.json": "032d38d87a71f6c99a4513191b4b240f8a5ff2f40d9fb0df3e9a3a9959b2a9f6",
+  "results/E5_test/E5-E2-DIR05-s0-dynamic/manifest.json": "8ea9bb6d917f38df930603c7ff472ac38b89fced324eb11b63c5208f269eaad2",
+  "results/E5_test/E5-E2-DIR05-s0-fp32/manifest.json": "19d5bbc229945bcd6586b598a069bb5aa980dac54458837764087fa83ba62d0d",
+  "results/E5_test_summary.json": "f47bbe8a095456cd34fa5fa12df88d5c9c583e8c27bb19b67395d864d3a74b64",
+  "results/E6/E6-E1-DEIT-s0/result.json": "272e2195e619086141e219813a189abf4a50abcb54bf415c2c24781656c1bdf0",
+  "results/E6/E6-E2-DIR05-s0/result.json": "00f381ce5afc4b960693024514573150bd0f8aceb5b779b9a399ae680db7bace",
+  "results/E6/E6-E4-FLAT-DIR05-s0/result.json": "16a3cf12d40eb84577f3ed2d43572b4d987bd9112f3c0ce1a2de787b9a8a2ce0",
+  "results/QR0/inputs/QR0_E5_decision_stability.json": "8b9da2fcb00bd41a87a007578d652932123eb8b97b65d701b2037bd73b1572f8",
+  "results/QR0/inputs/QR0_communication_inputs.json": "bc5a6f0548b8620b16cb55bcd7a81bc78a1ffb688b2f750fc1c4d5ba5a666bf0",
+  "results/QR0/inputs/QR0_histories_provenance.json": "64e45e074a981f2b7bd271cc0e23144dfb0ed6f910fb61b067eb89c0733489b1",
+  "results/freeze.json": "8ff7b6d680f51662982cfda8047d2277ab12c237323ee87fedbbf13968309596",
+  "results/phase1_data_summary.json": "54201b734ab996b9c235efc4ce0ed9f5d62db0f7827c0351d056ebbfe5f71784"
+ },
+ "mode": "publish",
+ "problems": []
+}
