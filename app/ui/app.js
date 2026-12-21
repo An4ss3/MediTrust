@@ -40,7 +40,7 @@ const VKEY = ['int8', 'fp32'];
 const VNAME = {int8: 'INT8 dynamic', fp32: 'FP32'};
 
 const S = {ref: 0, idx: 0, mode: 0, overlay: false, all: false, opacity: 100, user: null, uploadError: null,
-  cmp: {}, expl: {}, ov: null, ex: null, loadError: null, uid: 0};
+  cmp: {}, expl: {}, ov: null, ex: null, loadError: null, uid: 0, edge: null, edgeSession: null, edgeThreads: 't0', edgeAll: false};
 
 async function call(name, ...args) {
   try {
@@ -74,7 +74,7 @@ function segment(labels, sel, act, name) {
 function sourceText(v) {
   if (!v || !v.source) return '';
   const s = v.source;
-  return 'Source: ' + s.file + ' · ' + s.field + [s.model, s.engine, s.split, s.platform, s.note].filter(x => x && x !== '—').map(x => ' · ' + x).join('');
+  return 'Source: ' + s.file + ' · ' + s.field + [s.model, s.engine, s.split, s.platform, s.note, s.qr0_cell && 'QR0 cell ' + s.qr0_cell].filter(x => x && x !== '—').map(x => ' · ' + x).join('');
 }
 
 function shell() {
@@ -83,7 +83,7 @@ function shell() {
   root.innerHTML = '<div class="scrim" data-act="close-menu"></div>' +
     '<aside aria-label="Main navigation"><div class="brand">' + logo + 'MediTrust</div><nav><div class="cap">Workspace</div>' + nav + '</nav>' +
     '<div class="bottom"><button type="button" data-act="sources">' + icon('book') + 'Data sources</button><div class="caution"><b class="row">' + icon('flask', 16) + 'Research prototype</b>For research only.<br>Not for clinical use.</div></div></aside>' +
-    '<div class="mt-main"><header class="mt-header"><div class="row"><button type="button" class="mobile" aria-label="Menu" data-act="open-menu">' + icon('menu') + '</button><span class="crumb row sub">Workspace ' + icon('next', 14) + '</span><b>' + PAGE_TITLE + '</b></div>' +
+    '<div class="mt-main"><header class="mt-header"><div class="row"><button type="button" class="mobile" aria-label="Menu" data-act="open-menu">' + icon('menu') + '</button><span class="crumb row sub">' + (ROUTES.findIndex(r => r[0] === PAGE) >= 2 ? 'Research' : 'Workspace') + ' ' + icon('next', 14) + '</span><b>' + PAGE_TITLE + '</b></div>' +
     '<div class="row"><div class="tag" title="Runs on this computer only (127.0.0.1); nothing is sent to an external service"><i class="dot"></i><span>Local · Offline</span></div><span class="pill" style="background:#fff1e6;color:#9a4a12" title="Research prototype">Not for clinical use</span>' +
     '<button type="button" class="help" aria-label="About this prototype" data-act="about">' + icon('info') + '<span>About</span></button></div></header>' +
     '<article tabindex="-1"></article></div><dialog aria-labelledby="mt-dlg-title"></dialog>' +
@@ -101,6 +101,7 @@ function render() {
   let body;
   if (PAGE === 'overview') body = overview();
   else if (PAGE === 'analysis') body = analysis();
+  else if (PAGE === 'edge') body = edgeView();
   else body = placeholder();
   a.innerHTML = body + footer();
 }
@@ -121,21 +122,21 @@ function overview() {
   const o = S.ov, key = VKEY[S.ref], c = o.cards[key], sel = c;
   const mb = b => (b / 1e6).toFixed(2) + ' MB';
   const kpis = [
-    ['target', 'Accuracy', pct(c.accuracy.value), 'Correct predictions', c.accuracy],
-    ['graph', 'Macro F1', pct(c.macro_f1.value), 'Across 9 classes', c.macro_f1],
-    ['layers', 'Model size', mb(c.size_bytes.value), S.ref ? 'FP32 reference' : (c.size_reduction.value * 100).toFixed(1) + '% smaller than FP32', c.size_bytes],
-    ['clock', 'Median latency', c.latency_p50_ms.value.toFixed(2) + ' ms', 'Local CPU · Batch of 1', c.latency_p50_ms]];
+    ['target', 'Accuracy', pct(c.accuracy.value), fmt(o.n_test.value) + ' test images', c.accuracy],
+    ['graph', 'Macro F1', pct(c.macro_f1.value), '9 classes · ' + fmt(o.n_test.value) + ' test images', c.macro_f1],
+    ['layers', 'Model size', mb(c.size_bytes.value), 'ONNX file · ' + (S.ref ? 'FP32 reference' : (c.size_reduction.value * 100).toFixed(1) + '% smaller than FP32'), c.size_bytes],
+    ['clock', 'Median latency', c.latency_p50_ms.value.toFixed(2) + ' ms', 'ONNX only · Batch 1 · ' + o.n_bench.value + ' validation images', c.latency_p50_ms]];
   const cov = sel.coverage.value;
   return hero +
-    '<div class="line section"><div><h2>Model performance</h2><p style="font-size:13px">DeiT-Tiny · FedAvg · ONNX · ' + fmt(o.n_test.value) + ' test images</p></div>' + segment(['INT8 dynamic', 'FP32'], S.ref, 'ref', 'Model variant') + '</div>' +
+    '<div class="line section"><div><h2>Model performance</h2><p style="font-size:13px">DeiT-Tiny · FedAvg · ONNX graph of M*</p></div>' + segment(['INT8 dynamic', 'FP32'], S.ref, 'ref', 'Model variant') + '</div>' +
     '<div class="grid kpis">' + kpis.map(([ic, title, v, note, src], i) => '<div class="card kpi" title="' + esc(sourceText(src)) + '"><div class="row">' + badge(ic, i) + title + '</div><div class="big">' + v.replace(/(%|MB|ms)/, '<em>$1</em>') + '</div><small>' + note + '</small></div>').join('') + '</div>' +
-    '<div class="grid panels"><section class="card"><div class="panelhead line"><div><h2>Prediction coverage</h2><p>Test images at the ' + pct(o.tau.value) + ' confidence threshold</p></div><button type="button" aria-label="Coverage details" class="mut" data-act="coverage">' + icon('info') + '</button></div>' +
+    '<div class="grid panels"><section class="card"><div class="panelhead line"><div><h2>Prediction coverage</h2><p>' + fmt(o.n_test.value) + ' test images at the ' + pct(o.tau.value) + ' confidence threshold</p></div><button type="button" aria-label="Coverage details" class="mut" data-act="coverage">' + icon('info') + '</button></div>' +
     '<div class="row coverage"><div class="donut" style="--cov:' + pct(cov) + '" title="' + esc(sourceText(sel.coverage)) + '"><div><b>' + pct(cov) + '</b><small>Accepted</small></div></div><div class="legend">' +
     [['Accepted', sel.n_accepted, '#7251cd'], ['Expert review', sel.n_flagged, '#f2afcc']].map(([n, v, k]) => '<div class="line" title="' + esc(sourceText(v)) + '"><div class="row"><i class="key" style="background:' + k + '"></i>' + n + '</div><b>' + fmt(v.value) + '</b></div>').join('') + '</div></div>' +
     '<div class="row note" title="' + esc(sourceText(sel.accuracy_accepted)) + '">' + icon('shield', 21) + '<span>Accuracy among accepted predictions was <b>' + pct(sel.accuracy_accepted.value) + '</b> with ' + fmt(sel.errors_accepted.value) + ' errors.</span></div></section>' +
     '<section class="card"><div class="panelhead line"><div><h2>Tissue atlas</h2><p>PathMNIST validation samples</p></div><a class="btn link" href="/analysis">View all ' + o.n_examples + ' ' + icon('arrow', 15) + '</a></div><div class="grid atlas">' +
     o.atlas.map(t => '<a class="btn tile" href="/analysis?sample=' + t.position + '" data-act="atlas" data-i="' + t.position + '" aria-label="Analyse a ' + esc(t.label_short) + ' sample with ' + VNAME[VKEY[S.ref]] + '"><img class="pic" alt="" src="' + t.src + '"><b>' + esc(t.label_short) + '</b></a>').join('') + '</div></section></div>' +
-    '<small style="display:block;margin-top:15px">Latency measures ONNX inference only on 50 validation images · Local session 2 · Automatic threads. Accuracy, F1 and coverage: E5 test evaluation, ONNX Runtime on Colab CPU. <button type="button" class="link" style="display:inline-flex" data-act="sources">All sources ' + icon('next', 13) + '</button></small>';
+    '<small style="display:block;margin-top:15px">Latency: fixed reference, local session 2, automatic threads; median of ONNX inference only on ' + o.n_bench.value + ' validation images, not the latency of the application. Accuracy, F1 and coverage: E5 test evaluation, ONNX Runtime on Colab CPU. Every value is checked against the published QR0 table. <a class="link" style="display:inline-flex" href="/edge">Edge AI details ' + icon('next', 13) + '</a> <button type="button" class="link" style="display:inline-flex" data-act="sources">All sources ' + icon('next', 13) + '</button></small>';
 }
 
 // ---------------------------------------------------------------- Image analysis
@@ -299,6 +300,139 @@ function analysis() {
   if (!S.ex) return head + loading('Loading the models and the validation samples…');
   const err = S.uploadError ? '<div style="margin-bottom:14px" id="mt-upload-error">' + errorCard(S.uploadError) + '</div>' : '';
   return head + err + '<div class="grid view">' + viewer() + '<div class="grid details">' + predictionCard() + modelCard() + '</div></div>' + strip();
+}
+
+// ---------------------------------------------------------------- Edge AI (step 7.4)
+// Test metrics (E5, Colab CPU, test split) never change with the selection; the session and the threads selectors
+// change only the latency values, everywhere on the page (cards, bars, p95, speed-up, reduction, sources, limits).
+const EDGE_KEY = 'meditrust.edge';
+const dec = (v, d) => Number(v).toFixed(d);
+const pctN = (v, d = 2) => (v * 100).toFixed(d) + '%';
+const ppN = (v, d = 2) => (v * 100).toFixed(d);
+const msN = v => Number(v).toFixed(2) + '\u00a0ms';
+const mbN = b => (b / 1e6).toFixed(2) + '\u00a0MB';
+const fmtKind = (v, kind) => v == null ? '—' : kind === 'pct' ? pctN(v) : kind === 'int' ? fmt(v) : kind === 'dec4' ? dec(v, 4) : dec(v, 5);
+const THREADS = {t0: 'Automatic threads', t1: '1 thread'};
+const srcTip = c => {
+  if (!c || !c.source) return '';
+  const s = c.source;
+  return 'Source: ' + [s.file, s.field || (s.fields || []).join(', '), s.formula, s.qr0_cell && 'QR0 cell ' + s.qr0_cell, s.split, s.platform].filter(Boolean).join(' · ');
+};
+const fieldTip = (s, what) => 'Source (' + what + '): ' + s.file + ' · ' + s.field;
+function edgeSession() { return S.edge.sessions.find(x => x.key === S.edgeSession) || S.edge.sessions[0]; }
+function saveEdge() { try { sessionStorage.setItem(EDGE_KEY, JSON.stringify({session: S.edgeSession, threads: S.edgeThreads})); } catch (err) { /* not kept */ } }
+
+function hbar(label, value, max, text, cls, tip) {
+  const w = max > 0 ? Math.max(2, 100 * value / max) : 0;
+  return '<div class="hrow" title="' + esc(tip || '') + '"><span class="hlabel">' + label + '</span><div class="htrack"><div class="hfill ' + cls + '" style="width:' + w.toFixed(2) + '%"></div></div><b>' + text + '</b></div>';
+}
+
+function cpuDetails(h) {
+  const isa = [['AVX2', h.avx2], ['AVX-VNNI', h.avx_vnni], ['AVX512-VNNI', h.avx512_vnni]].filter(x => x[1]).map(x => x[0]).join(', ') || 'none recorded';
+  return '<details class="cpu" title="' + esc('Source: ' + h.source.file + ' · hardware') + '"><summary>' + esc(h.cpu_short) + '</summary><small>' + esc(h.cpu_model) + '<br>' + h.logical_cores + ' logical / ' + h.physical_cores +
+    ' physical cores<br>' + esc(isa) + '<br>ONNX Runtime ' + esc(h.onnxruntime) + '</small></details>';
+}
+const STATUS_LABEL = {reference: 'Reference', sensitivity: 'Sensitivity', separate: 'Second platform'};
+
+function edgeView() {
+  const ctrls = S.edge ? '<div class="ctrls">' + segment(S.edge.sessions.map(x => x.label), S.edge.sessions.findIndex(x => x.key === S.edgeSession), 'edge-session', 'Benchmark session') +
+    segment(['Automatic threads', '1 thread'], S.edgeThreads === 't0' ? 0 : 1, 'edge-threads', 'Threads used for the latencies') + '</div>' : '';
+  const head = '<div class="line title"><div><h1>Edge AI</h1><p>What changes when the same model runs in dynamic INT8?</p></div>' + ctrls + '</div>';
+  if (S.loadError) return head + errorCard(S.loadError);
+  if (!S.edge) return head + loading('Reading the archived E5 results and the QR0 table…');
+  const e = S.edge, ses = edgeSession(), st = e.stability, n = st.n, th = S.edgeThreads, thName = THREADS[th];
+  const l32 = ses.latency.fp32[th], l8 = ses.latency.int8[th], sp = ses.speedup[th].value;
+  const kpis = [
+    ['layers', 'Compression', dec(e.size.ratio.value, 2) + '×', pctN(e.size.reduction.value, 1) + ' smaller ONNX file', 'Derived: bytes FP32 / bytes INT8 (results/freeze.json, QR0 efficiency cells)'],
+    ['clock', 'INT8 median', msN(l8.p50_ms), 'ONNX only · Batch 1 · ' + thName.toLowerCase(), fieldTip(l8.source_p50, 'p50') + ' · ' + ses.label + ' · not the latency of the application'],
+    ['target', 'Class agreement', pctN(st.class_agreement.value), 'Predicted class changed for ' + fmt(st.class_changes.value) + ' of ' + fmt(n) + ' images', 'Source: ' + st.source + ' · E5 test split, ONNX FP32 vs INT8'],
+    ['shield', 'Review changes', fmt(st.status_changes.value), pctN(st.status_changes.value / n) + ' of ' + fmt(n) + ' test images', 'Source: ' + st.source + ' · decisions at the frozen threshold τ, other images than the class changes']];
+  const kpiHtml = '<div class="grid kpis">' + kpis.map(([ic, t, v, note, tip], i) => '<div class="card kpi" title="' + esc(tip) + '"><div class="row">' + badge(ic, i) + t + '</div><div class="big">' + v.replace(/(%|MB|ms|×)$/, '<em>$1</em>') + '</div><small>' + esc(note) + '</small></div>').join('') + '</div>';
+
+  const maxB = Math.max(e.size.bytes_fp32, e.size.bytes_int8), maxL = Math.max(l32.p50_ms, l8.p50_ms);
+  const foot = '<section class="card"><div class="panelhead"><h2>Inference footprint</h2><p>M* · FP32 vs dynamic INT8 · ' + esc(ses.label) + ' · ' + thName + '</p></div>' +
+    '<div class="line sub-h"><h3>ONNX file size</h3><span class="pill">' + pctN(e.size.reduction.value, 1) + ' smaller</span></div>' +
+    hbar('FP32', e.size.bytes_fp32, maxB, mbN(e.size.bytes_fp32), 'f32', srcTip(e.size.fp32)) + hbar('INT8', e.size.bytes_int8, maxB, mbN(e.size.bytes_int8), 'i8', srcTip(e.size.int8)) +
+    '<div class="line sub-h" style="margin-top:22px"><h3>Median inference time</h3><span class="pill" title="' + esc(srcTip(ses.speedup[th])) + '">' + pctN(1 - 1 / sp, 1) + ' lower</span></div>' +
+    hbar('FP32', l32.p50_ms, maxL, msN(l32.p50_ms), 'f32', fieldTip(l32.source_p50, 'p50')) + hbar('INT8', l8.p50_ms, maxL, msN(l8.p50_ms), 'i8', fieldTip(l8.source_p50, 'p50')) +
+    '<div class="line p95"><small title="' + esc(fieldTip(l32.source_p95, 'FP32 p95') + ' | ' + fieldTip(l8.source_p95, 'INT8 p95')) + '">p95 · FP32 ' + msN(l32.p95_ms) + ' · INT8 ' + msN(l8.p95_ms) + '</small><small title="' + esc(srcTip(ses.speedup[th])) + '">FP32 / INT8 speed-up ×' + dec(sp, 2) + '</small></div>' +
+    '<div class="hr"></div><p class="compact">Median of ' + fmt(e.bench.runs) + ' ONNX calls on ' + e.bench.n_images + ' validation images after ' + e.bench.warmup + ' warm-ups. Timing covers inference only and excludes preprocessing, the interface and attention maps.</p></section>';
+
+  const nTest = e.performance[0].int8.cell.n;
+  const rows = e.performance.filter(r => S.edgeAll || ['accuracy', 'macro_f1', 'ece', 'n_accepted', 'errors_accepted'].includes(r.key));
+  const perf = '<section class="card"><div class="panelhead"><h2>Predictive performance</h2><p>E5 · Colab CPU · ' + fmt(nTest) + ' test images</p></div>' +
+    '<table class="mtable"><thead><tr><th>Metric</th><th>FP32</th><th>INT8</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r.label) + '</td><td title="' + esc(srcTip(r.fp32)) + '">' + fmtKind(r.fp32.value, r.kind) + '</td><td class="i8c" title="' + esc(srcTip(r.int8)) + '">' + fmtKind(r.int8.value, r.kind) + '</td></tr>').join('') + '</tbody></table>' +
+    '<button type="button" class="link" style="margin-top:10px" data-act="edge-all">' + (S.edgeAll ? 'Main metrics' : 'All metrics') + ' ' + icon('next', 13) + '</button>' +
+    '<div class="hr"></div><p class="compact" title="ECE, NLL and AURC use the frozen temperature; accepted images use the threshold τ frozen for M*">The test metrics stay fixed when you change the session or the threads.</p></section>';
+
+  const pd = e.paired.value;
+  const ciPct = a => '95% CI [' + a.map(x => pctN(x)).join(', ') + ']';
+  const ciPp = a => '95% CI [' + a.map(x => ppN(x)).join(', ') + '] pp';
+  const net = st.net_change_accepted.value, inter = st.status_changes_with_class_change.value;
+  const lead = net === 1 ? 'One more accepted image' : net === -1 ? 'One fewer accepted image' : (net > 0 ? '+' : '') + net + ' accepted images';
+  const banner = '<div class="note row edge-banner" title="' + esc('Source: ' + st.source) + '">' + icon('info', 22) + '<span><b>' + lead + ' hides ' + fmt(st.status_changes.value) + ' changes.</b><br>Quantization moved ' + fmt(st.accepted_to_flagged.value) + ' images into review and ' + fmt(st.flagged_to_accepted.value) + ' out of review. ' +
+    (inter === 0 ? 'All ' + fmt(st.status_changes.value) + ' kept the same predicted class.' : fmt(inter) + ' of them also changed class.') + ' The ' + fmt(st.class_changes.value) + ' class changes concern other images.</span></div>';
+
+  const lat = (x, m, w) => '<span title="' + esc(fieldTip(x.latency[m][th]['source_' + w], m.toUpperCase() + ' ' + w)) + '">' + msN(x.latency[m][th][w + '_ms']) + '</span>';
+  const platTable = '<div class="scroll-x plat-wrap"><table class="mtable plat"><thead><tr><th>Session</th><th>CPU</th><th>FP32 p50</th><th>FP32 p95</th><th>INT8 p50</th><th>INT8 p95</th><th>Speed-up</th></tr></thead><tbody>' +
+    e.sessions.map(x => '<tr class="' + (x.key === ses.key ? 'sel' : '') + '"><td><b>' + esc(x.label) + '</b><br><span class="spill ' + x.status + '" title="' + esc(x.status_text) + '">' + STATUS_LABEL[x.status] + '</span></td>' +
+      '<td>' + cpuDetails(x.hardware) + '</td><td>' + lat(x, 'fp32', 'p50') + '</td><td class="mut">' + lat(x, 'fp32', 'p95') + '</td><td class="i8c">' + lat(x, 'int8', 'p50') + '</td><td class="mut">' + lat(x, 'int8', 'p95') + '</td>' +
+      '<td title="' + esc(srcTip(x.speedup[th])) + '">×' + dec(x.speedup[th].value, 2) + '</td></tr>').join('') + '</tbody></table></div>';
+  const platCards = '<div class="plat-cards">' + e.sessions.map(x => '<div class="light pcard' + (x.key === ses.key ? ' sel' : '') + '"><div class="line"><b>' + esc(x.label) + '</b><span class="spill ' + x.status + '">' + STATUS_LABEL[x.status] + '</span></div>' + cpuDetails(x.hardware) +
+    '<div class="pgrid"><span></span><small>p50</small><small>p95</small><small>FP32</small><b>' + lat(x, 'fp32', 'p50') + '</b><span>' + lat(x, 'fp32', 'p95') + '</span><small>INT8</small><b class="i8c">' + lat(x, 'int8', 'p50') + '</b><span>' + lat(x, 'int8', 'p95') + '</span></div>' +
+    '<div class="line"><small>FP32 / INT8 speed-up</small><b title="' + esc(srcTip(x.speedup[th])) + '">×' + dec(x.speedup[th].value, 2) + '</b></div></div>').join('') + '</div>';
+  const plat = '<section class="card"><div class="panelhead"><h2>CPU platforms</h2><p>Three sessions on two platforms · same ' + e.bench.n_images + ' validation images and ONNX files · batch 1 · ' + thName.toLowerCase() + '</p></div>' +
+    platTable + platCards + '<p class="compact" style="margin-top:10px">Session 2 was designated as the local reference after the measurements; session 1 is a sensitivity analysis on the same PC; Colab CPU is the second platform, used for the test evaluation. The CPUs differ in instruction sets, cores and load: the table describes the differences and does not attribute them to one cause.</p></section>';
+
+  const h = e.hypotheses.value;
+  const trade = '<section class="card"><div class="panelhead"><h2>Quantization trade-off</h2><p>Paired comparison on the same ' + fmt(pd.n) + ' test images · ' + fmt(pd.n_boot) + ' bootstrap draws</p></div>' +
+    '<div class="kv"><span>Macro-F1 loss (FP32 − INT8)</span><b>' + ppN(pd.macro_f1_loss.point) + '\u00a0pp</b><small>' + ciPp(pd.macro_f1_loss.ci95) + '</small></div>' +
+    '<div class="kv"><span>Accuracy loss (FP32 − INT8)</span><b>' + ppN(pd.accuracy_loss.point) + '\u00a0pp</b><small>' + ciPp(pd.accuracy_loss.ci95) + '</small></div>' +
+    '<div class="kv"><span>Prediction agreement</span><b>' + pctN(pd.agreement.point) + '</b><small>' + ciPct(pd.agreement.ci95) + '</small></div>' +
+    '<div class="hr"></div><div class="kv"><span>H5a · size ratio ≥ 3 (point estimate)</span><b>×' + dec(h.H5a.ratio, 3) + '</b><span class="spill ' + (h.H5a.supported ? 'reference' : 'sensitivity') + '">' + (h.H5a.supported ? 'Supported' : 'Not supported') + '</span></div>' +
+    '<div class="kv"><span>H5d · agreement &gt; 99% (point estimate)</span><b>' + pctN(h.H5d.agreement) + '</b><span class="spill ' + (h.H5d.supported ? 'reference' : 'sensitivity') + '">' + (h.H5d.supported ? 'Supported' : 'Not supported') + '</span></div>' +
+    '<p class="compact" style="margin-top:10px">Pre-registered readings of E5; H5c (latency) is descriptive, without threshold or causal reading. pp = percentage points; intervals are image-level, one seed.</p></section>';
+
+  const limits = '<section class="card limits"><div class="row" style="gap:12px">' + badge('flask', 3) + '<div><h2>Experimental conditions and limits</h2></div></div><ul>' +
+    '<li><b>Two kinds of measurement.</b> Accuracy, calibration and review decisions come from the E5 test evaluation (Colab CPU, ' + fmt(nTest) + ' test images). Latencies come from the benchmark on ' + e.bench.n_images + ' validation images.</li>' +
+    '<li><b>' + msN(l8.p50_ms) + ' (' + esc(ses.label) + ', ' + thName.toLowerCase() + ') is a median of ONNX inference only.</b> In the application, decoding, preprocessing, calibration, the interface and the optional attention map add time; the end-to-end latency of the application was not benchmarked.</li>' +
+    '<li><b>Simulated edge.</b> CPU simulation without embedded hardware; confidence intervals are image-level, one seed per model (E5 limits: “' + esc(e.limits) + '”).</li>' +
+    '<li><b>No transfer of other results.</b> Adversarial robustness (E4) and explanations (E6) were measured on the PyTorch FP32 models only; they say nothing about the INT8 graph.</li>' +
+    '<li><b>Platform differences.</b> Live INT8 values in Image analysis can differ slightly from the archived Colab CPU values; no causal conclusion is drawn about instruction sets such as VNNI.</li></ul></section>';
+
+  const footer = '<div class="line edge-foot"><small>E5 · ' + esc(ses.status_text) + ' · ' + thName + ' · CPU simulation</small><div class="row"><button type="button" class="link" data-act="edge-variants">All 8 ONNX variants ' + icon('next', 13) + '</button><button type="button" class="link" data-act="edge-sources">View sources ' + icon('next', 13) + '</button></div></div>';
+  return head + kpiHtml + '<div class="grid edge-panels">' + foot + perf + '</div>' + banner + '<div class="grid edge-panels2">' + plat + trade + '</div>' + limits + footer;
+}
+
+function edgeModal(kind) {
+  const e = S.edge, dlg = $('dialog');
+  let title, body;
+  if (kind === 'edge-variants') {
+    title = 'E5 · the eight ONNX variants';
+    const r18 = e.variants.find(v => v.method === 'dynamic' && v.int8_weight_share != null && v.int8_weight_share < 0.01);
+    const qOps = v => v.method === 'fp32' ? '—' : Object.entries(v.quantized_ops || {}).map(([k, c]) => c + ' ' + k).join(', ') + (v.int8_weight_share != null ? ' · ' + pctN(v.int8_weight_share, v.int8_weight_share < 0.01 ? 2 : 1) + ' of weights' : '');
+    body = '<p>Test metrics: E5, Colab CPU, ' + fmt(e.performance[0].int8.cell.n) + ' test images. Latency: ' + esc(e.variant_latency_reference) + ', median of ONNX inference only. M* is E2-DIR05-s0.</p>' +
+      '<div class="scroll-x"><table class="srcs"><thead><tr><th>Variant</th><th>Method</th><th>Size</th><th>Quantized</th><th>Accuracy</th><th>Macro F1</th><th>p50</th></tr></thead><tbody>' +
+      e.variants.map(v => '<tr title="' + esc(Object.values(v.source).join(' | ')) + '"><td><code>' + esc(v.run_id) + '</code></td><td>' + esc(v.method) + '</td><td>' + mbN(v.bytes) + '</td><td>' + esc(qOps(v)) + '</td><td>' + pctN(v.accuracy) + '</td><td>' + pctN(v.macro_f1) + '</td><td>' + msN(v.latency_p50_ms) + '</td></tr>').join('') + '</tbody></table></div>' +
+      (r18 ? '<p class="compact"><b>' + esc(r18.run_id) + ' stays at ' + mbN(r18.bytes) + '.</b> Dynamic quantization of ONNX Runtime only covers MatMul and Gemm operations; in ResNet-18 this is the final layer only, i.e. ' + pctN(r18.int8_weight_share, 2) + ' of the weights. The convolutions stay in FP32.</p>' : '');
+  } else {
+    title = 'Edge AI · sources';
+    const s2 = edgeSession(), th = S.edgeThreads;
+    const rows = [['Compression ratio', e.size.ratio.source.formula + ' · ' + e.size.ratio.source.cells.join(', ')],
+      ['Benchmark images', e.bench.n_images_source.file + ' · ' + e.bench.n_images_source.field + ' (' + e.bench.n_images_source.formula + ')']];
+    e.performance.forEach(r => rows.push([r.label + ' (FP32 / INT8)', [r.fp32, r.int8].map(c => c.source.file + ' · ' + c.source.field).join(' | ')]));
+    ['fp32', 'int8'].forEach(m => ['p50', 'p95'].forEach(w => rows.push([m.toUpperCase() + ' ' + w + ' · ' + s2.label + ' · ' + THREADS[th], s2.latency[m][th]['source_' + w].file + ' · ' + s2.latency[m][th]['source_' + w].field])));
+    rows.push(['Speed-up · ' + s2.label, s2.speedup[th].source.file + ' · ' + s2.speedup[th].source.field]);
+    e.sessions.forEach(x => rows.push(['CPU · ' + x.label, x.hardware.source.file + ' · hardware']));
+    rows.push(['Decision stability', e.stability.source], ['Paired comparison and H5a/H5d', e.paired.source.file + ' · ' + e.paired.source.field + ' / hypotheses']);
+    body = '<p>Every value is read from the published QR0 table or from the archived E5 JSON files; derived values give their formula.</p><table class="srcs"><tbody>' +
+      rows.map(([a, b]) => '<tr><td>' + esc(a) + '</td><td><code>' + esc(b) + '</code></td></tr>').join('') + '</tbody></table>' +
+      '<p class="compact">' + esc(e.provenance.e5_onnx.established) + '. ' + esc(e.provenance.e5_benchmark.established) + '.</p>';
+  }
+  dlg.className = 'wide';
+  dlg.innerHTML = '<div class="line"><h2 id="mt-dlg-title">' + title + '</h2><button type="button" aria-label="Close" data-act="close-dlg">' + icon('cross') + '</button></div>' + body;
+  if (!dlg.open) dlg.showModal();
 }
 
 // ---------------------------------------------------------------- Research spaces (not built in phase 7.0 / 7.1)
@@ -472,6 +606,10 @@ root.addEventListener('click', e => {
   else if (act === 'close-menu') root.classList.remove('open');
   else if (act === 'about' || act === 'sources' || act === 'coverage') modal(act);
   else if (act === 'attention-info') modal('attention');
+  else if (act === 'edge-variants' || act === 'edge-sources') edgeModal(act);
+  else if (act === 'edge-session') { S.edgeSession = S.edge.sessions[i].key; saveEdge(); render(); }
+  else if (act === 'edge-threads') { S.edgeThreads = i ? 't1' : 't0'; saveEdge(); render(); }
+  else if (act === 'edge-all') { S.edgeAll = !S.edgeAll; render(); }
   else if (act === 'latency-info') modal('latency');
   else if (act === 'close-dlg') $('dialog').close();
   else if (act === 'ref') { S.ref = i; saveView({variant: VKEY[i], compare: false}); render(); }
@@ -514,6 +652,17 @@ S.ref = VIEW.variant === 'fp32' ? 1 : 0;
 S.mode = VIEW.compare ? 2 : S.ref;
 shell();
 render();
+if (PAGE === 'edge') {
+  call('edge_data').then(r => {
+    if (r.error) { S.loadError = r.error; render(); return; }
+    S.edge = r;
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(EDGE_KEY) || '{}') || {}; } catch (err) { saved = {}; }
+    S.edgeSession = r.sessions.some(x => x.key === saved.session) ? saved.session : r.default_session;
+    S.edgeThreads = saved.threads === 't1' ? 't1' : 't0';
+    render();
+  });
+}
 if (PAGE === 'overview') {
   call('overview_data').then(r => { if (r.error) S.loadError = r.error; else S.ov = r; render(); });
 } else if (PAGE === 'analysis') {

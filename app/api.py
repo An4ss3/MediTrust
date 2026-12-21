@@ -19,6 +19,8 @@ from app.inference import InferenceService
 from app.labels import FULL, SHORT
 from app.preprocessing import MAX_BYTES, png_data_url, prepare_bytes
 from app.privacy import LOG, log_event
+from app.edge_space import edge_payload
+from app.qr0 import QR0Store
 from app.results_store import ResultsStore
 
 
@@ -32,18 +34,44 @@ class Services:
         self.explanation = ExplanationService(self.registry)
         self.examples = ExampleStore(self.config)
         self.results = ResultsStore(self.config)
+        self.qr0 = QR0Store(self.config)
         self._expl_lock = threading.Lock()
+
+    # Overview cards -> QR0 cell (step 7.4): every card value must equal the published QR0 value it corresponds to.
+    QR0_OF_CARD = {"accuracy": "performance.accuracy", "macro_f1": "performance.macro_f1", "auroc": "performance.auroc_macro_exact",
+                   "ece": "reliability.ece_after_ts", "latency_p50_ms": "efficiency.latency_p50_ms_local",
+                   "coverage": "reliability.coverage_at_tau", "n_accepted": "reliability.n_accepted_at_tau",
+                   "accuracy_accepted": "reliability.accuracy_accepted_at_tau", "errors_accepted": "reliability.errors_accepted_at_tau"}
+
+    def _link_qr0(self, ov: dict) -> None:
+        for key, var in (("int8", "INT8"), ("fp32", "FP32ONNX")):
+            for name, ind in self.QR0_OF_CARD.items():
+                c = self.qr0.cell(f"{ind}.{var}.seed_0")
+                if c["value"] != ov[key][name]["value"]:
+                    raise AppError(f"Overview value {name} ({key}) differs from the QR0 table.")
+                ov[key][name]["source"]["qr0_cell"] = c["source"]["qr0_cell"]
+            size = self.qr0.cell(f"efficiency.onnx_size_mb.{var}.seed_0")["cell"]
+            if size["bytes"] != ov[key]["size_bytes"]["value"]:
+                raise AppError(f"Overview model size ({key}) differs from the QR0 table.")
+            ov[key]["size_bytes"]["source"]["qr0_cell"] = size["id"]
 
     @lru_cache(maxsize=1)
     def overview_payload(self) -> dict:
         ov = self.results.overview()
+        self._link_qr0(ov)
         typical = [e for e in self.examples.public() if e["reason"] == "typical"]
         lat = {k: ov[k]["latency_p50_ms"] for k in VARIANTS}
-        return {"cards": {k: ov[k] for k in VARIANTS}, "tau": ov["tau"], "tau_target_coverage": ov["tau_target_coverage"],
+        n_bench = self.results.freeze_value("E5-decision", ["bench_indices"], note="validation images of the latency benchmark")
+        n_bench = {"value": len(n_bench["value"]), "source": n_bench["source"] | {"formula": "len(bench_indices)"}}
+        return {"cards": {k: ov[k] for k in VARIANTS}, "tau": ov["tau"], "tau_target_coverage": ov["tau_target_coverage"], "n_bench": n_bench,
                 "n_clients": ov["n_clients"], "n_test": ov["n_test"],
                 "atlas": [{"position": e["position"], "label_short": e["label_short"], "src": e["src"]} for e in typical],
                 "sources": self.results.sources_table(ov), "latency": lat, "n_examples": len(self.examples),
                 "classes_short": SHORT, "classes_full": FULL}
+
+    @lru_cache(maxsize=1)
+    def edge_payload(self) -> dict:
+        return edge_payload(self.qr0, self.results)
 
     def model_card(self, key: str) -> dict:
         spec = self.inference.spec(key)
@@ -192,9 +220,15 @@ def explain_example(position):
 
 
 @_safe
+def edge_data():
+    s = services()
+    return s.edge_payload()
+
+
+@_safe
 def artifact_status():
     return services().registry.report()
 
 
 SERVER_FUNCTIONS = [overview_data, examples_data, predict_example, compare_example, explain_example, analyze_upload,
-                    explain_upload, artifact_status]
+                    explain_upload, edge_data, artifact_status]

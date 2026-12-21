@@ -49,5 +49,5 @@ def test_upload_writes_no_file(svc, config, tmp_path):
 
 def test_services_hold_no_user_data(svc):
     """Server functions are stateless: the shared services only hold models, archives and the 18 examples."""
-    allowed = {"config", "registry", "inference", "explanation", "examples", "results", "_expl_lock"}
+    allowed = {"config", "registry", "inference", "explanation", "examples", "results", "qr0", "_expl_lock"}   # qr0: published QR0 table, read-only
     assert set(vars(svc)) <= allowed
