@@ -25,9 +25,10 @@ one seed per variant unless stated; confidence intervals are image-level, not pa
 
 Phase 7 (local Gradio application and QR0 dashboard) is in progress. Steps 7.0 to 7.3 are done. The QR0 table
 ([`results/QR0/QR0_table.md`](results/QR0/QR0_table.md), French) is rebuilt from the archived JSON files only by
-`scripts/build_qr0.py`, with the source, scope and computation provenance of every cell. In the application, the
-**Overview** and **Image analysis** spaces work with the real frozen models; **Federated learning**, **Trust &
-robustness** and **Edge AI** are placeholder pages that show no result yet. The manual check CR9 is partial (see
+`scripts/build_qr0.py`, with the source, scope and computation provenance of every cell. Step 7.4 is done. In the application, the
+**Overview** and **Image analysis** spaces work with the real frozen models, and **Edge AI** presents the FP32 / dynamic
+INT8 comparison of M* (E5) from the published QR0 table and the archived E5 files; **Federated learning** and **Trust &
+robustness** are placeholder pages that show no result yet. The manual check CR9 is partial (see
 [`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md)) and Phase 7 is not closed. M\* remains the FP32 model `E2-DIR05-s0`; its
 dynamic INT8 version is a deployment variant, and the robustness (E4) and explanation (E6) results apply to the FP32 model. The federated
 setting is simulated (no formal privacy guarantee), robustness is empirical (no certification), and nothing here is
@@ -130,7 +131,11 @@ selected variant and example for the current tab.
   deletion test does not support H6a for M\*.
 - Live INT8 values can differ slightly from the archived Colab CPU values on another processor (no class or status
   change on the 18 examples); the latency of one run is not a benchmark.
-- Federated learning, Trust & robustness and Edge AI are placeholders. No public deployment.
+- Federated learning and Trust & robustness are placeholders. No public deployment.
+- Edge AI shows archived results only: test metrics (E5, Colab CPU, 7,180 test images) and benchmark latencies (50
+  validation images, ONNX inference only, three sessions on two platforms) are kept apart; 5.23 ms is a median of ONNX
+  inference, not the latency of the application. The application refuses a QR0 table that differs from the published
+  one (SHA-256 reference in `app/qr0.py`, to update with each QR0 publication).
 
 Inter font by The Inter Project Authors, SIL Open Font License 1.1 (`app/assets/fonts/OFL.txt`).
 
