@@ -219,13 +219,15 @@ Ordre ajusté par rapport à la proposition initiale : l'adversarial (Phase 4) p
 - [x] 7.0 · Prototype technique et identité visuelle H&E Paper (environnement dédié `.venv-app`, `requirements-app.txt`, navigation persistante, routes `/`, `/analysis`, `/federated`, `/trust`, `/edge`) ; direction artistique validée par Anasse le 19/12/2026
 - [x] 7.1 · Fondation technique (configuration, vérification SHA-256 des artefacts contre le gel, sessions ONNX FP32/INT8, prétraitement, T et τ gelés, services de prédiction, de comparaison et d'explication PyTorch FP32, confidentialité locale, tests)
 - [x] 7.2 · Finalisation d'Image analysis (affichage des probabilités cohérent avec la règle gelée, mode Compare neutre, avertissement des images importées, infobulles attention et latence, diagnostic INT8 descriptif) et préparation de CR9 (`docs/CR9_VERIFICATION.md`)
-- [ ] Application conforme au cahier des charges, §12.3 : fonctions disponibles dans Overview, Image analysis et Edge AI (FP32/INT8, confiance calibrée, revue experte, explication, latence, avertissement) ; les espaces Federated learning et Trust & robustness sont des pages d'attente
+- [x] Application conforme au cahier des charges, §12.3 : cinq espaces fonctionnels (Overview, Image analysis, Federated learning, Trust & robustness, Edge AI) ; FP32/INT8, confiance calibrée, revue experte, explication, latence, avertissement ; résultats archivés avec leurs sources
 - [ ] Vérification manuelle (CR9) sur des images de **validation** uniquement ; capture d'écran. *Clarification D7-9 (19/12/2026) : l'application n'utilise aucune image ni étiquette de test ; la vérification manuelle porte sur les 18 exemples de validation construits par `scripts/build_examples.py` (règle déterministe) et, si besoin, sur d'autres images de validation.* **Statut : partielle** (lancement et étape A sur #7384 observés par Anasse ; autres étapes couvertes à des degrés divers par les contrôles techniques ; exécution manuelle complète à faire)
 - [x] 7.3 · Couche de données et tableau scientifique QR0 construit uniquement à partir des JSON (`results/QR0/`, `scripts/build_qr0.py`) : entrées minimales vérifiées (D7-10, D7-11), tests publics et contrôle privé facultatif, deux revues indépendantes ; publié le 20/12/2026
 - [x] 7.4 · Finalisation de l'Overview et espace Edge AI (données QR0 et E5 archivées, intégrité du tableau QR0 vérifiée par l'application) ; publié le 20/12/2026
-- [ ] 7.5 · Espace Trust & robustness (maquette locale à valider), puis Federated learning
+- [x] 7.5 · Espace Trust & robustness (E3 calibration et abstention, E4 robustesse, E6 explications), à partir de la maquette locale ; publié le 21/12/2026
+- [x] 7.6 · Espace Federated learning (E1, E2 : protocole, régimes, bootstrap apparié, partition non-IID, modèles locaux, communication ; courbes de validation seulement si les historiques vérifiés hors Git sont présents) ; publié le 21/12/2026
+- [x] Figures scientifiques de synthèse depuis les JSON publics (`scripts/make_figures.py`, `docs/figures/`) ; captures de l'application (`docs/screenshots/`)
 - [x] Tableau de bord final dans `results/`, construit uniquement à partir des JSON (`results/QR0/`)
-- [ ] README : installation, commandes, versions, temps d'exécution, attributions (application documentée pour 7.0–7.2 ; à compléter en fin de phase)
+- [x] README : installation, lancement, architecture, résultats, captures, figures, tests, CR9, limites, attributions (21/12/2026 ; relecture par Anasse à faire)
 - [ ] Décision go/no-go pour T13 (approbation)
 
 **Validation :** CR9 ; tableau de bord dans `results/` ; README relu.

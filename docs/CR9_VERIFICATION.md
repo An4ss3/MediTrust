@@ -2,7 +2,7 @@
 
 **Critère CR9** (cahier des charges, §14) : application lancée localement, prédisant avec les modèles réels, affichant confiance calibrée, revue experte, explication et latence. Preuve attendue : capture et procédure de lancement.
 
-## Statut de CR9 (19/12/2026)
+## Statut de CR9 (mis à jour le 21/12/2026)
 
 **Vérification manuelle partielle ; CR9 n'est pas clos.**
 
@@ -12,6 +12,9 @@
 | Étape A (#7384, accepté et correct) | observée par Anasse |
 | Étapes B à L | non exécutées manuellement ; couvertes à des degrés divers par les contrôles techniques (tests `tests/application`, parcours Playwright de l'étape 7.2 avec requêtes externes bloquées, `scripts/cr9_expected.py`) |
 | Exécution manuelle complète du parcours | à faire, au moment choisi par Anasse |
+| Contrôles automatiques de la finalisation (21/12/2026) | 191 tests applicatifs et QR0 ; parcours Playwright des cinq espaces (tous les onglets de Trust & robustness et de Federated learning) à 1440, 1366, 1920 et 390 px : aucun débordement horizontal, aucune requête hors `127.0.0.1`, aucune erreur JavaScript ; captures dans `runs/app_review/final/` (hors Git) |
+
+Les espaces Federated learning, Trust & robustness et Edge AI n'affichent que des résultats archivés ; ils ne font pas partie du critère CR9, qui porte sur la prédiction. Leur relecture visuelle par Anasse reste à faire avec le parcours manuel.
 
 Les contrôles techniques ne remplacent pas la vérification manuelle : ils montrent que l'interface affiche les valeurs calculées par le code, pas qu'un utilisateur a parcouru et accepté chaque écran.
 
