@@ -40,7 +40,7 @@ const VKEY = ['int8', 'fp32'];
 const VNAME = {int8: 'INT8 dynamic', fp32: 'FP32'};
 
 const S = {ref: 0, idx: 0, mode: 0, overlay: false, all: false, opacity: 100, user: null, uploadError: null,
-  cmp: {}, expl: {}, ov: null, ex: null, loadError: null, uid: 0, edge: null, edgeSession: null, edgeThreads: 't0', edgeAll: false};
+  cmp: {}, expl: {}, ov: null, ex: null, loadError: null, uid: 0, space: null, spaceTab: 0, edge: null, edgeSession: null, edgeThreads: 't0', edgeAll: false};
 
 async function call(name, ...args) {
   try {
@@ -102,7 +102,9 @@ function render() {
   if (PAGE === 'overview') body = overview();
   else if (PAGE === 'analysis') body = analysis();
   else if (PAGE === 'edge') body = edgeView();
-  else body = placeholder();
+  else if (PAGE === 'trust') body = trustView();
+  else if (PAGE === 'federated') body = federatedView();
+  else body = overview();
   a.innerHTML = body + footer();
 }
 
@@ -435,18 +437,187 @@ function edgeModal(kind) {
   if (!dlg.open) dlg.showModal();
 }
 
-// ---------------------------------------------------------------- Research spaces (not built in phase 7.0 / 7.1)
-const SPACES = {
-  federated: ['network', 2, 'How the simulated clients trained M* with FedAvg (E2).', ['Client partitions, IID and non-IID', 'Comparison with local and centralised training', 'Per-client and per-class results']],
-  trust: ['shield', 3, 'Calibration, selective prediction, adversarial robustness and explanations (E3, E4, E6).', ['Reliability diagrams and risk–coverage curves', 'PGD robustness of the PyTorch models, not established for INT8', 'Faithfulness and stability of the explanations']],
-  edge: ['chip', 1, 'Size, latency and fidelity of the quantised model (E5).', ['FP32 and INT8: size, latency and agreement', 'Colab CPU and local PC benchmarks, labelled separately', 'Decisions changed at the review threshold']]};
+// ---------------------------------------------------------------- Trust & robustness (7.5) and Federated learning (7.6)
+// Sources dialog of the Trust and Federated spaces: every "source" / "sources" field of the payload, deduplicated.
+function spaceModal() {
+  const rows = [], seen = new Set();
+  const txt = v => typeof v === 'string' ? v : v && v.file ? v.file + ' · ' + v.field + (v.note ? ' · ' + v.note : '') : null;
+  const add = (k, v) => { const t = txt(v); if (t && !seen.has(t)) { seen.add(t); rows.push([k, t]); } };
+  const walk = (o, path) => {
+    if (Array.isArray(o)) o.forEach((x, i) => walk(x, path + (x && (x.run_id || x.key || x.label) ? ' · ' + (x.label || x.run_id || x.key) : '')));
+    else if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => {
+      if (k === 'source') add(path || 'value', v);
+      else if (k === 'sources' && v && typeof v === 'object' && !v.file) Object.entries(v).forEach(([a, b]) => add((path ? path + ' · ' : '') + a, b));
+      else walk(v, path ? path + ' · ' + k : k);
+    });
+  };
+  walk(S.space, '');
+  const dlg = $('dialog');
+  dlg.className = 'wide';
+  dlg.innerHTML = '<div class="line"><h2 id="mt-dlg-title">' + PAGE_TITLE + ' · sources</h2><button type="button" aria-label="Close" data-act="close-dlg">' + icon('cross') + '</button></div>' +
+    '<p>Every value of this space is read from the archived JSON files of results/ (and, for the learning curves, from verified run summaries kept outside the public repository). Nothing is recomputed from a model.</p>' +
+    '<div class="scroll-x"><table class="srcs"><tbody>' + rows.map(([a, b]) => '<tr><td>' + esc(a.replace(/_/g, ' ')) + '</td><td><code>' + esc(b) + '</code></td></tr>').join('') + '</tbody></table></div>';
+  if (!dlg.open) dlg.showModal();
+}
 
-function placeholder() {
-  const [ic, ci, sub, items] = SPACES[PAGE];
-  return '<div class="line title"><div><h1>' + PAGE_TITLE + '</h1><p>' + sub + '</p></div></div>' +
-    '<section class="card placeholder">' + badge(ic, ci) + '<div><span class="pill">Planned · later step of phase 7</span><h2 style="margin-top:12px">This space is not built yet</h2>' +
-    '<p style="margin-top:6px">It will read every value from the archived JSON files of results/, with its source. No result is shown here in this prototype.</p><ul>' + items.map(t => '<li>' + t + '</li>').join('') + '</ul>' +
-    '<a class="btn primary" href="/analysis">Go to image analysis ' + icon('arrow', 17) + '</a></div></section>';
+const SPACE_KEY = 'meditrust.tabs';
+function savedTab(page, def) { try { return (JSON.parse(sessionStorage.getItem(SPACE_KEY) || '{}') || {})[page] || def; } catch (err) { return def; } }
+function saveTab(page, v) { try { const o = JSON.parse(sessionStorage.getItem(SPACE_KEY) || '{}') || {}; o[page] = v; sessionStorage.setItem(SPACE_KEY, JSON.stringify(o)); } catch (err) { /* not kept */ } }
+const pp2 = v => (v * 100).toFixed(2);
+
+// Small SVG line chart: series = [{pts: [[x, y]], color, dash, dots, fill}]
+function svgChart(series, o) {
+  const narrow = window.innerWidth < 640, w = narrow ? 400 : o.w || 640, h = narrow ? Math.round((o.h || 290) * (o.w ? 0.75 : 1)) : o.h || 290, L = 48, R = 16, T = 14, B = 40;
+  const xs = series.flatMap(s => s.pts.map(p => p[0]));
+  const x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? 0, y1 = o.y1;
+  const X = x => L + (x - x0) / (x1 - x0) * (w - L - R), Y = y => T + (1 - (y - y0) / (y1 - y0)) * (h - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const y = y0 + (y1 - y0) * k / 4; g += '<line x1="' + L + '" x2="' + (w - R) + '" y1="' + Y(y).toFixed(1) + '" y2="' + Y(y).toFixed(1) + '" stroke="#ecebf3"/><text x="' + (L - 8) + '" y="' + (Y(y) + 4).toFixed(1) + '" text-anchor="end">' + o.yf(y) + '</text>'; }
+  (o.xt || []).forEach(x => { g += '<text x="' + X(x).toFixed(1) + '" y="' + (h - B + 18) + '" text-anchor="middle">' + o.xf(x) + '</text>'; });
+  series.forEach(s => {
+    const d = 'M' + s.pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' L');
+    if (s.fill) g += '<path d="' + d + ' L' + X(s.pts[s.pts.length - 1][0]).toFixed(1) + ',' + Y(y0).toFixed(1) + ' L' + X(s.pts[0][0]).toFixed(1) + ',' + Y(y0).toFixed(1) + 'Z" fill="' + s.color + '" opacity=".12"/>';
+    g += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2.4"' + (s.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
+    if (s.dots) s.pts.forEach(p => { g += '<circle cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3.5" fill="' + s.color + '"><title>' + esc(s.name || '') + ' ' + o.xf(p[0]) + ' · ' + o.yf(p[1]) + '</title></circle>'; });
+  });
+  if (o.marker) {
+    const [mx, my, l1, l2] = o.marker, bx = Math.min(Math.max(X(mx) - 160, L), w - R - 180);
+    g += '<line x1="' + X(mx).toFixed(1) + '" x2="' + X(mx).toFixed(1) + '" y1="' + T + '" y2="' + Y(y0).toFixed(1) + '" stroke="#087358" stroke-dasharray="4 4"/><circle cx="' + X(mx).toFixed(1) + '" cy="' + Y(my).toFixed(1) + '" r="6" fill="#087358" stroke="#fff" stroke-width="2"/>' +
+      '<g transform="translate(' + bx.toFixed(1) + ',' + Math.max(T, Y(my) - 80).toFixed(1) + ')"><rect width="180" height="52" rx="9" fill="#201d36"/><text x="12" y="21" style="fill:#fff;font-weight:bold">' + l1 + '</text><text x="12" y="40" style="fill:#e8e4f6">' + l2 + '</text></g>';
+  }
+  if (o.xl) g += '<text x="' + ((L + w - R) / 2).toFixed(0) + '" y="' + (h - 4) + '" text-anchor="middle">' + o.xl + '</text>';
+  return '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" role="img" aria-label="' + esc(o.label || '') + '">' + g + '</svg>';
+}
+const legend = items => '<div class="row chart-legend">' + items.map(([c, t, dash]) => '<span class="row" style="gap:6px"><i class="key" style="background:' + c + (dash ? ';opacity:.55' : '') + '"></i>' + t + '</span>').join('') + '</div>';
+const kpiRow = items => '<div class="grid kpis">' + items.map(([ic, t, v, n, tip], i) => '<div class="card kpi" title="' + esc(tip) + '"><div class="row">' + badge(ic, i) + t + '</div><div class="big">' + v + '</div><small>' + esc(n) + '</small></div>').join('') + '</div>';
+const srcLine = s => s ? 'Source: ' + s.file + ' · ' + s.field + (s.note ? ' · ' + s.note : '') : '';
+function spaceHead(title, sub, tabs, cur) {
+  return '<div class="line title"><div><h1>' + title + '</h1><p>' + sub + '</p></div>' + segment(tabs, cur, 'space-tab', 'Section') + '</div>';
+}
+
+function trustView() {
+  const tabs = ['Calibration', 'Robustness', 'Explanations'], cur = S.spaceTab;
+  const head = spaceHead('Trust &amp; robustness', 'How reliable, robust and explainable is the federated model M*?', tabs, cur);
+  if (S.loadError) return head + errorCard(S.loadError);
+  if (!S.space) return head + loading('Reading the archived E3, E4 and E6 results…');
+  const d = S.space;
+  let body = '';
+  if (cur === 0) {
+    const c = d.calibration, s = c.selective, rc = c.risk_coverage, n = c.n;
+    const gapT = +(pp2(c.tau.target_coverage) - pp2(s.coverage)).toFixed(2), gapV = +(pp2(c.tau.coverage_obtained) - pp2(s.coverage)).toFixed(2);
+    body = kpiRow([['target', 'Review threshold', pctN(c.tau.tau), 'Frozen on validation (E3)', srcLine(c.sources.tau)],
+      ['shield', 'Test coverage', pctN(s.coverage), fmt(s.n_accepted) + ' of ' + fmt(n) + ' test images accepted', srcLine(c.sources.selective)],
+      ['graph', 'Selective accuracy', pctN(s.accuracy_accepted), s.errors_accepted + ' errors among accepted', srcLine(c.sources.selective)],
+      ['layers', 'Calibrated ECE', dec(c.ece_T, 4), 'Before calibration · ' + dec(c.ece_T1, 4) + ' · 15 bins', srcLine(c.sources.ece)]]);
+    const curve = svgChart([{pts: rc.coverage.map((x, i) => [x, rc.risk[i]]), color: '#6a45c9', fill: true}],
+      {x0: 0, x1: 1, y1: 0.04, yf: y => (y * 100).toFixed(0) + '%', xt: [0, .25, .5, .75, 1], xf: x => (x * 100).toFixed(0) + '%', xl: 'Coverage', label: 'Risk-coverage curve',
+        marker: [s.coverage, s.error_accepted, pctN(s.coverage) + ' coverage', pctN(s.error_accepted) + ' error among accepted']});
+    const relPts = c.reliability.filter(b => b.count >= 20).map(b => [b.conf, b.acc]);
+    const reli = svgChart([{pts: [[0.3, 0.3], [1, 1]], color: '#b9a8e6', dash: true}, {pts: relPts, color: '#b84680', dots: true, name: 'bin'}],
+      {x0: 0.3, x1: 1, y0: 0, y1: 1, h: 250, yf: y => (y * 100).toFixed(0) + '%', xt: [.3, .5, .7, .9, 1], xf: x => (x * 100).toFixed(0) + '%', xl: 'Mean confidence per bin (bins with ≥ 20 images)', label: 'Reliability diagram'});
+    const groups = [['Accepted', s.n_accepted, s.errors_accepted], ['Flagged', s.n_flagged, s.errors_flagged], ['All images', n, s.errors_all]];
+    body += '<div class="grid tr-panels"><section class="card"><div class="panelhead"><h2>Risk–coverage curve</h2><p>Error rate among accepted predictions · archived PyTorch logits of M* (E3) · ' + fmt(n) + ' test images</p></div>' + curve +
+      '<div class="hr"></div><p class="compact" title="' + esc(srcLine(c.sources.curve)) + '">The marker shows the decision at the frozen threshold τ = ' + c.tau.tau + '. The curve uses the ' + rc.coverage.length + ' archived points of the E3 test summary; AURC ' + dec(c.aurc, 5) + '.</p></section>' +
+      '<section class="card"><div class="panelhead"><h2>Where did the errors go?</h2><p>M* · DeiT-Tiny · temperature ' + dec(c.T, 4) + '</p></div>' +
+      '<div class="vbar"><div style="flex:' + s.n_accepted + ';background:#6a45c9"></div><div style="flex:' + s.n_flagged + ';background:#efa7c9"></div></div><div class="legend2"><span style="color:#6a45c9">Accepted</span><span style="color:#9a3a6c">Expert review</span></div>' +
+      '<table class="mtable" style="margin-top:14px"><thead><tr><th>Group</th><th>Images</th><th>Errors</th><th>Error rate</th></tr></thead><tbody>' +
+      groups.map(([g, a, b]) => '<tr><td>' + g + '</td><td>' + fmt(a) + '</td><td>' + b + '</td><td class="i8c">' + pctN(b / a) + '</td></tr>').join('') + '</tbody></table>' +
+      '<div class="hr"></div><p class="compact">Flagged images account for ' + s.errors_flagged + ' of the ' + s.errors_all + ' errors. The accepted group still contains ' + s.errors_accepted + ' incorrect predictions.</p></section></div>' +
+      '<div class="note row edge-banner" title="Exact gaps: ' + (c.coverage_gap_to_target * 100).toFixed(3) + ' pp to the target, ' + (c.coverage_gap_to_validation * 100).toFixed(3) + ' pp to validation">' + icon('info', 22) + '<span><b>Coverage shifted on the test set.</b><br>τ was frozen for a ' + pctN(c.tau.target_coverage, 0) + ' coverage target on validation, where ' + pctN(c.tau.coverage_obtained) + ' was obtained. On the test set, coverage is ' + pctN(s.coverage) +
+      ': ' + gapT.toFixed(2) + ' percentage points below the target and ' + gapV.toFixed(2) + ' below the coverage observed on validation. The threshold stayed fixed.</span></div>' +
+      '<div class="grid tr-panels"><section class="card"><div class="panelhead"><h2>Reliability diagram</h2><p>Accuracy vs confidence after temperature scaling · ' + fmt(n) + ' test images</p></div>' + reli + '</section>' +
+      '<section class="card"><div class="panelhead"><h2>Same rule, three evaluations</h2><p>' + fmt(n) + ' test images · τ = ' + c.tau.tau + '</p></div><table class="mtable"><thead><tr><th>Source</th><th>Accepted</th><th>Errors</th></tr></thead><tbody>' +
+      c.three_rows.map(r => '<tr title="QR0 cells reliability.*_at_tau.' + r.qr0 + '.seed_0"><td>' + esc(r.label) + '</td><td>' + fmt(r.n_accepted) + '</td><td class="i8c">' + r.errors_accepted + '</td></tr>').join('') + '</tbody></table>' +
+      '<div class="hr"></div><p class="compact">E3 recomputes the decisions from the archived PyTorch logits; E5 from the two ONNX graphs. The one-image difference between E3 and E5 FP32 is not attributed to a single cause.</p></section></div>';
+  } else if (cur === 1) {
+    const r = d.robustness, a = r.curves.m_fl, b = r.curves.m_fl_at;
+    const at = (cv, m, e) => cv[m].find(p => p[0] === e)[1];
+    body = kpiRow([['target', 'M_FL under PGD-10 · 4/255', pctN(at(a, 'pgd10x1', 4)), 'Clean accuracy ' + pctN(a.clean.accuracy), srcLine(a.source)],
+      ['shield', 'M_FL-AT under PGD-10 · 4/255', pctN(at(b, 'pgd10x1', 4)), 'Clean accuracy ' + pctN(b.clean.accuracy), srcLine(b.source)],
+      ['graph', 'Clean macro-F1 cost', pp2(a.clean.macro_f1 - b.clean.macro_f1) + ' pp', pctN(a.clean.macro_f1) + ' → ' + pctN(b.clean.macro_f1), 'results/E4_test_summary.json · clean_reference, m_fl_at_clean'],
+      ['layers', 'Final model M*', '<span style="white-space:nowrap;font-size:.8em">' + esc(r.m_star) + '</span>', 'Kept by the rule frozen on validation (D6)', 'results/E4_test_summary.json · m_star']]);
+    const chart = svgChart([{pts: a.pgd10x1, color: '#6a45c9', dots: true, name: 'M_FL PGD-10'}, {pts: b.pgd10x1, color: '#087358', dots: true, name: 'M_FL-AT PGD-10'},
+      {pts: a.fgsm, color: '#b9a8e6', dash: true}, {pts: b.fgsm, color: '#7fc8b2', dash: true}],
+      {x0: 0, x1: 16, y1: 1, yf: y => (y * 100).toFixed(0) + '%', xt: [0, 2, 4, 8, 16], xf: x => String(x), xl: 'ε (× 1/255), L∞, white-box', label: 'Accuracy under attack'});
+    const rows = [['Clean accuracy', a.clean.accuracy, b.clean.accuracy], ['Clean macro-F1', a.clean.macro_f1, b.clean.macro_f1],
+      ['PGD-10 · 2/255', at(a, 'pgd10x1', 2), at(b, 'pgd10x1', 2)], ['PGD-10 · 4/255', at(a, 'pgd10x1', 4), at(b, 'pgd10x1', 4)],
+      ['PGD-10 · 8/255', at(a, 'pgd10x1', 8), at(b, 'pgd10x1', 8)], ['FGSM · 4/255', at(a, 'fgsm', 4), at(b, 'fgsm', 4)]];
+    body += '<div class="grid tr-panels"><section class="card"><div class="panelhead"><h2>Accuracy under attack</h2><p>' + fmt(a.n) + ' test images · PGD-10 (1 restart, solid) and FGSM (dashed) · PyTorch models</p></div>' + chart +
+      legend([['#6a45c9', 'M_FL = M* (FedAvg)'], ['#087358', 'M_FL-AT (FedAvg + FGSM-RS 4/255)']]) + '</section>' +
+      '<section class="card"><div class="panelhead"><h2>Clean performance vs robustness</h2><p>Same ' + fmt(a.n) + ' test images</p></div><table class="mtable"><thead><tr><th>Measure</th><th>M_FL</th><th>M_FL-AT</th></tr></thead><tbody>' +
+      rows.map(([l, x, y]) => '<tr><td>' + l + '</td><td>' + pctN(x) + '</td><td class="i8c">' + pctN(y) + '</td></tr>').join('') + '</tbody></table>' +
+      '<div class="hr"></div><p class="compact">Adversarial training buys empirical robustness at the cost of clean performance. M* stays the non-adversarial model ' + esc(r.m_star) + '. The clean metrics of M_FL-AT come from the test log (interrupted run).</p></section></div>' +
+      '<div class="note row edge-banner">' + icon('info', 22) + '<span><b>Empirical robustness, not a guarantee.</b><br>White-box PGD-10 with one restart on the PyTorch models. Stronger attacks may lower these numbers; no certification. These results do not transfer to the INT8 graph, which was not attacked.</span></div>';
+  } else {
+    const rows = d.explanations.rows, m = rows.find(x => x.run_id === 'E6-E2-DIR05-s0'), at = rows.find(x => x.run_id === 'E6-E4-FLAT-DIR05-s0'), r18 = rows.find(x => x.run_id === 'E6-E1-R18-s0');
+    const p25 = x => x.deletion['25'].paired_guided_minus_random;
+    body = kpiRow([['eye', 'M* · guided − random, 25%', (p25(m).mean >= 0 ? '+' : '') + dec(p25(m).mean, 4), m.n_images + ' test images · H6a ' + (m.H6a ? 'supported' : 'not supported'), srcLine(m.source)],
+      ['shield', 'M_FL-AT · guided − random', (p25(at).mean >= 0 ? '+' : '') + dec(p25(at).mean, 4), 'H6a ' + (at.H6a ? 'supported (CI above 0)' : 'not supported'), srcLine(at.source)],
+      ['graph', 'M* sanity check', dec(m.sanity.abs.mean, 3), 'mean |ρ| · ' + m.sanity.n_used + '/' + m.sanity.n + ' usable pairs', srcLine(m.source)],
+      ['layers', 'ResNet-18 sanity check', r18.sanity.n_used + '/' + r18.sanity.n, 'usable pairs · ' + (r18.sanity.status === 'supported' ? 'supported' : 'not conclusive (< 80)'), srcLine(r18.source)]]);
+    const W = 640, H = 250, lo = -0.22, hi = 0.16, X = v => 210 + (v - lo) / (hi - lo) * (W - 230);
+    let g = '<line x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="10" y2="' + (H - 30) + '" stroke="#201d36"/>';
+    [-0.2, -0.1, 0, 0.1].forEach(v => { g += '<text x="' + X(v).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + (v > 0 ? '+' : '') + v.toFixed(1) + '</text>'; });
+    rows.forEach((x, k) => { const p = p25(x), y = 30 + k * 50, col = p.ci95[0] > 0 ? '#087358' : '#b84680';
+      g += '<text x="0" y="' + (y + 4) + '" class="lbl">' + esc(x.label) + '</text><line x1="' + X(p.ci95[0]).toFixed(1) + '" x2="' + X(p.ci95[1]).toFixed(1) + '" y1="' + y + '" y2="' + y + '" stroke="' + col + '" stroke-width="3"/><circle cx="' + X(p.mean).toFixed(1) + '" cy="' + y + '" r="6" fill="' + col + '"><title>' + esc(x.label) + ': ' + dec(p.mean, 4) + ', 95% CI [' + p.ci95.map(v => dec(v, 4)).join(', ') + ']</title></circle><text x="' + X(p.mean).toFixed(1) + '" y="' + (y - 11) + '" text-anchor="middle">' + (p.mean > 0 ? '+' : '') + dec(p.mean, 4) + '</text>'; });
+    const stat = s => s === 'supported' ? ['Supported', 'reference'] : s === 'insufficient_pairs' ? ['Not conclusive', 'sensitivity'] : [s, 'separate'];
+    body += '<div class="grid tr-panels"><section class="card"><div class="panelhead"><h2>Deletion test at 25%</h2><p>Paired drop of the calibrated probability, guided minus random deletion · ' + m.n_images + ' test images · 95% CI</p></div><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Deletion test">' + g + '</svg>' +
+      '<div class="hr"></div><p class="compact">Positive: deleting the most-attended pixels lowers the probability more than deleting random pixels. Only M_FL-AT has its whole interval above zero (H6a supported); for ResNet-18, the centralised DeiT and M*, guided deletion lowers it less than random deletion.</p></section>' +
+      '<section class="card"><div class="panelhead"><h2>Weight-randomisation sanity check</h2><p>Spearman between maps of the trained and randomised model · ' + m.sanity.n + ' pairs per model</p></div><div class="scroll-x"><table class="mtable"><thead><tr><th>Model</th><th>Usable</th><th>Signed ρ</th><th>Mean |ρ|</th><th>H6b</th></tr></thead><tbody>' +
+      rows.map(x => { const st = stat(x.sanity.status); return '<tr><td>' + esc(x.label) + '</td><td>' + x.sanity.n_used + '/' + x.sanity.n + '</td><td>' + (x.sanity.signed.mean >= 0 ? '+' : '') + dec(x.sanity.signed.mean, 3) + '</td><td>' + dec(x.sanity.abs.mean, 3) + '</td><td><span class="spill ' + st[1] + '">' + st[0] + '</span></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="hr"></div><p class="compact" title="' + esc(d.explanations.rules.H6b || '') + '">Signed ρ and mean |ρ| are different statistics. H6b is supported when at least 80 pairs are usable and the upper CI bound of the mean |ρ| is below 0.5 (threshold fixed a priori); ResNet-18 has ' + r18.sanity.n_used + ' usable pairs, so its check is not conclusive.</p></section></div>' +
+      '<div class="note row edge-banner">' + icon('info', 22) + '<span><b>An attention map is not a causal explanation.</b><br>The maps were not validated by pathologists and do not locate lesions. They describe the PyTorch FP32 models only; nothing is transferred to the INT8 graph.</span></div>';
+  }
+  const foot = ['E3 · E2-DIR05-s0 · archived test logits', 'E4 · PGD-10 / FGSM · PyTorch models', 'E6 · rollout / Grad-CAM · PyTorch FP32 (strict)'][cur];
+  return head + body + '<div class="line edge-foot"><small>' + foot + ' · PathMNIST test</small><button type="button" class="link" data-act="space-sources">View sources ' + icon('next', 13) + '</button></div>';
+}
+
+function federatedView() {
+  const tabs = ['Training setup', 'Learning curves', 'Client results'], cur = S.spaceTab;
+  const head = spaceHead('Federated learning', 'How four simulated sites train a shared tissue classifier.', tabs, cur);
+  if (S.loadError) return head + errorCard(S.loadError);
+  if (!S.space) return head + loading('Reading the archived E2 results…');
+  const d = S.space, st = d.setup, R = Object.fromEntries(d.regimes.map(r => [r.key, r]));
+  const bIID = d.bootstrap['IID - DIR05'].macro_f1, bLoc = d.bootstrap['DIR05 - LOCAL'].macro_f1;
+  const kp = kpiRow([['network', 'Simulated clients', String(st.k), 'All participate in each round', st.source.partitions],
+    ['layers', 'Federated rounds', String(st.rounds), st.local_epochs + ' local epoch per round', st.source.communication],
+    ['eye', 'Images transferred', '0', 'Only model weights leave a client', 'src/federated.py (design)'],
+    ['graph', 'Non-IID macro F1', pctN(R.DIR05.macro_f1.mean), 'Test mean across ' + R.DIR05.macro_f1.values.length + ' seeds', 'results/E2_test_summary.json · aggregates.DIR05.macro_f1']]);
+  let body = '';
+  if (cur === 0) {
+    const cl = [1, 2, 3, 4].map((k, i) => '<div class="client"><span style="color:' + clr[i] + '">' + icon('scan', 22) + '</span><b>Client ' + k + '</b><small>' + fmt(d.clients[i].n_train) + ' train images</small></div>').join('');
+    const diag = '<div class="fl-diag"><div class="server"><b>Global DeiT-Tiny</b><span>Weighted FedAvg</span></div><div class="fl-lines"><span>Model weights ↓</span><span>Local updates ↑</span></div><div class="clients">' + cl + '</div></div>';
+    const maxv = 1;
+    const bars = d.regimes.map((r, i) => '<div class="hrow wide" title="' + esc(srcLine(r.source) + ' · seeds: ' + r.macro_f1.values.map(v => pctN(v)).join(', ')) + '"><span class="hlabel">' + esc(r.label) + '</span><div class="htrack"><div class="hfill" style="width:' + (100 * r.macro_f1.mean / maxv).toFixed(2) + '%;background:' + ['#6a45c9', '#b9a8e6', '#2a9d84', '#d77ba8'][i] + '"></div></div><b>' + pctN(r.macro_f1.mean) + '<small> ± ' + pp2(r.macro_f1.std) + '</small></b></div>').join('');
+    body = kp + '<div class="grid tr-panels"><section class="card"><div class="panelhead"><h2>A round of federated learning</h2><p>Non-IID reference · Dirichlet allocation by class · α = ' + st.alpha + '</p></div>' + diag +
+      '<div class="hr"></div><p class="compact">Each simulated site keeps its images and trains a local copy. The server averages the updates, weighted by the number of training images at each site. One round moves ' + fmt(st.communication_per_round[0]) + ' bytes (2 × ' + st.k + ' × ' + fmt(st.model_transfer_bytes) + '); ' + st.rounds + ' rounds: ' + fmt(st.communication_bytes_total) + ' bytes, simulated on one GPU.</p></section>' +
+      '<section class="card"><div class="panelhead"><h2>Test performance</h2><p>Macro F1 on the same ' + fmt(d.n_test) + ' test images · mean ± std</p></div>' + bars +
+      '<div class="note row" style="margin-top:16px;justify-content:space-between" title="Paired bootstrap, ' + esc(d.bootstrap_level) + '"><b>Non-IID vs local only</b><b>+' + pp2(bLoc.diff) + ' pp [' + pp2(bLoc.ci95[0]) + ', ' + pp2(bLoc.ci95[1]) + ']</b></div>' +
+      '<div class="hr"></div><p class="compact">Local only averages the ' + d.local_values.length + ' client models; the other scores average three training seeds. Ablation ' + esc(d.ablation.label) + ': ' + pctN(d.ablation.macro_f1) + '.</p></section></div>' +
+      '<div class="note row edge-banner">' + icon('info', 22) + '<span><b>Does the partition matter?</b><br>The gap between IID and non-IID is small. The paired 95% interval for IID minus non-IID includes zero (' + pp2(bIID.ci95[0]) + ' to +' + pp2(bIID.ci95[1]) + ' percentage points). Intervals are ' + esc(d.bootstrap_level) + '.</span></div>';
+  } else if (cur === 1) {
+    if (!d.curves) body = kp + '<section class="card" style="margin-top:18px"><h2>Learning curves</h2><p style="margin-top:8px">' + esc(d.curves_note) + '</p></section>';
+    else {
+      const c = d.curves, mk = (rid, col, name) => ({pts: c[rid].map(x => [x.step, x.macro_f1]), color: col, dots: true, name});
+      const ys = Object.values(c).flatMap(a => a.map(x => x.macro_f1)), lo = Math.floor(Math.min(...ys) * 50) / 50;
+      const chart = svgChart([mk('E2-DIR05-s0', '#6a45c9', 'FedAvg non-IID s0'), mk('E2-DIR05-s1', '#9c84de', 's1'), mk('E2-DIR05-s2', '#c7b8ee', 's2'),
+        mk('E2-IID-s0', '#2a9d84', 'FedAvg IID s0'), mk('E2-IID-s1', '#6cc3ad', 's1'), mk('E2-IID-s2', '#a9dccd', 's2'),
+        Object.assign(mk('E1-DEIT-s0', '#d77ba8', 'Centralised s0'), {dash: true})],
+        {w: 1100, h: 400, x0: 1, x1: 10, y0: lo, y1: 1, yf: y => (y * 100).toFixed(0) + '%', xt: [1, 2, 4, 6, 8, 10], xf: x => String(x), xl: 'Round (FedAvg) or epoch (centralised)', label: 'Validation macro F1'});
+      body = kp + '<section class="card" style="margin-top:18px"><div class="panelhead"><h2>Validation macro F1 during training</h2><p>Federated validation of the 4 sites per round · centralised validation per epoch · seeds 0–2</p></div>' + chart +
+        legend([['#6a45c9', 'FedAvg · non-IID (3 seeds)'], ['#2a9d84', 'FedAvg · IID (3 seeds)'], ['#d77ba8', 'Centralised (seed 0)', true]]) +
+        '<div class="hr"></div><p class="compact">Validation curves, not test results. Read from the verified run summaries kept outside the public repository (D7-10); the published repository shows the test summary only.</p></section>';
+    }
+  } else {
+    const cls = d.classes, mx = Math.max(...d.clients.flatMap(c => c.class_counts));
+    const heat = '<div class="scroll-x"><table class="mtable heat"><thead><tr><th>Client</th>' + cls.map(c => '<th title="' + esc(c) + '">' + esc(c.slice(0, 4)) + '</th>').join('') + '<th>Train</th><th>Local-only test F1</th></tr></thead><tbody>' +
+      d.clients.map(c => '<tr><td><b>Client ' + c.client + '</b></td>' + c.class_counts.map((v, j) => '<td style="background:rgba(106,69,201,' + (0.06 + 0.8 * Math.sqrt(v / mx)).toFixed(2) + ');color:' + (v / mx > 0.35 ? '#fff' : '#201d36') + '" title="' + esc(cls[j]) + ': ' + fmt(v) + ' images · local-only recall ' + pctN(c.local_test.recall_per_class[j], 1) + '">' + fmt(v) + '</td>').join('') +
+        '<td>' + fmt(c.n_train) + '</td><td class="i8c">' + pctN(c.local_test.macro_f1) + '</td></tr>').join('') + '</tbody></table></div>';
+    body = kp + '<section class="card" style="margin-top:18px"><div class="panelhead"><h2>Non-IID partition and local-only models</h2><p>Training images per class and client (Dirichlet α = ' + st.alpha + ') · local-only test macro F1 on the same ' + fmt(d.n_test) + ' test images</p></div>' + heat +
+      '<div class="hr"></div><p class="compact">A client that sees few images of a class generalises poorly on it when trained alone (hover a cell for the local-only recall). FedAvg reaches ' + pctN(R.DIR05.macro_f1.mean) + ' with the same partition without moving any image.</p></section>' +
+      '<div class="note row edge-banner">' + icon('info', 22) + '<span><b>Simulated sites, synthetic label skew.</b><br>The four clients are simulated on one machine with a synthetic Dirichlet partition; there is no real inter-hospital shift and no formal privacy guarantee (no differential privacy, no secure aggregation).</span></div>';
+  }
+  return head + body + '<div class="line edge-foot"><small>E1 + E2 · Simulated sites · No formal privacy guarantee</small><button type="button" class="link" data-act="space-sources">View sources ' + icon('next', 13) + '</button></div>';
 }
 
 // ---------------------------------------------------------------- Dialogs
@@ -610,6 +781,8 @@ root.addEventListener('click', e => {
   else if (act === 'edge-session') { S.edgeSession = S.edge.sessions[i].key; saveEdge(); render(); }
   else if (act === 'edge-threads') { S.edgeThreads = i ? 't1' : 't0'; saveEdge(); render(); }
   else if (act === 'edge-all') { S.edgeAll = !S.edgeAll; render(); }
+  else if (act === 'space-sources') { if (S.space) spaceModal(); }
+  else if (act === 'space-tab') { S.spaceTab = i; saveTab(PAGE, i); render(); }
   else if (act === 'latency-info') modal('latency');
   else if (act === 'close-dlg') $('dialog').close();
   else if (act === 'ref') { S.ref = i; saveView({variant: VKEY[i], compare: false}); render(); }
@@ -652,6 +825,10 @@ S.ref = VIEW.variant === 'fp32' ? 1 : 0;
 S.mode = VIEW.compare ? 2 : S.ref;
 shell();
 render();
+if (PAGE === 'trust' || PAGE === 'federated') {
+  S.spaceTab = +savedTab(PAGE, 0) || 0;
+  call(PAGE === 'trust' ? 'trust_data' : 'federated_data').then(r => { if (r.error) S.loadError = r.error; else S.space = r; render(); });
+}
 if (PAGE === 'edge') {
   call('edge_data').then(r => {
     if (r.error) { S.loadError = r.error; render(); return; }

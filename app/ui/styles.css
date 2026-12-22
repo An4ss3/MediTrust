@@ -138,8 +138,6 @@
 #mt .srcs td,#mt .srcs th{text-align:left;padding:7px 6px;border-top:1px solid var(--border);vertical-align:top}
 #mt .srcs th{color:var(--muted);font-weight:bold}
 #mt .srcs code{font-family:Consolas,monospace;font-size:11px;color:#4a3a7a;word-break:break-all}
-#mt .placeholder{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
-#mt .placeholder ul{margin:12px 0 0;padding-left:18px;color:var(--muted)}
 #mt dialog{width:min(500px,94%);border:0;border-radius:20px;padding:27px;color:inherit;box-shadow:0 20px 90px #1b123944;font:14px/1.5 MTInter,Arial,sans-serif;background:white}
 #mt dialog.wide{width:min(980px,96%);max-height:88dvh}
 #mt dialog::backdrop{background:#16103270;backdrop-filter:blur(4px)}
@@ -151,6 +149,26 @@
 #mt .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #mt .scrim{display:none}
 
+/* ---- Trust & robustness, Federated learning (7.5, 7.6) ---- */
+#mt .tr-panels{grid-template-columns:1.25fr 1fr;margin-top:18px}
+#mt .chart text{font:11px MTInter,Arial;fill:#66677e}
+#mt .chart .lbl{fill:#201d36;font-weight:bold}
+#mt .chart-legend{gap:18px;font-size:12px;margin-top:6px;flex-wrap:wrap}
+#mt .vbar{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:16px 0 8px}
+#mt .legend2{display:flex;justify-content:space-between;font-weight:bold;font-size:14px}
+#mt .hrow.wide{grid-template-columns:150px 1fr 120px}
+#mt .hrow.wide small{color:var(--muted);font-weight:normal}
+#mt .fl-diag{background-color:#faf9fd;background-image:radial-gradient(#d9d4ea 1px,transparent 1px);background-size:16px 16px;border-radius:12px;padding:22px 14px;text-align:center}
+#mt .fl-diag .server{display:inline-flex;flex-direction:column;background:#6a45c9;color:#fff;border-radius:14px;padding:14px 34px;box-shadow:0 6px 16px #6a45c933}
+#mt .fl-diag .server b{font-size:19px}
+#mt .fl-diag .server span{font-size:13px;opacity:.9}
+#mt .fl-lines{display:flex;justify-content:space-around;color:#6440bc;font-size:12px;margin:12px 0}
+#mt .clients{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#mt .client{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 6px;display:grid;gap:4px;justify-items:center}
+#mt .client small{color:var(--muted);font-size:11px}
+#mt .mtable.heat td,#mt .mtable.heat th{text-align:center;padding:9px 6px;font-size:12px}
+#mt .mtable.heat td:first-child,#mt .mtable.heat th:first-child{text-align:left}
+@media(max-width:795px){#mt .tr-panels{grid-template-columns:1fr}#mt .clients{grid-template-columns:1fr 1fr}#mt .hrow.wide{grid-template-columns:96px 1fr 98px}}
 /* ---- Edge AI (step 7.4) ---- */
 #mt .edge-panels{grid-template-columns:1.25fr 1fr;margin-top:18px}
 #mt .edge-panels2{grid-template-columns:1.7fr 1fr;margin-top:18px}
@@ -223,3 +241,4 @@ gradio-app,.gradio-container,.gradio-container.app{background:#f7f8fc!important;
 .gradio-container .main,.gradio-container .main.fillable,.gradio-container .wrap,.gradio-container .contain,.gradio-container .column,.gradio-container .form{padding:0!important;margin:0!important;max-width:none!important;gap:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 .gradio-container .html-container,.gradio-container .prose{padding:0!important;margin:0!important;max-width:none!important}
 .gradio-container .nav-holder,.gradio-container>footer,.gradio-container footer.svelte-czcr5b,gradio-app footer:not(.mt-footer){display:none!important}
+#mt .mtable.heat td:first-child{white-space:nowrap}

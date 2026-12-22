@@ -21,6 +21,7 @@ from app.preprocessing import MAX_BYTES, png_data_url, prepare_bytes
 from app.privacy import LOG, log_event
 from app.edge_space import edge_payload
 from app.qr0 import QR0Store
+from app.research_spaces import federated_payload, trust_payload
 from app.results_store import ResultsStore
 
 
@@ -68,6 +69,14 @@ class Services:
                 "atlas": [{"position": e["position"], "label_short": e["label_short"], "src": e["src"]} for e in typical],
                 "sources": self.results.sources_table(ov), "latency": lat, "n_examples": len(self.examples),
                 "classes_short": SHORT, "classes_full": FULL}
+
+    @lru_cache(maxsize=1)
+    def trust_payload(self) -> dict:
+        return trust_payload(self.qr0, self.results)
+
+    @lru_cache(maxsize=1)
+    def federated_payload(self) -> dict:
+        return federated_payload(self.qr0, self.results, self.config.artifacts_root / "histories" / "E1E2")
 
     @lru_cache(maxsize=1)
     def edge_payload(self) -> dict:
@@ -226,9 +235,19 @@ def edge_data():
 
 
 @_safe
+def trust_data():
+    return services().trust_payload()
+
+
+@_safe
+def federated_data():
+    return services().federated_payload()
+
+
+@_safe
 def artifact_status():
     return services().registry.report()
 
 
 SERVER_FUNCTIONS = [overview_data, examples_data, predict_example, compare_example, explain_example, analyze_upload,
-                    explain_upload, edge_data, artifact_status]
+                    explain_upload, edge_data, trust_data, federated_data, artifact_status]
