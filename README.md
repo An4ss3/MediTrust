@@ -164,7 +164,7 @@ selected variant, example and tab for the current tab.
 CR9 (specification §14) asks for the application launched locally, predicting with the real models and showing the
 calibrated confidence, the expert review, the explanation and the latency. Status (21/12/2026): **partial, not closed**.
 
-- Verified by Anasse: local launch and step A of [`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md) (validation
+- Verified by me: local launch and step A of [`docs/CR9_VERIFICATION.md`](docs/CR9_VERIFICATION.md) (validation
   image #7384, accepted and correct).
 - Verified by automated checks only: the other steps (B to L) through the application tests, Playwright runs at four
   window widths with external requests blocked (no request left `127.0.0.1`, no JavaScript error), and
